@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/design/grundlage.js';
 	// Gemeinsamer Rahmen für Impressum, Datenschutz und AGB (schlicht, gut lesbar, auch am Handy).
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
@@ -26,22 +27,25 @@
 		max-width: 720px;
 		margin: 0 auto;
 		padding: 32px 16px 64px;
-		font: 15.5px/1.65 Inter, system-ui, sans-serif;
+		font: 15.5px/1.65 var(--f-ui);
 		color: #1c1f26;
 		background: #fff;
 		min-height: 100vh;
 		box-sizing: border-box;
 	}
 	h1 {
+		font-family: var(--f-display);
+		font-weight: 600;
+		font-variant-numeric: lining-nums;
 		font-size: 30px;
 		letter-spacing: -0.5px;
 		margin: 18px 0 20px;
-		color: #262c3a;
+		color: var(--slate);
 	}
 	.recht :global(h2) {
 		font-size: 18px;
 		margin: 28px 0 8px;
-		color: #262c3a;
+		color: var(--slate);
 	}
 	.recht :global(.ph) {
 		background: #fff3cd;

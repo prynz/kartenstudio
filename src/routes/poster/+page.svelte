@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/design/grundlage.js';
 	// Übersicht aller Orts-Seiten, nach Regierungsbezirk – für Besucher und für Google.
 	import { resolve } from '$app/paths';
 	import { KONFIG } from '#lib/konfig.js';
@@ -46,13 +47,16 @@
 	}
 	.brand {
 		font-weight: 700;
-		color: #262c3a;
+		color: var(--slate);
 		text-decoration: none;
 		font-size: 18px;
 	}
 	h1 {
+		font-family: var(--f-display);
+		font-weight: 600;
+		font-variant-numeric: lining-nums;
 		font-size: clamp(28px, 5vw, 40px);
-		color: #262c3a;
+		color: var(--slate);
 		margin: 6px 0 8px;
 		text-wrap: balance;
 	}
@@ -69,7 +73,7 @@
 	}
 	h2 {
 		font-size: 19px;
-		color: #262c3a;
+		color: var(--slate);
 		margin: 0 0 10px;
 	}
 	ul {
@@ -81,7 +85,7 @@
 		gap: 6px 14px;
 	}
 	a {
-		color: #262c3a;
+		color: var(--slate);
 		font-weight: 600;
 	}
 	a:focus-visible {

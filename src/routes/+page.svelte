@@ -1,8 +1,12 @@
 <script lang="ts">
 	// Kartenstudio – Editor-Seite.
 	// Das HTML-Gerüst stammt aus dem Prototyp; die Logik liegt in #lib/editor, #lib/karte, #lib/themen, #lib/export.
+	import '#lib/design/grundlage.js';
 	import '#lib/editor/editor.css';
 	import '#lib/startseite.css';
+	import '#lib/design/ci.css';
+	import { SORTIMENT, euro } from '#lib/shop/katalog.js';
+	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
 	import { onMount } from 'svelte';
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
@@ -30,19 +34,26 @@
 		['pottenstein-hoehen', 'Höhenlinien', 'Berge und Täler als feine Linien'],
 		['lindau-insel', 'Insel & See', 'Land und Wasser als klare Silhouette']
 	];
+	// Sortiment (neuer Editor): Wandbilder nach shop/katalog.js
 	const PROD = [
-		['poster', 'Poster', 'Mattes Premiumpapier, A4 bis 70 × 100'],
-		['gerahmt', 'Mit Rahmen', '7 Rahmen, mit Passepartout'],
-		['leinwand', 'Leinwand', 'Auf Keilrahmen gespannt'],
-		['alu', 'Alu-Dibond', 'Edel, matt, mit Aufhängung'],
-		['shirt', 'T-Shirt', '7 Farben, Motiv auf der Brust'],
-		['tasse', 'Tasse', 'Keramik, spülmaschinenfest']
+		['poster', 'Poster', 'Mattes Premium-Papier, A4 bis 70 × 100'],
+		['gerahmt', 'Mit Holzrahmen', 'Schwarz, Weiß oder Natur'],
+		['alu', 'Alu-Dibond', 'Matt, mit Aufhängung'],
+		['acryl', 'Acrylglas', 'Brillant, mit Wandhalterung'],
+		['download', 'Download', 'Druckdatei sofort']
 	];
+	const abNeu = (k: string) => euro(Math.min(...Object.values((SORTIMENT as any)[k]?.groessen || { x: 0 }) as number[]));
+	// Fächer auf der Startseite: echte Beispiel-Poster (Mitte = 4. Bild)
+	const FAECHER = ['n-passau-blau', 'n-garmisch-wald', 'n-forchheim-hochzeit', 'n-nuernberg-gold', 'n-siegritz-navy', 'n-regensburg-schwarz', 'n-pottenstein-vintage']
+		.map((id) => BEISPIELE_NEU.find((b) => b.id === id))
+		.filter((b): b is (typeof BEISPIELE_NEU)[number] => !!b);
 	const PICON: Record<string, string> = {
 		poster: '<rect x="9" y="5" width="22" height="30" rx="1.5"/>',
 		gerahmt: '<rect x="7" y="3" width="26" height="34" rx="2" stroke-width="3.2"/><rect x="12" y="9" width="16" height="22"/>',
 		leinwand: '<path d="M8 6h22v28H8z"/><path d="M30 6l3 3v28l-3-3M8 34l3 3h22"/>',
 		alu: '<rect x="8" y="5" width="24" height="30" rx="1"/><path d="M11 8h18v24" stroke-opacity=".45"/>',
+		acryl: '<rect x="8" y="5" width="24" height="30" rx="2.5"/><path d="M12 10l6-3M12 16l12-6" stroke-opacity=".5"/>',
+		download: '<path d="M20 6v18M13 17l7 7 7-7"/><path d="M8 28v6h24v-6"/>',
 		shirt: '<path d="M14 5c2 3 10 3 12 0l8 4 4 9-6 3-1-2v17H9V19l-1 2-6-3 4-9z"/>',
 		tasse: '<path d="M7 8h20v22c0 3-3 5-10 5S7 33 7 30z"/><path d="M27 13c7-1 7 11 0 10"/>'
 	};
@@ -57,9 +68,11 @@
 		if (b && !b.classList.contains('on')) b.click();
 		zurSuche();
 	}
-	/** Ein Beispiel aus der Galerie öffnen */
-	function beispiel(id: string) {
-		document.querySelector<HTMLButtonElement>(`#bspStrip [data-id="${id}"]`)?.click();
+	/** Ein Beispiel aus der Galerie öffnen (wartet kurz, falls der Editor gerade erst lädt) */
+	function beispiel(id: string, n = 0) {
+		const b = document.querySelector<HTMLButtonElement>(`#bspStrip [data-id="${id}"]`);
+		if (b) b.click();
+		else if (n < 40) setTimeout(() => beispiel(id, n + 1), 150);
 	}
 
 	/**
@@ -127,7 +140,7 @@
 <svelte:head>
 	<title>Kartenstudio – deine Heimat als Poster</title>
 	<meta name="description" content="Deine Heimat als Kartenposter, Shirt oder Tasse – Ort eintippen, Poster steht sofort. Über 25 Designs, Sternenhimmel, Wortwolke, Koordinaten." />
-	<meta name="theme-color" content="#262c3a" />
+	<meta name="theme-color" content="#f6f2ec" />
 </svelte:head>
 
 <header>
@@ -528,28 +541,26 @@
 
 <div class="landing lp" id="landing">
 <section class="lp-hero">
-<div class="lp-hero-txt">
-<span class="lp-eyebrow">Personalisierte Kartenposter · Shirts · Tassen</span>
-<h1>Deine Heimat als Poster – in Sekunden gestaltet.</h1>
-<p class="lp-lead">Ort eintippen, und dein Kartenposter steht sofort. Dann Stil, Design und Text wählen und direkt an Wand, Shirt oder Tasse ansehen.</p>
+<span class="lp-eyebrow"><i></i>Personalisierte Kartenposter</span>
+<h1>Dein Lieblingsort <em>als Kunstwerk.</em></h1>
+<p class="lp-lead">Ort eintippen – dein Poster steht sofort. Stil wählen, Herz setzen, Widmung schreiben und direkt an deiner Wand ansehen.</p>
 <div class="occ occ-landing" data-occ aria-label="Anlass (optional)"></div>
-<div class="search lp-search"><input id="lq" placeholder="Dorf, Stadt oder Adresse" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen"><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults"></div></div>
+<div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen"><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults"></div></div>
+<div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
-<ul class="lp-trust"><li>Ohne Anmeldung</li><li>Vorschau sofort</li><li>Poster ab {ab('poster')}</li></ul>
 </div>
-<div class="lp-collage" aria-hidden="true">
-<img class="c1" src={asset('beispiele/bamberg-typo.webp')} alt="" />
-<img class="c2" src={asset('beispiele/nuernberg-nacht.webp')} alt="" />
-<img class="c3" src={asset('beispiele/bamberg-sterne.webp')} alt="" />
+<ul class="lp-trust"><li>Ohne Anmeldung</li><li>Vorschau sofort</li><li>Poster ab {abNeu('poster')}</li></ul>
+<div class="lp-fan" aria-label="Beispiele – antippen öffnet das Poster">
+{#each FAECHER as B, i (B.id)}<button type="button" style="--o:{i - (FAECHER.length - 1) / 2};--o2:{(i - (FAECHER.length - 1) / 2) ** 2};--z:{10 - Math.abs(i - (FAECHER.length - 1) / 2)};--a:{Math.abs(i - (FAECHER.length - 1) / 2)}" onclick={() => beispiel(B.id)} aria-label={B.titel}><span class="karte"><img src={asset(`beispiele/${B.id}.webp` as any)} alt="" width="240" height="340" loading={Math.abs(i - 3) <= 1 ? 'eager' : 'lazy'} /></span><span class="titel">{B.titel}</span></button>{/each}
 </div>
 </section>
 
 <section class="lp-band" aria-label="Vorteile">
-<div><b>Jeder Ort der Welt</b><span>vom Dorf bis zur Großstadt</span></div>
-<div><b>Über 25 Designs</b><span>und mehr als 20 Farbwelten</span></div>
-<div><b>Echte Vorschau</b><span>maßstäblich im Raum</span></div>
-<div><b>Druckfertige Datei</b><span>Vektor-PDF mit Beschnitt</span></div>
+<div><b>Jeder Ort der Welt</b><span>vom Dorf bis zum ganzen Land</span></div>
+<div><b>13 Kartenstile</b><span>gezeichnet, Landkarte, Luftbild</span></div>
+<div><b>Echte Vorschau</b><span>maßstäblich an deiner Wand</span></div>
+<div><b>Druckfertig</b><span>bis 300 dpi mit Beschnitt</span></div>
 </section>
 
 <section class="lp-sec">
@@ -572,20 +583,20 @@
 </section>
 
 <section class="lp-sec">
-<div class="lp-head"><h2>Dein Motiv auf …</h2><p>Sieh dein Design vor dem Kauf an der Wand, auf dem Shirt oder auf der Tasse.</p></div>
+<div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Alu oder Acrylglas.</p></div>
 <div class="lp-prod">
-{#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {ab(k)}</em></div>{/each}
+{#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
 </div>
-<p class="lp-note">Beispielpreise inkl. MwSt. – die Bestellung startet in Kürze. Die Druckdatei kannst du schon heute herunterladen.</p>
+<p class="lp-note">Endpreise, keine Umsatzsteuer nach § 19 UStG. Bestellen startet in Kürze – die Druckdatei kannst du schon heute herunterladen.</p>
 </section>
 
 <section class="lp-sec lp-how">
 <div class="lp-head"><h2>So einfach geht's</h2></div>
 <ol>
-<li><b>Ort eintippen</b><span>Das Poster ist sofort fertig eingestellt: Ortskern, Name, Region.</span></li>
-<li><b>Gestalten</b><span>Stil, Design, Schrift, Herz-Markierung und Datum wählen.</span></li>
-<li><b>Ansehen</b><span>Als Poster, im Rahmen, auf Leinwand, Shirt oder Tasse.</span></li>
-<li><b>Herunterladen</b><span>Druckfertige Datei, bald auch direkt bestellen.</span></li>
+<li><b>Ort eintippen</b><span>Dorf, Stadt, Adresse oder ein ganzes Land – das Poster steht sofort.</span></li>
+<li><b>Stil wählen</b><span>13 Kartenstile, Höhenlinien, Herz-Markierung und Widmung.</span></li>
+<li><b>Ansehen</b><span>Maßstäblich an der Wand – als Poster, im Rahmen, auf Alu oder Acryl.</span></li>
+<li><b>Bestellen</b><span>Druckdatei sofort, Druck und Versand starten in Kürze.</span></li>
 </ol>
 </section>
 
@@ -593,8 +604,8 @@
 <div class="lp-head"><h2>Häufige Fragen</h2></div>
 <details><summary>Kann ich wirklich jeden Ort wählen?</summary><p>Ja – jedes Dorf, jede Stadt und jede Adresse weltweit. Die Kartendaten stammen aus OpenStreetMap und sind sehr detailliert, gerade auch auf dem Land.</p></details>
 <details><summary>Brauche ich ein Konto?</summary><p>Nein. Dein Entwurf wird automatisch in deinem Browser gemerkt, und per Link kannst du ihn auf einem anderen Gerät öffnen oder teilen.</p></details>
-<details><summary>Welche Dateien bekomme ich?</summary><p>Ein druckfertiges PDF mit Beschnitt für die Druckerei, ein hochaufgelöstes PNG mit transparentem Hintergrund (ideal für Shirts) und eine SVG-Vektordatei.</p></details>
-<details><summary>Kann ich direkt bestellen?</summary><p>Die Bestellung von Postern, Rahmen, Leinwand, Shirts und Tassen kommt in Kürze. Bis dahin kannst du die Druckdatei herunterladen und selbst drucken lassen.</p></details>
+<details><summary>Welche Dateien bekomme ich?</summary><p>Ein druckfertiges PDF mit 3 mm Beschnitt (bis 300 dpi) für die Druckerei und ein hochaufgelöstes PNG.</p></details>
+<details><summary>Kann ich direkt bestellen?</summary><p>Die Bestellung von Postern, Holzrahmen, Alu-Dibond und Acrylglas startet in Kürze. Bis dahin kannst du die Druckdatei herunterladen und selbst drucken lassen.</p></details>
 <button type="button" class="lp-link" onclick={() => document.getElementById('chatBtn')?.click()}>Weitere Fragen? Frag unseren Hilfe-Chat ›</button>
 </section>
 

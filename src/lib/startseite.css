@@ -14,7 +14,7 @@
 	-webkit-overflow-scrolling: touch;
 	background: #f7f6f3;
 	scroll-behavior: smooth;
-	--lp-navy: #262c3a;
+	--lp-navy: var(--slate);
 	--lp-ink: #1c1f26;
 	--lp-muted: #5d6475;
 	--lp-line: #e6e3dc;
@@ -99,7 +99,7 @@
 }
 .lp-trust li::before {
 	content: '✓';
-	color: #2e8b57;
+	color: var(--c-accent-ink, #b14a2c);
 	font-weight: 700;
 	margin-right: 6px;
 }

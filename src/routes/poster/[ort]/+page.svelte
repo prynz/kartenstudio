@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/design/grundlage.js';
 	// Orts-Seite für Google: „Bamberg als Poster“ – mit echten Ortsdaten und direktem Einstieg ins fertige Poster.
 	import { resolve } from '$app/paths';
 	import { KONFIG } from '#lib/konfig.js';
@@ -71,15 +72,15 @@
 			</div>
 			<div class="poster" aria-hidden="true">
 				<svg viewBox="0 0 160 220">
-					<rect width="160" height="220" rx="9" fill="#262c3a" />
+					<rect width="160" height="220" rx="9" fill="var(--slate)" />
 					<rect x="6" y="6" width="148" height="164" rx="5" fill="#fff" />
 					<g clip-path="url(#k)">
 						<clipPath id="k"><rect x="6" y="6" width="148" height="164" rx="5" /></clipPath>
 						{#each haeuser as h, i (i)}
-							<rect x={h.x} y={h.y} width={h.w} height={h.h} transform={`rotate(${h.a.toFixed(0)} ${h.x} ${h.y})`} fill="none" stroke="#262c3a" stroke-width=".6" />
+							<rect x={h.x} y={h.y} width={h.w} height={h.h} transform={`rotate(${h.a.toFixed(0)} ${h.x} ${h.y})`} fill="none" stroke="var(--slate)" stroke-width=".6" />
 						{/each}
 						{#each linien as d, i (i)}
-							<path {d} fill="none" stroke="#262c3a" stroke-width={i < 2 ? 2.4 : 0.8} stroke-linecap="round" />
+							<path {d} fill="none" stroke="var(--slate)" stroke-width={i < 2 ? 2.4 : 0.8} stroke-linecap="round" />
 						{/each}
 					</g>
 					<text x="80" y="194" text-anchor="middle" fill="#fff" font-family="SgXB" font-size={o.name.length > 12 ? 9 : 13} letter-spacing="2">{o.name.toUpperCase()}</text>
@@ -142,10 +143,10 @@
 		background: #f5f4f0;
 	}
 	.seo {
-		--navy: #262c3a;
-		--ink: #1c1f26;
-		--muted: #5d6475;
-		--line: #e3e1db;
+		--navy: var(--slate);
+		--ink: var(--c-ink);
+		--muted: var(--c-muted);
+		--line: var(--c-line);
 		color: var(--ink);
 		font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
 		max-width: 980px;
@@ -200,6 +201,9 @@
 		margin: 0;
 	}
 	h1 {
+		font-family: var(--f-display);
+		font-weight: 600;
+		font-variant-numeric: lining-nums;
 		font-size: clamp(30px, 5vw, 44px);
 		line-height: 1.1;
 		margin: 8px 0 12px;

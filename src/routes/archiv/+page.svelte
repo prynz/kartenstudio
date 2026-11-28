@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/design/grundlage.js';
 	// Archiv aller bisherigen Stile, Designs, Motive, Landkarten-Stile und Effekte (eingefroren vor dem
 	// Umbau auf den neuen Karteneditor). Eigenständig: liest nur static/archiv/archiv.json + Bilder.
 	// Je Eintrag eine Entscheidung (Nachbauen / Vielleicht / Entfernen), im Browser gemerkt.

@@ -1,0 +1,657 @@
+/* =====================================================================
+   KARTENSTUDIO – DESIGN-SYSTEM (CI)
+   Eine Stelle für alle Gestaltungsregeln. Seiten und Bausteine nutzen nur diese Werte.
+   Look: hell und warm (Creme), tiefes Waldgrün als Hauptfarbe, Koralle als Akzent,
+   elegante Serifen für Überschriften, Inter für alles Bedienbare, große weiche Rundungen.
+   Wird NACH editor.css und startseite.css geladen und gewinnt daher.
+   ===================================================================== */
+
+/* Gestaltungswerte (Farben, Schriften, Abstände …) stehen in tokens.css */
+
+/* ---------- Grundlage ---------- */
+body {
+	font-family: var(--f-ui);
+	font-size: var(--fs-sm);
+	color: var(--c-ink);
+	background: var(--c-bg);
+	font-feature-settings: 'cv11', 'ss01';
+}
+::selection {
+	background: var(--c-accent-soft);
+}
+:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+
+/* ---------- Knöpfe ---------- */
+.btn {
+	height: 40px;
+	padding: 0 18px;
+	border-radius: var(--r-pill);
+	border: 1px solid var(--c-line-2);
+	background: var(--c-surface);
+	color: var(--c-ink);
+	font: 500 var(--fs-sm) / 1 var(--f-ui);
+	transition:
+		background var(--t-1) var(--ease),
+		border-color var(--t-1) var(--ease),
+		transform var(--t-1) var(--ease),
+		box-shadow var(--t-1) var(--ease);
+}
+.btn:hover {
+	background: var(--hover);
+}
+.btn:active:not(:disabled) {
+	transform: scale(0.97);
+}
+.btn.primary,
+.btn.accent {
+	background: var(--c-primary);
+	border-color: var(--c-primary);
+	color: #fff;
+	box-shadow: 0 6px 16px rgba(31, 61, 50, 0.22);
+}
+.btn.primary:hover,
+.btn.accent:hover {
+	background: var(--c-primary-2);
+	border-color: var(--c-primary-2);
+}
+.btn.sm {
+	height: 32px;
+	padding: 0 12px;
+	border-radius: var(--r-pill);
+}
+.ibtn {
+	border-radius: var(--r-pill);
+	transition: background var(--t-1) var(--ease);
+}
+
+/* ---------- Eingabefelder ---------- */
+.inp,
+select.inp,
+textarea.inp {
+	height: 44px;
+	padding: 0 14px;
+	border-radius: var(--r-md);
+	border: 1px solid var(--c-line-2);
+	background: var(--c-surface-2);
+	font: 400 var(--fs-md) / 1.3 var(--f-ui);
+	color: var(--c-ink);
+	transition:
+		border-color var(--t-1) var(--ease),
+		box-shadow var(--t-1) var(--ease),
+		background var(--t-1) var(--ease);
+}
+textarea.inp {
+	height: auto;
+	padding: 12px 14px;
+}
+.inp:focus {
+	border-color: var(--c-primary);
+	background: var(--c-surface);
+	box-shadow: var(--ring);
+}
+.search {
+	border-radius: var(--r-pill);
+	border: 1px solid var(--c-line);
+	padding: 6px;
+	box-shadow: var(--sh-2);
+}
+.search input {
+	font-size: var(--fs-md);
+	padding: 0 14px;
+}
+.search .btn {
+	height: 42px;
+}
+.results {
+	border-radius: var(--r-lg);
+	border-color: var(--c-line);
+	box-shadow: var(--sh-3);
+}
+.results button {
+	padding: 12px 18px;
+}
+
+/* ---------- Schalter ---------- */
+.tog input {
+	width: 40px;
+	height: 24px;
+	background: #ddd5ca;
+	transition: background var(--t-2) var(--ease);
+}
+.tog input::after {
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	box-shadow: 0 1px 3px rgba(27, 42, 35, 0.25);
+	transition: left var(--t-2) var(--ease);
+}
+.tog input:checked {
+	background: var(--c-primary);
+}
+.tog input:checked::after {
+	left: 19px;
+}
+
+/* ---------- Abschnitts-Überschriften im Editor ---------- */
+.lab {
+	font: 600 var(--fs-xs) / 1.2 var(--f-ui);
+	letter-spacing: 0.08em;
+	color: var(--c-muted);
+}
+.wz-kopf small {
+	color: var(--c-accent-ink);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	font-size: 11px;
+}
+.wz-kopf h2 {
+	font: 600 26px/1.15 var(--f-display);
+	letter-spacing: -0.01em;
+}
+@media (max-width: 900px) {
+	.wz-kopf h2 {
+		font-size: 21px;
+	}
+}
+
+/* ---------- Karten (Stile, Produkte, Beispiele) ---------- */
+.wz-card {
+	border-radius: var(--r-lg);
+	border: 1px solid var(--c-line);
+	background: var(--c-surface);
+	box-shadow: var(--sh-1);
+	transition:
+		transform var(--t-2) var(--ease),
+		box-shadow var(--t-2) var(--ease),
+		border-color var(--t-2) var(--ease);
+}
+.wz-card:hover {
+	transform: translateY(-2px);
+	box-shadow: var(--sh-2);
+	border-color: var(--c-line-2);
+}
+.wz-card.on {
+	border-color: var(--c-primary);
+	box-shadow:
+		0 0 0 2px var(--c-primary),
+		var(--sh-2);
+}
+.wz-card .th {
+	border-radius: calc(var(--r-lg) - 6px);
+}
+.wz-card .nm {
+	font-weight: 500;
+}
+
+/* Chips (Größen, Auswahl) */
+.wz-chips button,
+.wz-sizes button,
+.oa-seg button,
+.tabs2 button {
+	border-radius: var(--r-pill) !important;
+	transition:
+		background var(--t-1) var(--ease),
+		color var(--t-1) var(--ease),
+		border-color var(--t-1) var(--ease);
+}
+.wz-chips button.on,
+.wz-sizes button.on {
+	background: var(--c-primary) !important;
+	border-color: var(--c-primary) !important;
+	color: #fff !important;
+}
+
+/* Preis-Kasten */
+.price {
+	border-radius: var(--r-lg);
+	background: var(--c-surface-2);
+	border: 1px solid var(--c-line);
+}
+.price b {
+	font-family: var(--f-display);
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+.wz-order:not(:disabled) {
+	background: var(--c-primary);
+	color: #fff;
+	border-color: var(--c-primary);
+	border-radius: var(--r-pill);
+	height: 48px;
+	box-shadow: 0 8px 20px rgba(31, 61, 50, 0.24);
+}
+.wz-order:not(:disabled) small {
+	color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---------- Kopfzeile ---------- */
+header {
+	background: rgba(246, 242, 236, 0.86);
+	backdrop-filter: saturate(1.4) blur(14px);
+	-webkit-backdrop-filter: saturate(1.4) blur(14px);
+	border-bottom: 1px solid var(--c-line);
+}
+.hdr-dl,
+#hdrFertig {
+	border-radius: var(--r-pill);
+}
+
+/* ---------- Arbeitsfläche hinter dem Poster: Creme mit weichen Farbflecken ---------- */
+.stage {
+	background:
+		radial-gradient(60% 50% at 85% 12%, rgba(226, 122, 85, 0.1), transparent 70%),
+		radial-gradient(55% 45% at 10% 90%, rgba(31, 61, 50, 0.08), transparent 70%),
+		var(--c-bg-2);
+}
+.poster-tools {
+	border-radius: var(--r-pill) !important;
+	box-shadow: var(--sh-2) !important;
+	border: 1px solid var(--c-line) !important;
+}
+
+/* ---------- Meldungen ---------- */
+.toast {
+	background: var(--c-primary);
+	border-radius: var(--r-pill);
+	padding: 10px 18px;
+	font-weight: 500;
+	box-shadow: var(--sh-3);
+}
+
+/* ---------- Fenster (Warenkorb, Beispiele, Danke) ---------- */
+.korb-panel,
+.bsp-panel {
+	background: var(--c-bg);
+}
+.korb-kopf h2,
+.bsp-ph b {
+	font: 600 24px/1.2 var(--f-display);
+}
+.korb-fuss {
+	background: var(--c-surface);
+}
+.korb-btn {
+	border-radius: var(--r-pill);
+}
+.korb-btn i {
+	background: var(--c-accent);
+}
+
+/* =====================================================================
+   STARTSEITE
+   ===================================================================== */
+.landing.lp {
+	background:
+		radial-gradient(48% 38% at 88% 0%, rgba(226, 122, 85, 0.13), transparent 70%),
+		radial-gradient(40% 34% at 0% 18%, rgba(31, 61, 50, 0.08), transparent 70%),
+		var(--c-bg);
+	--lp-navy: var(--c-primary);
+	--lp-ink: var(--c-ink);
+	--lp-muted: var(--c-muted);
+	--lp-line: var(--c-line);
+	--lp-card: var(--c-surface);
+	--lp-gold: var(--c-accent-ink);
+}
+.lp h1,
+.lp h2,
+.lp-cta h2 {
+	font-family: var(--f-display) !important;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	color: var(--c-ink);
+}
+
+/* ---------- Hero (nach Vorbild: große Zeile mittig, Fächer aus Postern) ---------- */
+.lp .lp-hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 0;
+	padding-top: clamp(40px, 8vh, 88px);
+	padding-bottom: var(--s-6);
+	min-height: auto;
+	grid-template-columns: none;
+}
+.lp-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 14px 7px 10px;
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	box-shadow: var(--sh-1);
+	font: 500 var(--fs-xs) / 1 var(--f-ui);
+	letter-spacing: 0.02em;
+	text-transform: none;
+	color: var(--c-ink);
+	margin-bottom: var(--s-5);
+}
+.lp-eyebrow i {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--c-accent);
+	box-shadow: 0 0 0 4px var(--c-accent-soft);
+}
+.lp .lp-hero h1 {
+	font-size: var(--fs-h1);
+	line-height: 1.02;
+	margin: 0 0 var(--s-4);
+	max-width: 14ch;
+}
+.lp .lp-hero h1 em {
+	font-style: italic;
+	color: var(--c-primary);
+}
+.lp .lp-lead {
+	font-size: var(--fs-lg);
+	line-height: 1.55;
+	color: var(--c-muted);
+	max-width: 36em;
+	margin: 0 auto var(--s-5);
+}
+.lp .lp-search {
+	width: min(560px, 100%);
+	margin: 0 auto;
+	text-align: left;
+}
+.lp-hero-sub {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: var(--s-2) var(--s-4);
+	margin-top: var(--s-3);
+}
+.lp .lp-geo {
+	color: var(--c-primary);
+	font-weight: 500;
+}
+.lp .resume {
+	margin: 0;
+	border-radius: var(--r-pill);
+}
+.lp .lp-trust {
+	justify-content: center;
+	margin: var(--s-4) 0 0;
+	color: var(--c-muted);
+	font-size: var(--fs-sm);
+}
+.lp .lp-trust li::before {
+	color: var(--c-accent-ink);
+}
+
+/* Fächer aus Beispiel-Postern */
+.lp-fan {
+	--spread: 150px;
+	--w: 196px;
+	position: relative;
+	width: 100%;
+	height: calc(var(--w) * 1.42 + 70px);
+	margin-top: var(--s-7);
+	display: flex;
+	justify-content: center;
+}
+.lp-fan button {
+	all: unset;
+	position: absolute;
+	top: 0;
+	left: calc(50% - var(--w) / 2);
+	width: var(--w);
+	cursor: pointer;
+	transform-origin: 50% 120%;
+	transform: translateX(calc(var(--o) * var(--spread))) translateY(calc(var(--o2) * 12px)) rotate(calc(var(--o) * 6deg));
+	z-index: var(--z);
+	animation: lp-fan-in 0.7s var(--ease) both;
+	animation-delay: calc(0.08s + var(--a) * 0.06s);
+}
+.lp-fan .karte {
+	display: block;
+	border-radius: var(--r-md);
+	overflow: hidden;
+	background: var(--c-surface);
+	box-shadow: var(--sh-3);
+	transition:
+		transform var(--t-2) var(--ease),
+		box-shadow var(--t-2) var(--ease);
+}
+.lp-fan img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.lp-fan button:hover .karte,
+.lp-fan button:focus-visible .karte {
+	transform: translateY(-16px) scale(1.03);
+	box-shadow: 0 30px 70px rgba(27, 42, 35, 0.24);
+}
+.lp-fan .titel {
+	position: absolute;
+	left: 50%;
+	bottom: -34px;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	font: 500 var(--fs-xs) / 1 var(--f-ui);
+	color: var(--c-ink);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	padding: 6px 10px;
+	border-radius: var(--r-pill);
+	box-shadow: var(--sh-1);
+	opacity: 0;
+	transition: opacity var(--t-2) var(--ease);
+}
+.lp-fan button:hover .titel,
+.lp-fan button:focus-visible .titel {
+	opacity: 1;
+}
+@keyframes lp-fan-in {
+	from {
+		transform: translateX(0) translateY(60px) rotate(0) scale(0.9);
+		opacity: 0;
+	}
+}
+@media (max-width: 900px) {
+	.lp-fan {
+		--spread: 92px;
+		--w: 150px;
+	}
+}
+@media (max-width: 560px) {
+	.lp-fan {
+		--spread: 58px;
+		--w: 122px;
+		margin-top: var(--s-6);
+	}
+	.lp-fan button:nth-child(1),
+	.lp-fan button:nth-child(7) {
+		display: none;
+	}
+	.lp .lp-trust {
+		font-size: var(--fs-xs);
+	}
+}
+
+/* ---------- Abschnitte ---------- */
+.lp-sec {
+	padding-top: var(--s-8);
+}
+.lp-head h2 {
+	font-size: var(--fs-h2);
+	line-height: 1.12;
+}
+.lp-head p {
+	color: var(--c-muted);
+	font-size: var(--fs-md);
+}
+.lp-band {
+	gap: var(--s-3);
+}
+.lp-band div {
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-lg);
+	box-shadow: var(--sh-1);
+	padding: var(--s-4) var(--s-5);
+}
+.lp-band b {
+	font: 600 var(--fs-lg) / 1.2 var(--f-display);
+}
+.lp .bsp,
+.lp-prod div,
+.lp-how li,
+.lp-faq details {
+	border-radius: var(--r-lg) !important;
+	border: 1px solid var(--c-line) !important;
+	background: var(--c-surface) !important;
+	box-shadow: var(--sh-1);
+}
+.lp .bsp {
+	transition:
+		transform var(--t-2) var(--ease),
+		box-shadow var(--t-2) var(--ease);
+}
+.lp .bsp:hover {
+	transform: translateY(-3px);
+	box-shadow: var(--sh-2);
+}
+.lp .bsp-img {
+	border-radius: var(--r-md) !important;
+}
+.lp-prod em {
+	color: var(--c-accent-ink);
+	font-style: normal;
+	font-weight: 600;
+}
+.lp-how li::before {
+	background: var(--c-primary) !important;
+	color: #fff !important;
+	font-family: var(--f-display) !important;
+}
+.lp-faq summary {
+	font-weight: 600;
+}
+.lp-cta {
+	margin-top: var(--s-8);
+	border-radius: var(--r-xl);
+	background:
+		radial-gradient(60% 80% at 90% 10%, rgba(226, 122, 85, 0.35), transparent 70%),
+		var(--c-primary) !important;
+	color: #fff;
+	padding: var(--s-7) var(--s-5) !important;
+}
+.lp-cta h2 {
+	color: #fff !important;
+	font-size: var(--fs-h2);
+}
+.lp-cta .btn {
+	background: #fff !important;
+	color: var(--c-primary) !important;
+	border-color: #fff !important;
+	height: 48px;
+	padding: 0 26px;
+	font-weight: 600;
+}
+.lp-foot {
+	color: var(--c-muted);
+}
+.lp-link {
+	color: var(--c-primary) !important;
+}
+
+/* Neuer Editor: Anlass-Vorlagen gehören zum alten Editor – Startseite ruhiger halten */
+body.neu .occ-landing {
+	display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lp-fan button {
+		animation: none;
+	}
+	.lp-fan .karte,
+	.wz-card,
+	.btn {
+		transition: none;
+	}
+}
+
+/* Produkte: fünf Wandbild-Produkte nebeneinander */
+.lp-prod {
+	grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+@media (max-width: 960px) {
+	.lp-prod {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+	}
+}
+@media (max-width: 480px) {
+	.lp-prod {
+		grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+	}
+}
+
+/* Zoom-Leiste gehört zum Editor, nicht zur Startseite */
+.app:has(#landing:not(.hidden)) #posterTools {
+	display: none !important;
+}
+/* Kurze Suchzeile am Handy */
+@media (max-width: 560px) {
+	.lp .lp-search .btn {
+		padding: 0 16px;
+	}
+}
+
+/* Stil-Kärtchen: Bild oben, Name darunter (max. zwei Zeilen) – ohne -webkit-box,
+   das in Rastern die Höhe falsch berechnet und Namen abschneidet */
+.ns-cards .wz-card {
+	display: flex;
+	flex-direction: column;
+	padding: 6px;
+}
+.ns-cards .wz-card .nm {
+	display: block;
+	-webkit-line-clamp: unset;
+	min-height: 0;
+	max-height: 2.7em;
+	overflow: hidden;
+	padding: 8px 4px 4px;
+	font-size: 12.5px;
+	line-height: 1.3;
+}
+.ns-cards .wz-card .th {
+	flex: none;
+}
+
+/* Zweizeilige Namen ganz sichtbar */
+.ns-cards .wz-card .nm {
+	max-height: calc(2.6em + 12px);
+}
+/* Handy: Stil-Kärtchen im 3er-Raster statt seitlich scrollen */
+@media (max-width: 900px) {
+	.ns-cards {
+		display: grid !important;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
+		overflow: visible !important;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+	.ns-cards .wz-card {
+		flex: none !important;
+		width: auto !important;
+	}
+}
+/* Serifenschrift mit modernen Ziffern (nicht „6o,9o“) */
+.lp,
+.price b,
+.wz-kopf h2,
+.korb-kopf h2 {
+	font-variant-numeric: lining-nums;
+}

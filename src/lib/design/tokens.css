@@ -1,0 +1,87 @@
+/* KARTENSTUDIO – Gestaltungswerte (Design-Tokens).
+   Gilt für ALLE Seiten (Editor, Startseite, Orts- und Rechtsseiten). Bausteine-Regeln: ci.css */
+:root {
+	/* ---------- Farben ---------- */
+	--c-bg: #f6f2ec; /* Seitengrund: warmes Creme */
+	--c-bg-2: #efe9e0; /* etwas dunkler: Arbeitsfläche hinter dem Poster */
+	--c-surface: #ffffff; /* Karten, Felder, Panels */
+	--c-surface-2: #fbf8f4; /* Eingabefelder, ruhige Flächen */
+	--c-ink: #1b2a23; /* Text: fast Schwarz mit Grün */
+	--c-muted: #66706a; /* Nebentext (AA-Kontrast auf Weiß und Creme) */
+	--c-soft: #9aa29c; /* Platzhalter, Symbole */
+	--c-line: #e8e1d6; /* feine Linien */
+	--c-line-2: #d9d0c3; /* Ränder von Feldern */
+	--c-primary: #1f3d32; /* Waldgrün: Hauptknöpfe, Auswahl, Leiste */
+	--c-primary-2: #2b5243; /* Waldgrün hell: Hover */
+	--c-primary-soft: #e3ece6; /* Waldgrün sehr hell: Auswahl-Hintergründe */
+	--c-accent: #e27a55; /* Koralle: Hervorhebungen, Punkte, „Neu“ */
+	--c-accent-ink: #b14a2c; /* Koralle dunkel: Text/Links in Koralle (AA) */
+	--c-accent-soft: #fbe7dd; /* Koralle sehr hell */
+	--c-ok: #2f7a4f;
+	--c-err: #b4321f;
+
+	/* ---------- Schriften ---------- */
+	--f-display: 'Playfair Display', 'Iowan Old Style', Georgia, serif; /* Überschriften */
+	--f-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* Text & Bedienung */
+	--fs-xs: 12px;
+	--fs-sm: 13.5px;
+	--fs-md: 15px;
+	--fs-lg: 17px;
+	--fs-h3: 20px;
+	--fs-h2: clamp(28px, 3.4vw, 40px);
+	--fs-h1: clamp(40px, 6.4vw, 78px);
+
+	/* ---------- Abstände (8er-Raster) ---------- */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 24px;
+	--s-6: 32px;
+	--s-7: 48px;
+	--s-8: 72px;
+	--s-9: 104px;
+
+	/* ---------- Rundungen ---------- */
+	--r-sm: 10px; /* kleine Knöpfe, Chips innen */
+	--r-md: 14px; /* Felder, Knöpfe */
+	--r-lg: 20px; /* Karten */
+	--r-xl: 28px; /* Panels, große Karten */
+	--r-pill: 999px;
+
+	/* ---------- Schatten (weich, leicht grünlich) ---------- */
+	--sh-1: 0 1px 2px rgba(27, 42, 35, 0.06), 0 2px 8px rgba(27, 42, 35, 0.04);
+	--sh-2: 0 6px 18px rgba(27, 42, 35, 0.08), 0 1px 3px rgba(27, 42, 35, 0.05);
+	--sh-3: 0 18px 48px rgba(27, 42, 35, 0.14), 0 4px 12px rgba(27, 42, 35, 0.06);
+	--ring: 0 0 0 3px rgba(31, 61, 50, 0.16);
+
+	/* ---------- Bewegung ---------- */
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--t-1: 0.16s;
+	--t-2: 0.26s;
+	--t-3: 0.42s;
+
+	/* ---------- alte Variablen des Editors → neues System ---------- */
+	--ink: var(--c-ink);
+	--slate: var(--c-primary);
+	--slate-2: var(--c-primary-2);
+	--muted: var(--c-muted);
+	--soft: var(--c-soft);
+	--line: var(--c-line);
+	--line2: var(--c-line-2);
+	--canvas: var(--c-bg-2);
+	--panel: var(--c-surface);
+	--hover: #f5f0e9;
+	--accent: var(--c-accent-ink);
+	--accent-2: #9a3f24;
+	--accentbg: var(--c-accent-soft);
+	--ok: var(--c-ok);
+	--err: var(--c-err);
+	--r: var(--r-md);
+}
+
+body {
+	font-family: var(--f-ui);
+	color: var(--c-ink);
+	background: var(--c-bg);
+}

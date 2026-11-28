@@ -27,6 +27,8 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "^5.2.8",
+		"@fontsource/playfair-display": "^5.2.8",
 		"jspdf": "^4.2.1",
 		"maplibre-contour": "^0.2.0",
 		"maplibre-gl": "^6.19.0",
