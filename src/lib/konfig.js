@@ -14,6 +14,17 @@ export const KONFIG = {
 	terrain: env.VITE_TERRAIN || 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
 	/** Öffentliche Adresse der Website (für Sitemap und Google-Seiten) – bei eigener Domain ändern */
 	site: env.VITE_SITE || 'https://prynz.github.io/kartenstudio',
+	/** Shop-Server (server/shop-worker): Kasse, Bestellstatus. Leer = Warenkorb ja, Bezahlen noch nicht. */
+	shopApi:
+		env.VITE_SHOP_API ||
+		(() => {
+			// nur für lokale Tests: eigener Shop-Server per localStorage (wirkt nur im eigenen Browser)
+			try {
+				return (typeof localStorage !== 'undefined' && localStorage.getItem('kartenstudio.shopapi')) || '';
+			} catch {
+				return '';
+			}
+		})(),
 	/** KI-Hilfe-Chat: Adresse des Chat-Servers (server/chat-worker). Leer = eingebauter Antwort-Bot ohne KI. */
 	chatApi: env.VITE_CHAT_API || '',
 	/** Amtliches Luftbild Bayern (WMS, CC BY 4.0) */

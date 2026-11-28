@@ -5,7 +5,9 @@
 // Braucht Internet (Kartenkacheln, Höhendaten).
 import { chromium } from 'playwright';
 import fs from 'node:fs';
-import { BEISPIELE } from '../src/lib/beispiele/liste.js';
+import { BEISPIELE as ALT, BEISPIELE_NEU } from '../src/lib/beispiele/liste.js';
+// NEU=1: Beispiele des neuen Editors (Live-Karte), sonst die des alten Editors (…/#alt)
+const BEISPIELE = /** @type {any[]} */ (process.env.NEU ? BEISPIELE_NEU : ALT);
 
 const URL = process.argv[2] || 'http://localhost:4173/';
 const nur = process.argv[3];
@@ -18,6 +20,10 @@ const browser = await chromium.launch({ proxy, args: ['--ignore-certificate-erro
 for (const B of BEISPIELE) {
 	if (nur && B.id !== nur) continue;
 	const ctx = await browser.newContext({ viewport: { width: 900, height: 760 }, deviceScaleFactor: 1 }); // Bilder werden klein angezeigt – ca. 480 px reichen
+	await ctx.addInitScript((neu) => {
+		localStorage.setItem('kartenstudio.tipps.v1', '1');
+		if (!neu) localStorage.setItem('kartenstudio.alteditor', '1');
+	}, !!process.env.NEU);
 	const page = await ctx.newPage();
 	await page.goto(URL);
 	await page.waitForFunction(() => document.querySelectorAll('#bspStrip [data-id]').length > 0, null, { timeout: 30000 });
@@ -27,7 +33,14 @@ for (const B of BEISPIELE) {
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 60000 });
 	// Weißer statt karierter Hintergrund bei transparenten Postern
 	await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('[data-bg="#ffffff"]'))?.click());
-	if (B.hoehen) await page.waitForSelector('#hoehenlinien', { timeout: 60000 }).catch(() => {});
+	if (B.hoehen && !process.env.NEU) await page.waitForSelector('#hoehenlinien', { timeout: 60000 }).catch(() => {});
+	// Live-Karte: warten, bis alle Kacheln geladen sind
+	if (process.env.NEU) {
+		await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
+		await page.waitForTimeout(1200);
+		await page.waitForFunction(() => !document.getElementById('liveKarte')?.classList.contains('laedt'), null, { timeout: 60000 }).catch(() => {});
+		await page.waitForTimeout(1500);
+	}
 	if (B.motif === 'sterne') await page.waitForFunction(() => (document.querySelector('#kartenInhalt')?.innerHTML.length || 0) > 20000, null, { timeout: 30000 }).catch(() => {});
 	await page.waitForTimeout(2500);
 	// verlustfrei fotografieren, dann im Browser als WebP speichern (≈ 30 % kleiner als JPEG)

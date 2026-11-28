@@ -1009,7 +1009,7 @@ if (ONLINE)
 		await page.waitForSelector('#landing', { state: 'hidden', timeout: 90000 });
 		await page.waitForSelector('#liveKarte canvas', { timeout: 30000 });
 		await page.waitForTimeout(2500);
-		ok((await page.$$eval('#wzSteps button[data-step]', (b) => b.map((x) => x.dataset.step).join(','))) === 'ort,stil,text,fertig', 'Bereiche Ort · Stil · Text · Fertig');
+		ok((await page.$$eval('#wzSteps button[data-step]', (b) => b.map((x) => x.dataset.step).join(','))) === 'ort,stil,text,extras,fertig', 'Bereiche Ort · Stil · Text · Markieren · Fertig');
 		const lage = await page.evaluate(() => {
 			const k = document.getElementById('liveKarte').getBoundingClientRect();
 			const p = document.getElementById('poster').getBoundingClientRect();
@@ -1042,13 +1042,44 @@ if (ONLINE)
 		await page.waitForTimeout(2500);
 		ok(await page.isChecked('#nsHoehen'), 'Höhenlinien einschaltbar');
 		await page.uncheck('#nsHoehen');
+		// Markieren: Herz setzen, wandert beim Ziehen mit der Karte
+		await page.click('#wzSteps button[data-step="extras"]');
+		await page.click('#wzPinAdd button >> nth=0');
+		await page.waitForTimeout(500);
+		const pinPos = () => page.evaluate(() => { const r = document.querySelector('#pins [data-pin]')?.getBoundingClientRect(); return r ? [r.x, r.y] : null; });
+		const pp0 = await pinPos();
+		{
+			const bx = await page.locator('#poster').boundingBox();
+			if (bx) {
+				await page.mouse.move(bx.x + bx.width * 0.25, bx.y + bx.height * 0.2);
+				await page.mouse.down();
+				await page.mouse.move(bx.x + bx.width * 0.25 + 60, bx.y + bx.height * 0.2 + 30, { steps: 6 });
+				await page.mouse.up();
+			}
+		}
+		await page.waitForTimeout(400);
+		const pp1 = await pinPos();
+		ok(!!pp0 && !!pp1 && Math.abs(pp1[0] - pp0[0] - 60) < 3 && Math.abs(pp1[1] - pp0[1] - 30) < 3, 'Herz gesetzt und wandert mit der Karte');
 		// Text ändern
 		await page.click('#wzSteps button[data-step="text"]');
+		await page.fill('#wzNote', 'Hier hat alles begonnen');
+		await page.waitForTimeout(300);
+		ok((await page.textContent('#poster')).includes('Hier hat alles begonnen'), 'Widmung im Poster');
 		await page.fill('#wzTitle', 'UNSER ZUHAUSE');
 		await page.waitForTimeout(300);
 		ok((await page.textContent('#poster')).includes('UNSER ZUHAUSE'), 'Titel änderbar');
 		// Wandbild (Mockup) zeigt die Karte
 		await page.click('#wzSteps button[data-step="fertig"]');
+		// Sortiment nach Gelato: Poster, Holzrahmen, Alu, Acryl, Download; Kleinunternehmer-Preis
+		const sort = await page.evaluate(() => ({
+			prod: [...document.querySelectorAll('#wzProd button')].filter((b) => !b.classList.contains('hidden')).map((b) => /** @type {HTMLElement} */ (b).dataset.t).join(','),
+			rahmen: [...document.querySelectorAll('#mkFrameSw .mk-swatch')].filter((b) => !b.classList.contains('hidden')).length,
+			frei: [...document.querySelectorAll('[data-sizes] button[data-k="frei"]')].some((b) => !b.classList.contains('hidden')),
+			preis: /** @type {HTMLElement} */ (document.getElementById('wzPrice'))?.innerText || ''
+		}));
+		ok(sort.prod === 'poster,gerahmt,alu,acryl,download', `Sortiment: ${sort.prod}`);
+		ok(sort.rahmen === 3 && !sort.frei, '3 Rahmenfarben, nur feste Druckgrößen');
+		ok(/§ 19 UStG/.test(sort.preis) && /€/.test(sort.preis), 'Preis mit Kleinunternehmer-Hinweis');
 		const mkPunkte = () => page.evaluate(async () => {
 			const i = document.querySelector('#mkScene .mk-img');
 			if (!i) return -1;

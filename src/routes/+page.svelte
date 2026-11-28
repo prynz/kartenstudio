@@ -325,6 +325,7 @@
 <div class="wz-pinadd" id="wzPinAdd"></div>
 <div class="wz-pins" id="wzPins"></div>
 <div class="mk-sw wz-pincol" id="wzPinCol"></div>
+<div data-nur-alt>
 <div class="lab">Oberfläche &amp; Licht</div>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="fxPaper"><span>Papier-Struktur<small>Feine Körnung wie auf Naturpapier</small></span></label>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="fxVig"><span>Vignette<small>Ränder leicht abdunkeln – lenkt den Blick zur Mitte</small></span></label>
@@ -341,12 +342,13 @@
 <div class="row wz-kipp"><span class="k">Drehen</span><input type="range" id="fxDreh" min="-180" max="180" step="15" aria-label="Karte drehen"><output id="fxDrehV">Nord</output></div>
 <p class="wz-hint" id="wz3dHint">Gelände und 3D gibt es nur für Karten – nicht bei Sternenhimmel, Koordinaten, Wortwolke oder mehreren Orten.</p>
 <p class="wz-hint nur-std" id="wz3dStd">Echte 3D-Ansicht: Kamera kippen und drehen, Gebäude und Berge in 3D. Markierungen lassen sich dabei nicht verschieben.</p></div>
+</div>
 </section>
 <section class="wz-pane" data-step="produkt">
 <div class="tabs2 fz-tabs" id="fertigTabs" role="tablist" aria-label="Fertig"><button type="button" role="tab" data-t="produkt">Produkt</button><button type="button" role="tab" data-t="laden">Herunterladen</button><button type="button" role="tab" data-t="teilen">Teilen</button></div>
 <div data-fsub="produkt">
 <div class="wz-prod" id="wzProd"></div>
-<div class="mk-opt" data-for="poster gerahmt leinwand alu download"><div class="lab">Größe</div><div class="wz-chips wz-sizes" data-sizes></div>
+<div class="mk-opt" data-for="poster gerahmt leinwand alu acryl download"><div class="lab">Größe</div><div class="wz-chips wz-sizes" data-sizes></div>
 <label class="tog wz-tog wz-quer"><input type="checkbox" data-quer><span>Querformat</span></label>
 <div class="wz-free" id="wzFree"><p class="wz-hint">„Frei“ = Format wie in der Vorschau. Hoch-, Querformat oder Quadrat stellst du unter <button type="button" class="wz-link wz-inline" data-geh="ort">Ort › Ausrichtung</button> ein.</p></div>
 </div>
@@ -354,10 +356,10 @@
 <label class="tog wz-tog"><input type="checkbox" id="mkMat"><span>Passepartout (heller Rand)</span></label></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
-<div class="price" id="wzPrice"><b id="priceVal">–</b><span>inkl. MwSt. · <i>Beispielpreis</i></span><small id="priceDet"></small><small class="ship" id="priceShip"></small></div>
+<div class="price" id="wzPrice"><b id="priceVal">–</b><span id="priceSteuer">inkl. MwSt. · <i>Beispielpreis</i></span><small id="priceDet"></small><small class="ship" id="priceShip"></small></div>
 <button type="button" class="btn wz-order" disabled title="Kommt bald"><span id="orderLabel">Bestellen</span><small>bald verfügbar</small></button>
-<details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe, 3er-Set</summary>
-<div class="mk-opt" data-for="poster gerahmt leinwand alu aufsteller"><div class="lab">Raum</div><div class="mk-sw mk-rooms" id="mkRoomSw"></div></div>
+<details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe, 3er-Set</summary>
+<div class="mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><div class="lab">Raum</div><div class="mk-sw mk-rooms" id="mkRoomSw"></div></div>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu aufsteller"><div class="lab">Wandfarbe</div><div class="mk-sw" id="mkWallSw"></div></div>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu"><label class="tog wz-tog"><input type="checkbox" id="mkSet"><span>Als 3er-Set zeigen (Koordinaten · Karte · Sternenhimmel)</span></label></div>
 </details>
@@ -548,7 +550,7 @@
 <div><b>Druckfertige Datei</b><span>Vektor-PDF mit Beschnitt</span></div>
 </section>
 
-<section class="lp-sec" data-nur-alt>
+<section class="lp-sec">
 <div class="lp-head"><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>
 <div class="bsp-strip" id="bspStrip"></div>
 </section>

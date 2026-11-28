@@ -12,7 +12,7 @@ import { KONFIG } from '../konfig.js';
  *   bg: string, gruen: string|null, wasser: string|null, wasserRand?: string|null, fluss: string,
  *   haus: string|null, hausRand: string|null, haupt: string, mittel: string, neben: string, weg: string,
  *   bahn: string, grenze: string, hoehe: string,
- *   b?: { haupt?: number, neben?: number, weg?: number, haus?: number }
+ *   b?: { haupt?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[]
  * }} Farben
  */
 
@@ -62,7 +62,7 @@ export function stadtplanStil(opt = {}, L = STADTPLAN) {
 	/** @type {any[]} */
 	const layers = [{ id: 'hintergrund', type: 'background', paint: { 'background-color': L.bg } }];
 	if (L.gruen) {
-		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass', 'wood']]], paint: { 'fill-color': L.gruen } });
+		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', L.gruenKlassen || ['grass', 'wood']]], paint: { 'fill-color': L.gruen } });
 		layers.push({ id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': L.gruen } });
 	}
 	if (L.wasser) layers.push({ id: 'wasser', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': L.wasser } });

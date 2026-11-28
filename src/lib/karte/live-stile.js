@@ -25,7 +25,7 @@ export const LIVE_STILE = [
 	},
 	{
 		id: 'vintage', name: 'Vintage', desc: 'Wie eine alte Landkarte: Sepia, Papierton und blasses Wasser.', art: 'gezeichnet', vorlage: 'vintage', archiv: 'vintage',
-		farben: { bg: '#efe4cc', gruen: '#d3d4ad', wasser: '#a9c3c8', wasserRand: '#7f9fa6', fluss: '#7f9fa6', haus: '#d9c7a3', hausRand: '#4a3a2a', haupt: '#4a3a2a', mittel: '#6e5a44', neben: '#6e5a44', weg: '#a8916f', bahn: '#6e5a44', grenze: '#8a765c', hoehe: 'rgba(110,90,68,.45)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
+		farben: { bg: '#efe4cc', gruen: '#d3d4ad', gruenKlassen: ['grass'], wasser: '#a9c3c8', wasserRand: '#7f9fa6', fluss: '#7f9fa6', haus: '#d9c7a3', hausRand: '#4a3a2a', haupt: '#4a3a2a', mittel: '#6e5a44', neben: '#6e5a44', weg: '#a8916f', bahn: '#6e5a44', grenze: '#8a765c', hoehe: 'rgba(110,90,68,.45)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
 	},
 	{
 		id: 'sand', name: 'Sand', desc: 'Warmes Sandpapier mit hellen Straßen – ruhig und zurückhaltend.', art: 'gezeichnet', vorlage: 'washi', archiv: 'washi',

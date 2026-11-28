@@ -23,6 +23,7 @@ import { ensureRaster } from '../karte/raster.js';
 import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
+import { SORTIMENT, RAHMEN, LAENDER, hatGroesse, standardGroesse, preisNeu, steuerHinweis, lieferText, euro } from '../shop/katalog.js';
 import { openPicker } from '../karte/ortswahl.js';
 import { EASE, reducedMotion } from './animation.js';
 import { revealSection } from './sheet.js';
@@ -168,7 +169,21 @@ function fertigKnopf() {
 
 /** Produktauswahl ändern (mit Rückgängig). @param {Record<string, any>} patch */
 function setProduct(patch) {
-	change(() => (app.S.product = { ...product(app.S), ...patch }));
+	change(() => {
+		const S = app.S;
+		S.product = { ...product(S), ...patch };
+		// Neuer Editor: Druckprodukte gibt es nur in festen Größen (wie beim Druckdienst)
+		if (istNeu()) {
+			const t = S.product.type;
+			if (!SORTIMENT[t]) S.product.type = 'gerahmt';
+			if (!RAHMEN[/** @type {keyof typeof RAHMEN} */ (S.product.frame)]) S.product.frame = 'schwarz';
+			if (!S.print || !hatGroesse(S.product.type, S.print.k)) {
+				S.print = { k: standardGroesse(S.product.type), q: !!(S.print && S.print.q) };
+				fitPrint(S);
+				clampView(S.view);
+			}
+		}
+	});
 }
 
 /** Mockup-Ansicht im Vorschaubereich ein-/ausblenden. @param {boolean} on */
@@ -193,6 +208,20 @@ function syncProduct() {
 	/** @type {HTMLInputElement} */ ($('mkModel')).checked = !!P.model;
 	/** @type {HTMLInputElement} */ ($('mkSet')).checked = !!P.set;
 	/** @type {HTMLElement} */ ($('mkMat').closest('label')).classList.toggle('hidden', P.type !== 'gerahmt');
+	if (istNeu()) {
+		// Größen: nur die, die es für dieses Produkt gibt (kein „Frei“)
+		all('#wzProd button').forEach((b) => b.classList.toggle('hidden', !SORTIMENT[/** @type {string} */ (b.dataset.t)]));
+		all('[data-sizes] button').forEach((b) => b.classList.toggle('hidden', !hatGroesse(P.type, /** @type {string} */ (b.dataset.k))));
+		all('#mkFrameSw .mk-swatch').forEach((b) => b.classList.toggle('hidden', !(/** @type {string} */ (b.dataset.k) in RAHMEN)));
+		$('wzFree').classList.add('hidden');
+		const pr = preisNeu(P, app.S.print);
+		$('priceVal').textContent = pr.text;
+		$('priceSteuer').textContent = steuerHinweis();
+		$('priceDet').textContent = pr.details.join(' · ');
+		$('orderLabel').textContent = `Bestellen · ${pr.text}`;
+		$('priceShip').textContent = P.type === 'download' ? 'Kein Versand nötig · ' + lieferText('download') : `Versand nach Deutschland kostenlos, Österreich ${euro(LAENDER.at.versand)} · ${lieferText(P.type)}`;
+		return;
+	}
 	const pr = preis(P, app.S.print);
 	$('priceVal').textContent = pr.text;
 	$('priceDet').textContent = pr.details.join(' · ');
@@ -870,7 +899,16 @@ export function initWizard() {
 	if (istNeu()) {
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
-		for (const t of ['design', 'extras']) {
+		SATZ.extras = 'Herz, Pin oder Stern auf deine Lieblingsorte setzen – und im Poster an die richtige Stelle ziehen.';
+		LABEL.extras = 'Markieren';
+		const xb = document.querySelector('#wzSteps button[data-step="extras"]');
+		if (xb) {
+			xb.setAttribute('data-tip', 'Markieren');
+			xb.setAttribute('aria-label', 'Markieren');
+			const sp = xb.querySelector('span');
+			if (sp) sp.textContent = 'Markieren';
+		}
+		for (const t of ['design']) {
 			document.querySelector(`#wzSteps button[data-step="${t}"]`)?.remove();
 			const i = STEPS.indexOf(t);
 			if (i >= 0) STEPS.splice(i, 1);
@@ -1038,6 +1076,19 @@ export function initWizard() {
 					change(() => {
 						const S = app.S,
 							o = b.dataset.o;
+						// Neuer Editor: immer eine echte Druckgröße (Quadrat ↔ Rechteck wechselt die Größe)
+						if (istNeu()) {
+							const z = S.print && /** @type {any} */ (SIZES)[S.print.k];
+							const quad = z && z.w === z.h;
+							const gross = z && Math.max(z.w, z.h) >= 50;
+							if (o === 'quadrat') S.print = { k: quad ? S.print.k : gross ? '50x50' : '30x30', q: false };
+							else S.print = { k: z && !quad ? S.print.k : gross ? '50x70' : '30x40', q: o === 'quer' };
+							const t = product(S).type;
+							if (!hatGroesse(t, S.print.k)) S.print.k = standardGroesse(t);
+							fitPrint(S);
+							clampView(S.view);
+							return;
+						}
 						const pr = S.print && /** @type {any} */ (SIZES)[S.print.k];
 						const quadratDruck = pr && pr.w === pr.h;
 						if (pr && !quadratDruck && o !== 'quadrat') {
@@ -1291,6 +1342,7 @@ export function initWizard() {
 		shirt: '<path d="M14 5c2 3 10 3 12 0l8 4 4 9-6 3-1-2v17H9V19l-1 2-6-3 4-9z"/>',
 		tasse: '<path d="M7 8h20v22c0 3-3 5-10 5S7 33 7 30z"/><path d="M27 13c7-1 7 11 0 10"/>',
 		alu: '<rect x="8" y="5" width="24" height="30" rx="1"/><path d="M11 8h18v24" stroke-opacity=".45"/>',
+		acryl: '<rect x="8" y="5" width="24" height="30" rx="2.5"/><path d="M12 10l6-3M12 16l12-6" stroke-opacity=".5"/><circle cx="11" cy="8" r="1" fill="currentColor"/><circle cx="29" cy="8" r="1" fill="currentColor"/>',
 		aufsteller: '<rect x="11" y="6" width="18" height="24" rx="1.5" stroke-width="2.6"/><path d="M20 30l-5 7M20 30l5 7"/>',
 		download: '<path d="M20 6v18M13 17l7 7 7-7"/><path d="M8 28v6h24v-6"/>'
 	};
@@ -1315,7 +1367,7 @@ export function initWizard() {
 			s.onclick = () => setProduct({ [key]: k });
 			$(id).appendChild(s);
 		});
-	swatches('mkFrameSw', FRAMES, 'frame');
+	swatches('mkFrameSw', istNeu() ? { ...FRAMES, eiche: { ...FRAMES.eiche, name: RAHMEN.eiche } } : FRAMES, 'frame');
 	swatches('mkShirtSw', SHIRTS, 'shirt');
 	swatches('mkWallSw', WALLS, 'wall');
 	$('mkMat').addEventListener('change', (e) => setProduct({ mat: /** @type {HTMLInputElement} */ (e.target).checked }));

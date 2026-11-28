@@ -14,6 +14,7 @@ import { buildSVG, geo } from './zeichnen.js';
 import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
 import { applyDesign } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
+import { SIZES, fitPrint } from './druck.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -39,7 +40,12 @@ export function neuAnwenden(S) {
 	S.multi = null;
 	S.route = null;
 	S.hoehen = null;
-	S.pins = [];
+	S.pins = Array.isArray(S.pins) ? S.pins : [];
+	// Immer eine echte Druckgröße (Druckprodukte gibt es nur in festen Größen) – Standard 30 × 40 cm
+	if (!S.print || !(/** @type {any} */ (SIZES)[S.print.k])) {
+		S.print = { k: '30x40', q: false };
+		fitPrint(S);
+	}
 	S.fx = {};
 	S.labels = false;
 	// Kartenstil (Stadtplan, Navy, Vintage …) und Höhenlinien

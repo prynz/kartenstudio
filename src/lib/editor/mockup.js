@@ -21,6 +21,7 @@ export const PRODUCTS = {
 	shirt: { name: 'T-Shirt', desc: 'Bio-Baumwolle, Motiv auf der Brust' },
 	tasse: { name: 'Tasse', desc: 'Keramik, spülmaschinenfest' },
 	alu: { name: 'Alu-Dibond', desc: '3 mm Aluverbund, matt, mit Aufhängung' },
+	acryl: { name: 'Acrylglas', desc: 'Druck hinter 5 mm Acrylglas, glänzend' },
 	aufsteller: { name: 'A5 Aufsteller', desc: 'Kleines Bild im Rahmen zum Hinstellen' },
 	download: { name: 'Download', desc: 'Druckdatei sofort, ohne Versand' }
 };
@@ -159,7 +160,7 @@ export function renderMockup() {
 	}
 	const alteSet = setUrls;
 	setUrls = [];
-	const istSet = !!P.set && /^(poster|gerahmt|leinwand|alu)$/.test(P.type);
+	const istSet = !!P.set && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
 	if (istSet) {
 		if (!skyReady()) loadSky().then(() => renderMockup());
 		setUrls = setBilder();

@@ -20,6 +20,8 @@ import { initRestore } from './wiederherstellen.js';
 import { initChat } from '../hilfe/chat.js';
 import { initGalerie } from '../beispiele/galerie.js';
 import { initDirekt } from './direkt.js';
+import { initDruckauftrag } from './druckauftrag.js';
+import { initKorb } from '../shop/korb.js';
 
 let started = false;
 export function start() {
@@ -48,4 +50,6 @@ export function start() {
   initChat();
   initGalerie();
   initDirekt();
+  initDruckauftrag();
+  initKorb();
 }

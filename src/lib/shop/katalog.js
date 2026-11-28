@@ -1,0 +1,145 @@
+// SORTIMENT DES SHOPS (neuer Editor) – HIER ANPASSEN.
+//
+// Wandbilder nach dem Sortiment des Druckdienstes Gelato: Poster, Poster mit Holzrahmen,
+// Alu-Dibond, Acrylglas, dazu der Download. Keine Tassen/Shirts.
+//
+// Preise = ENDPREISE für Kunden. Als Kleinunternehmer (§ 19 UStG) wird keine Umsatzsteuer
+// ausgewiesen. Achtung bei der Kalkulation: Die Mehrwertsteuer, die Gelato berechnet, bekommt ein
+// Kleinunternehmer NICHT zurück – sie gehört in den Einkaufspreis (`ek`).
+//
+// `ek` = Einkaufspreis bei Gelato inkl. Versand (brutto) – bitte nach dem Anlegen des Gelato-Kontos
+// eintragen (Gelato-Preisrechner). `null` = noch nicht bekannt.
+// `gelato` = Produktschlüssel bei Gelato (für die automatische Bestellung) – ebenfalls nach dem
+// Anlegen des Kontos aus dem Gelato-Katalog eintragen.
+
+/** Kleinunternehmer: Preise ohne Umsatzsteuer, Hinweis nach § 19 UStG */
+export const KLEINUNTERNEHMER = true;
+
+/** Lieferländer und Versandkosten für Kunden (Endpreis) */
+export const LAENDER = {
+	de: { name: 'Deutschland', versand: 0 },
+	at: { name: 'Österreich', versand: 4.9 }
+};
+
+/** Rahmenfarben (Holz) – wie bei Gelato und den Vorbildern: Schwarz, Weiß, Natur */
+export const RAHMEN = {
+	schwarz: 'Schwarz',
+	weiss: 'Weiß',
+	eiche: 'Natur'
+};
+
+/**
+ * @typedef {{ name: string, desc: string, papier?: string, groessen: Record<string, number>,
+ *   ek?: Record<string, number|null>, rahmen?: boolean, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
+ */
+
+/** @type {Record<string, Produkt>} */
+export const SORTIMENT = {
+	poster: {
+		name: 'Poster',
+		desc: 'Mattes Premium-Papier, ohne Rahmen',
+		papier: 'Premium-Papier matt, 200 g/m²',
+		groessen: { a4: 19.9, '30x40': 24.9, a3: 24.9, '40x50': 29.9, '50x70': 34.9, '70x100': 49.9, '30x30': 24.9, '50x50': 34.9 },
+		tage: 2
+	},
+	gerahmt: {
+		name: 'Mit Holzrahmen',
+		desc: 'Holzrahmen mit Acrylglas, fertig zum Aufhängen',
+		papier: 'Premium-Papier matt, 200 g/m², Holzrahmen, Acrylglas',
+		groessen: { a4: 44.9, '30x40': 54.9, a3: 54.9, '40x50': 69.9, '50x70': 89.9, '70x100': 139.9, '30x30': 49.9, '50x50': 84.9 },
+		rahmen: true,
+		passepartout: 6,
+		tage: 3
+	},
+	alu: {
+		name: 'Alu-Dibond',
+		desc: 'Druck auf 3 mm Aluverbund, matt, mit Aufhängung',
+		papier: 'Aluverbundplatte 3 mm, matt',
+		groessen: { '30x40': 59.9, '40x50': 74.9, '50x70': 99.9, '70x100': 149.9, '30x30': 54.9, '50x50': 89.9 },
+		tage: 3
+	},
+	acryl: {
+		name: 'Acrylglas',
+		desc: 'Brillanter Druck hinter 5 mm Acrylglas, mit Wandhalterung',
+		papier: 'Acrylglas 5 mm, glänzend',
+		groessen: { '30x40': 69.9, '40x50': 84.9, '50x70': 119.9, '70x100': 179.9, '30x30': 64.9, '50x50': 99.9 },
+		tage: 3
+	},
+	download: {
+		name: 'Download',
+		desc: 'Druckdatei sofort, ohne Versand – zum Selbstdrucken',
+		groessen: { a4: 9.9, '30x40': 9.9, a3: 9.9, '40x50': 12.9, '50x70': 12.9, '70x100': 14.9, '30x30': 9.9, '50x50': 12.9 },
+		tage: 0
+	}
+};
+
+/** Erste (Standard-)Größe eines Produkts @param {string} typ */
+export const standardGroesse = (typ) => (typ === 'download' ? '50x70' : '30x40');
+
+/** Gibt es diese Größe für das Produkt? @param {string} typ @param {string} k */
+export const hatGroesse = (typ, k) => !!(SORTIMENT[typ] && k in SORTIMENT[typ].groessen);
+
+/** 39.9 → „39,90 €“ @param {number} v */
+export const euro = (v) => v.toFixed(2).replace('.', ',') + ' €';
+
+/** Hinweis zur Steuer unter jedem Preis */
+export const steuerHinweis = () => (KLEINUNTERNEHMER ? 'Endpreis · keine Umsatzsteuer nach § 19 UStG' : 'inkl. MwSt.');
+
+/**
+ * Preis für die Auswahl im neuen Editor.
+ * @param {{type:string, frame?:string, mat?:boolean}} P Produktauswahl
+ * @param {{k:string}|null} print Druckgröße
+ * @param {string} [land]
+ * @returns {{ preis: number, text: string, details: string[], versand: number }}
+ */
+export function preisNeu(P, print, land = 'de') {
+	const S = SORTIMENT[P.type] || SORTIMENT.poster;
+	const k = print && hatGroesse(P.type, print.k) ? print.k : standardGroesse(P.type);
+	/** @type {string[]} */
+	const details = [];
+	let p = S.groessen[k] || 0;
+	if (S.rahmen && P.mat && S.passepartout) {
+		p += S.passepartout;
+		details.push(`Passepartout +${euro(S.passepartout)}`);
+	}
+	if (P.type === 'download') details.push('Druckdatei in voller Auflösung (bis 300 dpi)');
+	const versand = P.type === 'download' ? 0 : /** @type {any} */ (LAENDER)[land]?.versand ?? 0;
+	return { preis: p, text: euro(p), details, versand };
+}
+
+/** Lieferzeit als Text (Herstellung + 1–3 Tage Versand, ohne Feiertage) @param {string} typ @param {Date} [jetzt] */
+export function lieferText(typ, jetzt = new Date()) {
+	if (typ === 'download') return 'Sofort nach dem Kauf';
+	const tage = (SORTIMENT[typ] || SORTIMENT.poster).tage;
+	/** @param {Date} d @param {number} n */
+	const werktage = (d, n) => {
+		const x = new Date(d);
+		while (n > 0) {
+			x.setDate(x.getDate() + 1);
+			if (x.getDay() !== 0 && x.getDay() !== 6) n--;
+		}
+		return x;
+	};
+	/** @param {Date} d */
+	const tag = (d) => `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
+	const start = jetzt.getHours() >= 14 ? werktage(jetzt, 1) : jetzt;
+	return `Lieferung voraussichtlich ${tag(werktage(start, tage + 1))} – ${tag(werktage(start, tage + 3))}`;
+}
+
+/**
+ * Gelato-Produktschlüssel (productUid) je Auswahl – NACH DEM ANLEGEN DES GELATO-KONTOS EINTRAGEN.
+ * Schlüssel: „produkt|größe|rahmen|pp“ (Rahmen und pp = Passepartout nur bei „gerahmt“).
+ * Die genauen productUid-Werte stehen im Gelato-Dashboard (Produktkatalog) bzw. über die
+ * Product API. Solange ein Eintrag fehlt, wird die Bestellung als „von Hand prüfen“ markiert.
+ * Beispiel (Platzhalter, nicht echt): 'poster|30x40': 'flat_300x400-mm-…'
+ * @type {Record<string, string>}
+ */
+export const GELATO_UID = {};
+
+/** Gelato-Schlüssel für eine Auswahl (oder null) @param {{type:string,k:string,q?:boolean,frame?:string,mat?:boolean}} p */
+export function gelatoUid(p) {
+	const teile = [p.type, p.k];
+	if (p.type === 'gerahmt') teile.push(p.frame || 'schwarz', p.mat ? 'pp' : '');
+	const k = teile.join('|').replace(/\|$/, '');
+	return GELATO_UID[k] || null;
+}

@@ -5,7 +5,7 @@ import { ladeSchriften } from './basis.js';
 import { app as appUntyped } from './app.js';
 import { CLS, MW } from './basis.js';
 import { buildSVG, geo } from './zeichnen.js';
-import { karteFuerExport } from './neu.js';
+import { karteFuerExport, liveAn, REF } from './neu.js';
 import { RASTER, rasterKey, detailRaster } from '../karte/raster.js';
 import { popK } from '../themen/pop.js';
 import { DESIGNS } from '../themen/designs.js';
@@ -19,6 +19,7 @@ export const SIZES = {
 	a3: { name: 'A3', w: 29.7, h: 42 },
 	a2: { name: 'A2', w: 42, h: 59.4 },
 	'30x40': { name: '30 × 40', w: 30, h: 40 },
+	'40x50': { name: '40 × 50', w: 40, h: 50 },
 	'50x70': { name: '50 × 70', w: 50, h: 70 },
 	'70x100': { name: '70 × 100', w: 70, h: 100 },
 	'30x30': { name: '30 × 30', w: 30, h: 30 },
@@ -82,7 +83,17 @@ export function quality() {
 	const mmPerUnit = Math.min((P.w * 10) / g.W, (P.h * 10) / g.H);
 	/** @type {{level:'ok'|'warn'|'bad', text:string}[]} */
 	const items = [];
-	if (S.mode === 'std') {
+	if (liveAn()) {
+		// Live-Karte: wird für den Druck in voller Auflösung (bis 300 dpi) neu gerechnet.
+		// Feinste Linien sind ≈ 0,3 Bildpunkte bei der Bezugsbreite REF → so dick werden sie gedruckt:
+		const mm = (0.3 * MW * mmPerUnit) / REF;
+		const t = mm.toFixed(2).replace('.', ',');
+		if (mm < 0.08) items.push({ level: 'warn', text: `Die feinsten Wege werden nur ${t} mm dünn – im Druck sehr zart. Etwas hineinzoomen oder größeres Format wählen.` });
+		else items.push({ level: 'ok', text: `Linien ab ${t} mm – gut druckbar.` });
+		// Kleinste Schrift (Koordinaten/Untertitel) in Millimetern
+		const fs = Math.min(S.sub && S.sub.on !== false ? S.sub.size || 99 : 99, S.title.size || 99) * mmPerUnit;
+		if (fs < 2) items.push({ level: 'warn', text: 'Der Untertitel wird sehr klein gedruckt (unter 2 mm). Im Bereich „Text“ größer stellen.' });
+	} else if (S.mode === 'std') {
 		// Bildauflösung der fertigen Landkarte im Druck
 		const R = detailRaster() || RASTER.get(rasterKey());
 		if (R && R.pxPerUnit) {
@@ -117,7 +128,7 @@ export function quality() {
 	const small = S.attr && S.attr.on ? 11 * mmPerUnit : 99;
 	if (small < 1.6) items.push({ level: 'warn', text: 'Die Quellenangabe wird sehr klein gedruckt.' });
 	const dpi = exportDpi(P);
-	if (dpi < 150) items.push({ level: 'warn', text: `Auf diesem Gerät wird das PDF mit ${dpi} dpi erstellt. Für dieses Format besser am PC erzeugen oder SVG nutzen.` });
+	if (dpi < 150) items.push({ level: 'warn', text: liveAn() ? `Auf diesem Gerät wird die Datei zum Herunterladen mit ${dpi} dpi erstellt. Für dieses Format besser am PC herunterladen.` : `Auf diesem Gerät wird das PDF mit ${dpi} dpi erstellt. Für dieses Format besser am PC erzeugen oder SVG nutzen.` });
 	const order = { ok: 0, warn: 1, bad: 2 };
 	const level = items.reduce((/** @type {'ok'|'warn'|'bad'} */ l, i) => (order[i.level] > order[l] ? i.level : l), 'ok');
 	return { level, items, dpi };
@@ -153,10 +164,10 @@ async function posterImage() {
  * Druck-PDF: Seite = Endformat + 3 mm Beschnitt rundum, Poster mittig im Endformat,
  * Beschnitt in Papierfarbe. TrimBox/BleedBox sind gesetzt, damit die Druckerei weiß, wo geschnitten wird.
  */
-export async function buildPDF() {
+export async function buildPDF(opt = /** @type {{dpi?: number}} */ ({})) {
 	const S = app.S;
 	const P = paperOrFree(S);
-	const dpi = exportDpi(P);
+	const dpi = opt.dpi || exportDpi(P);
 	const mm = (/** @type {number} */ v) => (v * 72) / 25.4; // mm → PDF-Punkte
 	const pw = P.w * 10 + 2 * BLEED,
 		ph = P.h * 10 + 2 * BLEED; // Seite in mm

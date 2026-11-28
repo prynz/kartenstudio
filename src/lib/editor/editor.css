@@ -1215,7 +1215,6 @@ body.live #poster{position:relative;z-index:1}
 body.mk-on .live-karte{visibility:hidden}
 /* Ausgeblendet im neuen Editor */
 body.neu [data-nur-alt],
-body.neu [data-bsp-open],
 body.neu [data-adv-open],
 body.neu #railTour,
 body.neu #favBtn,
@@ -1244,3 +1243,51 @@ body.neu [data-dice]{display:none!important}
 .ns-cards .wz-card{display:block}
 .ns-cards .wz-card .th{aspect-ratio:1/1;min-height:0}
 .ns-cards .wz-card{aspect-ratio:auto;height:auto}
+
+/* Acrylglas: glänzende Platte mit Lichtreflex und Abstand zur Wand */
+.mk-acryl .mk-paper{position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 1.6cqh 3.2cqh rgba(0,0,0,.28)}
+.mk-acryl .mk-paper::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.08) 28%,rgba(255,255,255,0) 45%,rgba(255,255,255,.12) 80%,rgba(255,255,255,0))}
+
+/* ---------- Warenkorb, Kasse, Danke (neuer Editor) ---------- */
+.korb-btn{position:relative;display:inline-flex;align-items:center;gap:6px;margin-right:8px;background:#fff;border:1px solid var(--line);color:var(--slate)}
+.korb-btn i{font-style:normal;font-size:12px;font-weight:600;min-width:18px;height:18px;border-radius:9px;background:var(--slate);color:#fff;display:inline-grid;place-items:center;padding:0 5px}
+.korb-btn.hidden{display:none}
+.korb-ov{position:fixed;inset:0;z-index:300;background:rgba(20,24,35,.38);display:flex;justify-content:flex-end}
+.korb-ov[hidden]{display:none}
+.korb-panel{width:min(440px,100%);height:100%;background:#fff;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(20,24,35,.18);overflow:auto}
+.korb-kopf{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+.korb-kopf h2{font-size:19px;margin:0}
+.korb-inhalt{padding:8px 20px;flex:1}
+.korb-leer{color:var(--muted);padding:30px 0;text-align:center}
+.korb-p{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.korb-bild{width:64px;height:80px;border-radius:6px;background:#f1f2f4;overflow:hidden;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.korb-bild img{max-width:100%;max-height:100%;display:block}
+.korb-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.korb-text b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.korb-text small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.korb-menge{display:flex;align-items:center;gap:6px;margin-top:6px}
+.korb-menge button{all:unset;cursor:pointer;width:26px;height:26px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:15px}
+.korb-menge output{min-width:18px;text-align:center;font-size:14px}
+.korb-menge .korb-weg{width:auto;border:0;font-size:12.5px;color:var(--muted);text-decoration:underline;margin-left:8px}
+.korb-preis{font-weight:600;font-size:14px;white-space:nowrap}
+.korb-fuss{padding:16px 20px 22px;border-top:1px solid var(--line);background:#fafafa;display:flex;flex-direction:column;gap:12px}
+.korb-summen div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
+.korb-summen .korb-gesamt{font-size:17px;font-weight:700;margin-top:4px}
+.korb-summen small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.korb-agb{display:flex;gap:10px;font-size:13px;line-height:1.4;align-items:flex-start}
+.korb-agb input{margin-top:3px}
+.korb-kasse{width:100%;justify-content:center;font-size:16px;padding:13px}
+.korb-bald,.korb-sicher{font-size:12.5px;color:var(--muted);margin:0;text-align:center}
+.korb-bald[hidden]{display:none}
+.danke-panel{padding-bottom:20px}
+#dankeInhalt{padding:16px 20px}
+.danke-stufen{list-style:none;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:10px}
+.danke-stufen li{position:relative;padding-left:30px;color:var(--muted)}
+.danke-stufen li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}
+.danke-stufen li.ok{color:var(--slate);font-weight:600}
+.danke-stufen li.ok::before{background:var(--slate);border-color:var(--slate)}
+.danke-dl{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.danke-hinweis{font-size:13px;color:var(--muted)}
+.wz-order:not(:disabled){opacity:1;cursor:pointer}
+@media (max-width:900px){.korb-panel{width:100%}.korb-btn{margin-right:6px;padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.korb-panel{animation:none}}

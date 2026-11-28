@@ -51,3 +51,25 @@ export const BEISPIELE = [
 	{ id: 'wuerzburg-wimmel', titel: 'Wimmelbild', text: 'Illustrierter Stadtplan in Koralle und Türkis', ort: 'wuerzburg', breite: 1300, preset: 'wimmel', design: 'polaroid' },
 	{ id: 'goessweinstein-heimat', titel: 'Heimat mit Vignette', text: 'Waldgrün, abgedunkelter Rand, Fraktur', ort: 'goessweinstein', preset: 'wald', design: 'linie', fx: { vig: true }, sub: 'Fränkische Schweiz' }
 ];
+
+/**
+ * Beispiele für den NEUEN Editor (Live-Karte): Ort + Kartenstil (karte/live-stile.js) + Text/Markierung.
+ * Vorschaubilder: static/beispiele/<id>.webp – erzeugen mit `NEU=1 node tests/beispielbilder.mjs <url>`.
+ * @typedef {{ id: string, titel: string, text: string, ort: string, breite?: number, stil: string,
+ *   hoehen?: boolean, sub?: string, note?: string, pin?: string, pinColor?: string, quer?: boolean }} BeispielNeu
+ */
+/** @type {BeispielNeu[]} */
+export const BEISPIELE_NEU = [
+	{ id: 'n-siegritz-navy', titel: 'Heimatdorf in Navy', text: 'Das Original: Navy-Linien, Häuser als Umriss', ort: 'siegritz', breite: 1600, stil: 'navy', sub: 'Fränkische Schweiz' },
+	{ id: 'n-bamberg-stadtplan', titel: 'Klarer Stadtplan', text: 'Schwarze Straßen, hellblaues Wasser, viel Weiß', ort: 'bamberg', breite: 5200, stil: 'stadtplan', sub: 'Weltkulturerbe' },
+	{ id: 'n-nuernberg-gold', titel: 'Nachtblau & Gold', text: 'Goldene Straßen auf tiefem Nachtblau', ort: 'nuernberg', breite: 9000, stil: 'nachtgold' },
+	{ id: 'n-forchheim-hochzeit', titel: 'Zur Hochzeit', text: 'Herz auf dem Ort, Widmung darunter', ort: 'forchheim', breite: 2600, stil: 'tusche', pin: 'herz', pinColor: '#c0392b', note: 'Hier haben wir Ja gesagt' },
+	{ id: 'n-pottenstein-vintage', titel: 'Vintage mit Höhenlinien', text: 'Täler und Felsen wie auf einer alten Karte', ort: 'pottenstein', breite: 3600, stil: 'vintage', hoehen: true, sub: 'Fränkische Schweiz' },
+	{ id: 'n-regensburg-schwarz', titel: 'Schwarz wie Siebdruck', text: 'Feine weiße Linien auf Schwarz', ort: 'regensburg', breite: 7000, stil: 'schwarz' },
+	{ id: 'n-passau-blau', titel: 'Königsblau', text: 'Drei Flüsse und Parks in kräftigem Blau', ort: 'passau', breite: 4200, stil: 'koenigsblau', sub: 'Dreiflüssestadt' },
+	{ id: 'n-erlangen-sand', titel: 'Sand & Erinnerung', text: 'Ruhiges Sandpapier mit persönlicher Zeile', ort: 'erlangen', breite: 2600, stil: 'sand', pin: 'herz', pinColor: '#b8322a', note: 'Hier hat alles begonnen' },
+	{ id: 'n-garmisch-wald', titel: 'Berge in Waldgrün', text: 'Höhenlinien zeigen das Gebirge', ort: 'garmisch-partenkirchen', breite: 9000, stil: 'waldgruen', hoehen: true, sub: 'Werdenfelser Land' },
+	{ id: 'n-muenchen-hellgrau', titel: 'Landkarte Hellgrau', text: 'Dezente Grautöne – passt in jeden Raum', ort: 'muenchen', breite: 7000, stil: 'hellgrau' },
+	{ id: 'n-wuerzburg-strassenkarte', titel: 'Straßenkarte', text: 'Natürliche Farben wie gedruckt', ort: 'wuerzburg', breite: 4000, stil: 'strassenkarte' },
+	{ id: 'n-bamberg-luftbild', titel: 'Aus der Luft', text: 'Amtliches Luftbild – nur in Bayern', ort: 'bamberg', breite: 2400, stil: 'luftbild', pin: 'pin', pinColor: '#ffffff' }
+];

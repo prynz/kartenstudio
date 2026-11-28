@@ -1,0 +1,27 @@
+# Shop-Server (Cloudflare Worker) – Kasse, Zahlungsbestätigung, Gelato.
+# Einrichten, wenn es losgeht (Anleitung: docs/shop-start.md):
+#   cd server/shop-worker
+#   npx wrangler login
+#   npx wrangler kv namespace create BESTELLUNGEN      ← ausgegebene id unten eintragen
+#   npx wrangler secret put STRIPE_SECRET_KEY           ← sk_test_… (Testmodus) bzw. sk_live_…
+#   npx wrangler secret put STRIPE_WEBHOOK_SECRET       ← whsec_… (Stripe → Entwickler → Webhooks)
+#   npx wrangler secret put GELATO_API_KEY
+#   npx wrangler secret put INTERN_TOKEN                ← langes Zufallswort, gleich im Druckdienst
+#   npx wrangler secret put GELATO_WEBHOOK_TOKEN        ← Zufallswort, in Gelato-Webhook-Adresse ?t=…
+#   npx wrangler deploy
+name = "kartenstudio-shop"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173"
+SHOP_URL = "http://localhost:4173"
+# Adresse dieses Workers (für Rückmeldungen des Druckdienstes) und des Druckdienstes
+SELBST_URL = ""
+DRUCK_DIENST_URL = ""
+# "1" = ohne echte Zahlung, Gelato nur Entwürfe. Vor dem Start entfernen.
+TESTMODUS = "1"
+
+[[kv_namespaces]]
+binding = "BESTELLUNGEN"
+id = "HIER_KV_ID_EINTRAGEN"

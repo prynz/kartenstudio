@@ -3,7 +3,10 @@
 import { schriftenDa } from '../editor/basis.js';
 import { asset } from '$app/paths';
 import { app as appUntyped } from '../editor/app.js';
-import { BEISPIELE } from './liste.js';
+import { BEISPIELE, BEISPIELE_NEU } from './liste.js';
+import { istNeu } from '../editor/modus.js';
+import { stilSetzen } from '../editor/neu.js';
+import { liveStil } from '../karte/live-stile.js';
 import { ORTE } from '../seo/orte.js';
 import { change, newState } from '../editor/zustand.js';
 import { alsBild, render, vorschauSVG } from '../editor/zeichnen.js';
@@ -24,6 +27,30 @@ const app = appUntyped;
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /** @param {string} s */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Beispiele passend zum Editor (neu: Live-Kartenstile) @returns {any[]} */
+const liste = () => (istNeu() ? BEISPIELE_NEU : BEISPIELE);
+
+/**
+ * Neuer Editor: Look eines Beispiels übernehmen (Kartenstil, Höhenlinien; mit Ort auch Text und Markierung).
+ * @param {import('./liste.js').BeispielNeu} B @param {boolean} mitOrt
+ */
+function lookNeu(B, mitOrt) {
+	change(() => {
+		const S = app.S;
+		stilSetzen(S, B.stil);
+		S.karte.hoehen = !!B.hoehen;
+		if (mitOrt) {
+			if (B.sub) S.sub.text = B.sub;
+			S.note = B.note ? { on: true, text: B.note } : { ...(S.note || {}), on: false, text: '' };
+			// Markierung genau auf den Ort (Mitte der Startansicht)
+			const D = app.DATA;
+			S.pins = B.pin && D ? [{ i: B.pin, x: +(MW_ / 2).toFixed(2), y: +(D.MH0 / 2).toFixed(2) }] : [];
+			if (B.pinColor) S.pinColor = B.pinColor;
+		}
+	});
+}
+const MW_ = 1004;
 
 /** Titel in normale Schreibweise („SIEGRITZ“ → „Siegritz“) für Schreibschrift @param {string} t */
 const normal = (t) => t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (/** @type {string} */ m, /** @type {string} */ a, /** @type {string} */ c) => a + c.toUpperCase());
@@ -82,7 +109,7 @@ export function lookAnwenden(B, mitOrt) {
 
 /** Beispiel komplett öffnen (Startseite): Ort laden, danach Look anwenden (siehe wizardAfterLoad) @param {string} id */
 export async function beispielOeffnen(id) {
-	const B = BEISPIELE.find((b) => b.id === id);
+	const B = liste().find((b) => b.id === id);
 	if (!B) return;
 	app.beispielPending = id;
 	if (B.ort === 'demo') return loadDemo(true);
@@ -97,18 +124,20 @@ export function beispielNachLaden() {
 	const id = app.beispielPending;
 	if (!id) return false;
 	app.beispielPending = '';
-	const B = BEISPIELE.find((b) => b.id === id);
+	const B = liste().find((b) => b.id === id);
 	if (!B) return false;
-	lookAnwenden(B, true);
+	if (istNeu()) lookNeu(B, true);
+	else lookAnwenden(B, true);
 	goStep('stil', false);
 	msg(`Beispiel „${B.titel}“ – alles lässt sich anpassen`, 'ok');
 	return true;
 }
 
-/** Eine Karte der Galerie @param {import('./liste.js').Beispiel} B */
+/** Eine Karte der Galerie (alter oder neuer Editor) @param {any} B */
 function karte(B) {
 	const P = /** @type {Record<string, any>} */ (PRESETS)[B.preset];
-	const farbe = P && P.bg && P.bg !== 'none' ? P.bg : '#ffffff';
+	const fb = B.stil ? liveStil(B.stil).farben : null;
+	const farbe = fb ? fb.bg : P && P.bg && P.bg !== 'none' ? P.bg : '#ffffff';
 	const bild = asset(/** @type {any} */ (`beispiele/${B.id}.webp`));
 	const ort = B.ort === 'demo' ? 'Siegritz' : (ORTE.find((o) => o.slug === B.ort) || { name: '' }).name;
 	return `<button type="button" class="bsp" data-id="${B.id}" title="${esc(B.text)}"><span class="bsp-img" style="background:${farbe}"><img src="${bild}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(B.titel)}</b><small>${esc(ort)}</small></button>`;
@@ -126,20 +155,20 @@ function overlayZu() {
 
 export function initGalerie() {
 	// Startseite: Beispiel mit Ort öffnen
-	$('bspStrip').innerHTML = BEISPIELE.map(karte).join('');
+	$('bspStrip').innerHTML = liste().map(karte).join('');
 	$('bspStrip').addEventListener('click', (e) => {
 		const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
 		if (b) beispielOeffnen(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.id));
 	});
 	// Editor: nur den Look übernehmen
-	$('bspGrid').innerHTML = BEISPIELE.map(karte).join('');
+	$('bspGrid').innerHTML = liste().map(karte).join('');
 	$('bspGrid').addEventListener('click', (e) => {
 		const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
 		if (!b) return;
-		const B = BEISPIELE.find((x) => x.id === /** @type {HTMLElement} */ (b).dataset.id);
+		const B = liste().find((x) => x.id === /** @type {HTMLElement} */ (b).dataset.id);
 		if (!B) return;
 		overlayZu();
-		smooth(() => lookAnwenden(B, false));
+		smooth(() => (istNeu() ? lookNeu(B, false) : lookAnwenden(B, false)));
 		msg(`Look „${B.titel}“ für deinen Ort übernommen`, 'ok');
 	});
 	document.querySelectorAll('[data-bsp-open]').forEach((b) => /** @type {HTMLElement} */ (b).addEventListener('click', overlayAuf));
