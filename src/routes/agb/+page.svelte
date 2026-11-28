@@ -3,34 +3,37 @@
 </script>
 
 <Rechtsseite title="Allgemeine Geschäftsbedingungen">
-	<p class="hinweis">Entwurf für den späteren Shop. Bestellungen sind noch nicht möglich. Vor dem Verkaufsstart rechtlich prüfen lassen (insbesondere Widerruf bei personalisierten Produkten, Zahlungs- und Lieferbedingungen des Druckpartners).</p>
+	<p class="hinweis">Entwurf für den Shop (Stand: Kleinunternehmer, Lieferung nach Deutschland und Österreich, Druck über einen Druckpartner, Zahlung über Stripe). Vor dem Verkaufsstart rechtlich prüfen lassen – am besten über einen Rechtstexte-Dienst, der Änderungen automatisch nachpflegt.</p>
 
-	<h2>1. Geltungsbereich</h2>
-	<p>Diese AGB gelten für alle Bestellungen über Kartenstudio zwischen <span class="ph">[Anbieter laut Impressum]</span> und Verbraucherinnen und Verbrauchern.</p>
+	<h2>1. Geltungsbereich, Anbieter</h2>
+	<p>Diese AGB gelten für alle Bestellungen über Kartenstudio zwischen <span class="ph">[Anbieter laut Impressum]</span> („wir“) und Verbraucherinnen und Verbrauchern („du“). Wir liefern nach Deutschland und Österreich.</p>
 
-	<h2>2. Vertragsschluss</h2>
-	<p>Die Darstellung der Produkte ist kein bindendes Angebot. Mit dem Klick auf „Zahlungspflichtig bestellen“ gibst du ein verbindliches Angebot ab. Der Vertrag kommt mit unserer Auftragsbestätigung per E-Mail zustande.</p>
+	<h2>2. Produkte</h2>
+	<p>Wir fertigen Kartenposter nach deiner Gestaltung (Ort, Ausschnitt, Stil, Texte, Markierungen): Poster ohne Rahmen, Poster im Holzrahmen, Drucke auf Alu-Dibond oder Acrylglas sowie die Druckdatei zum Herunterladen. Die Abbildungen in der Vorschau (z. B. Raumansicht) dienen der Veranschaulichung; Farben können am Bildschirm leicht abweichen.</p>
 
-	<h2>3. Preise und Versand</h2>
-	<p>Alle Preise enthalten die gesetzliche Mehrwertsteuer. Versandkosten werden vor der Bestellung angezeigt: <span class="ph">[Versandkosten / Lieferzeiten]</span>.</p>
+	<h2>3. Vertragsschluss</h2>
+	<p>Die Darstellung im Shop ist kein bindendes Angebot. Mit dem Abschluss der Zahlung in der Kasse („Bezahlen“) gibst du ein verbindliches Angebot ab; wir nehmen es mit der Bestellbestätigung per E-Mail an. Vor der Zahlung siehst du alle Produkte, Preise und Versandkosten noch einmal zusammengefasst.</p>
 
-	<h2>4. Zahlung</h2>
-	<p><span class="ph">[Zahlungsarten, z. B. Kreditkarte, PayPal, Klarna – über Zahlungsanbieter]</span></p>
+	<h2>4. Preise</h2>
+	<p>Alle Preise sind Endpreise. Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. Versand innerhalb Deutschlands ist kostenlos, nach Österreich kostet er <span class="ph">[4,90 €]</span>. Der Download wird nicht versendet.</p>
 
-	<h2>5. Widerrufsrecht</h2>
+	<h2>5. Zahlung</h2>
+	<p>Die Zahlung erfolgt über den Zahlungsdienstleister Stripe. Angeboten werden je nach Gerät u. a. Kreditkarte, PayPal, Apple Pay, Google Pay und Klarna. Die Zahlung ist bei Bestellung fällig.</p>
+
+	<h2>6. Herstellung und Lieferung</h2>
+	<p>Jedes Poster wird nach der Bestellung einzeln gedruckt und durch unseren Druckpartner versendet. Die Herstellung dauert in der Regel 2–3 Werktage, der Versand 1–3 Werktage. Die voraussichtliche Lieferzeit wird vor der Bestellung angezeigt. Die Druckdatei steht nach der Zahlung zum Herunterladen bereit.</p>
+
+	<h2>7. Kein Widerrufsrecht bei individueller Gestaltung</h2>
 	<p>
-		Kartenposter und Shirts werden nach deinen persönlichen Vorgaben (Ort, Ausschnitt, Text) angefertigt. Für solche Waren besteht gemäß § 312g Abs. 2 Nr. 1 BGB <b>kein Widerrufsrecht</b>. Deine Gewährleistungsrechte (z. B. bei Druckfehlern oder Transportschäden) bleiben unberührt.
+		Alle Produkte werden nach deinen persönlichen Vorgaben angefertigt. Für solche Waren besteht gemäß § 312g Abs. 2 Nr. 1 BGB <b>kein Widerrufsrecht</b>. Für die Druckdatei (digitaler Inhalt) gilt dasselbe; zudem beginnen wir mit der Bereitstellung erst, nachdem du dem ausdrücklich zugestimmt hast. Darauf weisen wir vor der Bestellung hin; du bestätigst es in der Kasse.
+		Deine gesetzlichen Gewährleistungsrechte (z. B. bei Druckfehlern oder Transportschäden) bleiben unberührt.
 	</p>
 
-	<h2>5a. Stornierung</h2>
-	<p>Bis <span class="ph">[2 Stunden]</span> nach der Bestellung kannst du sie kostenlos per E-Mail stornieren, danach geht sie in den Druck.</p>
+	<h2>8. Gewährleistung, Transportschäden</h2>
+	<p>Kommt dein Produkt beschädigt oder fehlerhaft an, schick uns bitte innerhalb von <span class="ph">[14 Tagen]</span> ein Foto von Verpackung und Produkt an <span class="ph">[E-Mail]</span> – du bekommst kostenlos Ersatz, eine Rücksendung ist in der Regel nicht nötig. Im Übrigen gelten die gesetzlichen Gewährleistungsrechte. Geringe Farbabweichungen zwischen Bildschirm und Druck sind technisch bedingt und kein Mangel.</p>
 
-	<h2>6. Gewährleistung und Ersatz</h2>
-	<p>Kommt dein Produkt beschädigt an, schick uns ein Foto von Verpackung und Produkt – du bekommst kostenlos Ersatz, eine Rücksendung ist in der Regel nicht nötig.</p>
-	<p>Es gelten die gesetzlichen Gewährleistungsrechte. Geringe Farbabweichungen zwischen Bildschirm und Druck sind technisch bedingt und kein Mangel (siehe „Druckfarben simulieren“ in der App).</p>
-
-	<h2>7. Inhalte</h2>
-	<p>Du versicherst, dass eigene Texte (z. B. Widmungen) keine Rechte Dritter verletzen. Kartendaten stammen aus OpenStreetMap; die Quellenangabe wird auf jeden Druck gesetzt.</p>
+	<h2>9. Deine Inhalte</h2>
+	<p>Du versicherst, dass eigene Texte (z. B. Widmungen) keine Rechte Dritter verletzen und nicht rechtswidrig sind. Kartendaten stammen aus OpenStreetMap; die Quellenangabe wird auf jeden Druck gesetzt.</p>
 
 	<p><small>Stand: Entwurf, November 2026</small></p>
 </Rechtsseite>

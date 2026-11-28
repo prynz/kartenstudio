@@ -57,6 +57,32 @@ jobs:
           name: test-bilder
           path: test-results
 
+  # Tempo-Test (braucht echte Kartendienste) – nur Warnsignal, blockiert die Veröffentlichung nicht.
+  # Messwerte liegen danach als „tempo“-Datei an der Aktion (Verlauf über mehrere Läufe vergleichbar).
+  tempo:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Tempo (normal und 4× langsamer)
+        run: |
+          npx vite preview --port 4173 &
+          npx wait-on -t 30000 http://localhost:4173/ || sleep 5
+          node tests/tempo-neu.mjs http://localhost:4173/ && cp test-results/tempo.json test-results/tempo-normal.json
+          CPU=4 node tests/tempo-neu.mjs http://localhost:4173/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tempo
+          path: test-results/tempo*.json
+
   deploy:
     needs: [build, test]
     runs-on: ubuntu-latest

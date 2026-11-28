@@ -243,7 +243,7 @@ export function initKorb() {
 <div class="korb-fuss" id="korbFuss">
 <label class="wz-field"><span>Lieferland</span><select id="korbLand" class="inp">${laender}</select></label>
 <div class="korb-summen" id="korbSummen"></div>
-<label class="korb-agb"><input type="checkbox" id="korbAgb"><span>Ich habe die <a href="agb" target="_blank">AGB</a> gelesen. Mir ist bekannt, dass für individuell gestaltete Poster <b>kein Widerrufsrecht</b> besteht (§ 312g Abs. 2 Nr. 1 BGB).</span></label>
+<label class="korb-agb"><input type="checkbox" id="korbAgb"><span>Ich habe die <a href="agb" target="_blank">AGB</a> gelesen. Mir ist bekannt, dass für individuell gestaltete Poster und Druckdateien <b>kein Widerrufsrecht</b> besteht (§ 312g Abs. 2 Nr. 1 BGB), und ich bin einverstanden, dass die Herstellung bzw. Bereitstellung sofort beginnt.</span></label>
 <button type="button" class="btn primary korb-kasse" id="korbKasse">Zur Kasse</button>
 <p class="korb-bald" id="korbBald">Bestellen ist bald möglich – dein Warenkorb bleibt so lange gespeichert.</p>
 <p class="korb-sicher">Sichere Zahlung über Stripe: Karte, PayPal, Apple Pay, Google Pay, Klarna.</p>

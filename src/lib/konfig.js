@@ -6,6 +6,23 @@ const env = /** @type {Record<string, string|undefined>} */ (import.meta.env);
 export const KONFIG = {
 	/** Kartenkacheln (OpenMapTiles-Schema): TileJSON-Adresse. Eigener Server z. B. mit Planetiler + Martin/tileserver-gl. */
 	tileJson: env.VITE_TILEJSON || 'https://tiles.openfreemap.org/planet',
+	/**
+	 * Eigene Kartendatei (PMTiles, OpenMapTiles-Schema) – z. B. Deutschland + Österreich, gebaut mit
+	 * tools/karten/bauen.sh und als einfache Datei abgelegt (Cloudflare R2, eigener Server).
+	 * Leer = überall OpenFreeMap. Orte außerhalb von `eigeneKartenGebiet` nutzen weiter OpenFreeMap.
+	 */
+	eigeneKarten:
+		env.VITE_PMTILES ||
+		(() => {
+			// nur für lokale Tests (wirkt nur im eigenen Browser)
+			try {
+				return (typeof localStorage !== 'undefined' && localStorage.getItem('kartenstudio.pmtiles')) || '';
+			} catch {
+				return '';
+			}
+		})(),
+	/** Gebiet der eigenen Kartendatei [West, Süd, Ost, Nord] – Standard: Deutschland + Österreich */
+	eigeneKartenGebiet: (env.VITE_PMTILES_GEBIET || '5.8,45.8,17.2,55.1').split(',').map(Number),
 	/** Basis der fertigen Kartenstile (…/styles/liberty usw.) */
 	styles: env.VITE_STYLES || 'https://tiles.openfreemap.org/styles',
 	/** Ortssuche (Photon-kompatibel). Eigener Server: Photon mit Deutschland-Extrakt. */
@@ -25,6 +42,8 @@ export const KONFIG = {
 				return '';
 			}
 		})(),
+	/** Cloudflare Web Analytics (anonym, ohne Cookies). Leer = keine Messung. */
+	cfAnalytics: env.VITE_CF_ANALYTICS || '',
 	/** KI-Hilfe-Chat: Adresse des Chat-Servers (server/chat-worker). Leer = eingebauter Antwort-Bot ohne KI. */
 	chatApi: env.VITE_CHAT_API || '',
 	/** Amtliches Luftbild Bayern (WMS, CC BY 4.0) */

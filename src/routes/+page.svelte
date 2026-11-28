@@ -5,6 +5,7 @@
 	import '#lib/startseite.css';
 	import { onMount } from 'svelte';
 	import { updateHinweis } from '#lib/update.js';
+	import { messungStarten } from '#lib/messung.js';
 	import { istNeu } from '#lib/editor/modus.js';
 	import { resolve, asset } from '$app/paths';
 	import { PREISE, FESTPREISE, fmt } from '#lib/shop/preise.js';
@@ -68,6 +69,7 @@
 	 */
 	onMount(() => {
 		updateHinweis();
+		messungStarten();
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
 		document.body.classList.toggle('neu', istNeu());
 		let bereit = false;

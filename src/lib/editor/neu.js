@@ -12,6 +12,7 @@ import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
 import { buildSVG, geo } from './zeichnen.js';
 import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
+import { kartenQuelle } from '../karte/stadtplan-stil.js';
 import { applyDesign } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
@@ -128,10 +129,10 @@ async function starten() {
 		const k = kamera();
 		pr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 		const o = karteOpt();
-		stilKey = JSON.stringify([o, details()]);
+		stilKey = JSON.stringify([o, details(), kartenQuelle(app.DATA.center).url]);
 		karte = new lib.Map({
 			container: huelle,
-			style: await stilJSON(o.stil, details(), o.hoehen, lib),
+			style: await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center),
 			center: k.center,
 			zoom: k.zoom,
 			interactive: false,
@@ -194,10 +195,10 @@ export function liveSync() {
 	// Stil, Höhenlinien oder Kartendetails geändert → neuen Stil setzen (MapLibre tauscht nur, was sich ändert)
 	const o = karteOpt(),
 		d = details();
-	const sk = JSON.stringify([o, d]);
+	const sk = JSON.stringify([o, d, kartenQuelle(app.DATA.center).url]);
 	if (sk !== stilKey) {
 		stilKey = sk;
-		stilJSON(o.stil, d, o.hoehen, karteLib)
+		stilJSON(o.stil, d, o.hoehen, karteLib, app.DATA.center)
 			.then((st) => {
 				if (karte && stilKey === sk) karte.setStyle(st);
 			})
@@ -275,7 +276,7 @@ async function rechnen(key, pxW) {
 	try {
 		m = new lib.Map({
 			container: div,
-			style: await stilJSON(o.stil, details(), o.hoehen, lib),
+			style: await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center),
 			center: c.center,
 			zoom: c.zoom,
 			interactive: false,

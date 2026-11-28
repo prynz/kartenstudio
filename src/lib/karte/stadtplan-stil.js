@@ -33,6 +33,17 @@ export const STADTPLAN = {
 	hoehe: 'rgba(150,120,80,.55)'
 };
 
+/**
+ * Kartenquelle für einen Ort: eigene Kartendatei (PMTiles), wenn der Ort in ihrem Gebiet liegt,
+ * sonst OpenFreeMap. Beide liefern dasselbe Schema (OpenMapTiles) – die Stile passen zu beiden.
+ * @param {number[]} [mitte] [Länge, Breite]
+ */
+export function kartenQuelle(mitte) {
+	const g = KONFIG.eigeneKartenGebiet;
+	const drin = !!KONFIG.eigeneKarten && (!mitte || (mitte[0] >= g[0] && mitte[0] <= g[2] && mitte[1] >= g[1] && mitte[1] <= g[3]));
+	return drin ? { type: 'vector', url: 'pmtiles://' + KONFIG.eigeneKarten, attribution: '© OpenMapTiles © OpenStreetMap' } : { type: 'vector', url: KONFIG.tileJson };
+}
+
 /** @param {number[][]} stufen [[zoom, breite], …] @param {number} [f] Faktor */
 const breite = (stufen, f = 1) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stufen.flatMap(([z, w]) => [z, +(w * f).toFixed(3)])];
 
@@ -45,7 +56,7 @@ export const HAUS_QUELLEN = ['building'];
  * @param {{ haeuser?: boolean, strassen?: boolean }} [opt] sichtbare Ebenen
  * @param {Farben} [L] Farben
  */
-export function stadtplanStil(opt = {}, L = STADTPLAN) {
+export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) {
 	const sicht = (/** @type {boolean|undefined} */ an) => ({ visibility: an === false ? 'none' : 'visible' });
 	const b = L.b || {};
 	/** @param {string} id @param {string[]} klassen @param {string} farbe @param {number[][]} st @param {number} [min] @param {number} [f] */
@@ -92,7 +103,7 @@ export function stadtplanStil(opt = {}, L = STADTPLAN) {
 	);
 	return {
 		version: 8,
-		sources: { omt: { type: 'vector', url: KONFIG.tileJson } },
+		sources: { omt: quelle },
 		layers
 	};
 }

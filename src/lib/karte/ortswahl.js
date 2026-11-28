@@ -7,11 +7,19 @@ import { setGen } from '../editor/laden.js';
 import { KONFIG } from '../konfig.js';
 
 /** MapLibre (groß) erst laden, wenn das Kartenfenster wirklich gebraucht wird */
+let pmtilesAn = false;
 export function loadMaplibre() {
   // MapLibre 6: der Hintergrund-Prozess (Worker) wird als eigene Datei mit ausgeliefert
-  return Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([m, w]) => {
+  return Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'), import('maplibre-gl/dist/maplibre-gl.css')]).then(async ([m, w]) => {
     const lib = m.default || m;
     if (lib.setWorkerUrl) lib.setWorkerUrl(w.default);
+    // Eigene Kartendatei (PMTiles): Kacheln werden per „Range“-Abruf direkt aus EINER Datei gelesen –
+    // kein Kartenserver nötig, nur Dateiablage (z. B. Cloudflare R2)
+    if (KONFIG.eigeneKarten && !pmtilesAn) {
+      const { Protocol } = await import('pmtiles');
+      lib.addProtocol('pmtiles', new Protocol({ metadata: true }).tile);
+      pmtilesAn = true;
+    }
     return lib;
   });
 }

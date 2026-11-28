@@ -6,7 +6,8 @@
 //   „Landkarte“  – fertige Kartenstile von OpenFreeMap bzw. das amtliche Luftbild Bayern
 // Dazu das Extra „Höhenlinien“ (aus einem freien Höhenmodell im Browser berechnet).
 import { KONFIG } from '../konfig.js';
-import { stadtplanStil, STADTPLAN, STRASSEN_QUELLEN, HAUS_QUELLEN } from './stadtplan-stil.js';
+import { asset } from '$app/paths';
+import { stadtplanStil, STADTPLAN, STRASSEN_QUELLEN, HAUS_QUELLEN, kartenQuelle } from './stadtplan-stil.js';
 
 const NAVY = '#262c3a';
 
@@ -52,10 +53,10 @@ export const LIVE_STILE = [
 		farben: { bg: '#eef0e6', gruen: '#b7cba0', wasser: '#9fc4c9', wasserRand: '#7fa8ae', fluss: '#7fa8ae', haus: '#c7d1bb', hausRand: '#2f4a36', haupt: '#1f3a2b', mittel: '#4f6b55', neben: '#4f6b55', weg: '#8ea18f', bahn: '#4f6b55', grenze: '#8ea18f', hoehe: 'rgba(47,74,54,.35)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
 	},
 	// ---------- Landkarte ----------
-	{ id: 'strassenkarte', name: 'Straßenkarte', desc: 'Wie eine gedruckte Straßenkarte: Gebäude, Parks, Wasser in natürlichen Farben.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'liberty', url: KONFIG.styles + '/liberty', hoehe: 'rgba(140,110,70,.45)' },
-	{ id: 'hellgrau', name: 'Hellgrau', desc: 'Dezente Grautöne – ruhig und modern, passt zu jedem Raum.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'positron', url: KONFIG.styles + '/positron', hoehe: 'rgba(120,120,120,.4)' },
-	{ id: 'farbig', name: 'Farbig', desc: 'Kräftige Farben für Straßen, Wasser und Grün – fröhlich und lebendig.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'bright', url: KONFIG.styles + '/bright', hoehe: 'rgba(140,110,70,.45)' },
-	{ id: 'luftbild', name: 'Luftbild (Bayern)', desc: 'Amtliches Luftbild, 40 cm genau – bisher nur in Bayern verfügbar.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'satellit', url: KONFIG.styles + '/liberty', luftbild: true, hoehe: 'rgba(255,255,255,.4)' }
+	{ id: 'strassenkarte', name: 'Straßenkarte', desc: 'Wie eine gedruckte Straßenkarte: Gebäude, Parks, Wasser in natürlichen Farben.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'liberty', url: 'liberty', hoehe: 'rgba(140,110,70,.45)' },
+	{ id: 'hellgrau', name: 'Hellgrau', desc: 'Dezente Grautöne – ruhig und modern, passt zu jedem Raum.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'positron', url: 'positron', hoehe: 'rgba(120,120,120,.4)' },
+	{ id: 'farbig', name: 'Farbig', desc: 'Kräftige Farben für Straßen, Wasser und Grün – fröhlich und lebendig.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'bright', url: 'bright', hoehe: 'rgba(140,110,70,.45)' },
+	{ id: 'luftbild', name: 'Luftbild (Bayern)', desc: 'Amtliches Luftbild, 40 cm genau – bisher nur in Bayern verfügbar.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'satellit', url: 'liberty', luftbild: true, hoehe: 'rgba(255,255,255,.4)' }
 ];
 
 /** Stil nach Schlüssel (unbekannt → Stadtplan) @param {string} [id] */
@@ -104,11 +105,13 @@ async function hoehenQuelle(lib) {
 	};
 }
 
-/* ---------- fertige Landkarten-Stile (OpenFreeMap) ---------- */
+/* ---------- fertige Landkarten-Stile (von OpenFreeMap, in der App abgelegt) ---------- */
 /** @type {Map<string, any>} */
 const JSON_CACHE = new Map();
-/** @param {string} url */
-async function holeStil(url) {
+/** @param {string} name Stil-Datei (liberty, positron, bright) */
+async function holeStil(name) {
+	// Stil-Beschreibungen liegen in der App selbst (static/karten-stile) – kein Abruf bei OpenFreeMap
+	const url = asset(/** @type {any} */ (`karten-stile/${name}.json`));
 	if (!JSON_CACHE.has(url)) {
 		const r = await fetch(url);
 		if (!r.ok) throw new Error('Kartenstil konnte nicht geladen werden (' + r.status + ')');
@@ -135,16 +138,20 @@ function details(layers, d) {
  * @param {{haeuser?: boolean, strassen?: boolean}} d Kartendetails
  * @param {boolean} hoehen Höhenlinien an?
  * @param {any} lib MapLibre (für die Höhenlinien-Berechnung)
+ * @param {number[]} [mitte] Ort [Länge, Breite] – wählt eigene Kartendatei oder OpenFreeMap
  */
-export async function stilJSON(id, d, hoehen, lib) {
+export async function stilJSON(id, d, hoehen, lib, mitte) {
 	const S = liveStil(id);
+	const quelle = kartenQuelle(mitte);
 	/** @type {any} */
 	let st;
-	if (S.art === 'gezeichnet') st = stadtplanStil(d, S.farben);
+	if (S.art === 'gezeichnet') st = stadtplanStil(d, S.farben, quelle);
 	else {
 		st = await holeStil(/** @type {string} */ (S.url));
+		// Vektorkacheln der fertigen Stile ebenfalls aus der gewählten Quelle (gleiches Schema)
+		for (const q of Object.values(st.sources)) if (/** @type {any} */ (q).type === 'vector') Object.assign(q, quelle);
 		// Beschriftungen aus: Ortsname und Titel stehen ja auf dem Poster
-		st.layers = st.layers.filter((/** @type {any} */ l) => l.type !== 'symbol');
+		st.layers = st.layers.filter((/** @type {any} */ l) => l.type !== 'symbol' && !/-pattern"/.test(JSON.stringify(l.paint || {})));
 		if (S.luftbild) {
 			st.layers = st.layers.filter((/** @type {any} */ l) => l.type === 'background');
 			// Amtliches Luftbild Bayern (WMS, 40 cm), Datenquelle: Bayerische Vermessungsverwaltung, CC BY 4.0
