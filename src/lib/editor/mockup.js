@@ -10,6 +10,8 @@ import { clampView } from './zustand.js';
 import { viewCenterLL } from './seitenleiste.js';
 import { defaultSky, loadSky, skyLabel, skyReady } from '../themen/himmel.js';
 import { wandFoto, fotoSzene } from './wandfoto.js';
+import { setAn, setWahl, himmelBild } from './himmelset.js';
+import { istNeu } from './modus.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -118,6 +120,11 @@ function setBilder() {
 	return [links, mitte, rechts];
 }
 let timer = 0;
+/** Bild des Sternenhimmels im 2er-Set */
+const HIMMEL = { key: '', url: '' };
+let himmelLauf = 0;
+/** 2er-Set Karte + Sternenhimmel zeigen? (neuer Editor, Wandbild-Produkte) @param {any} P */
+const zweier = (P) => istNeu() && setAn() && /^(poster|gerahmt|alu|acryl)$/.test(P.type);
 
 /** Mockup neu zeichnen (verzögert, damit schnelles Tippen flüssig bleibt) */
 export function scheduleMockup(delay = 120) {
@@ -153,6 +160,8 @@ export function renderMockup() {
 				url = u;
 				box.querySelectorAll('.mk-img').forEach((el) => el.setAttribute(el.tagName === 'image' ? 'href' : 'src', u));
 				box.querySelectorAll('.mk-set-img').forEach((el, i) => {
+					// im 2er-Set ist Platz 2 der Sternenhimmel – der bekommt sein eigenes Bild
+					if (zweier(product(app.S)) && i === 1) return;
 					if (!setUrls[i] || setUrls[i] === vorher) el.setAttribute('src', u);
 				});
 				if (vorher) setTimeout(() => URL.revokeObjectURL(vorher), 1000);
@@ -161,7 +170,26 @@ export function renderMockup() {
 	}
 	const alteSet = setUrls;
 	setUrls = [];
-	const istSet = !!P.set && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
+	const istSet = !zweier(P) && !!P.set && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
+	// 2er-Set: rechts der Sternenhimmel (einmal je Motiv + Datum gerechnet)
+	if (zweier(P)) {
+		const hk = key + JSON.stringify(setWahl());
+		if (HIMMEL.key !== hk) {
+			HIMMEL.key = hk;
+			const lauf = ++himmelLauf;
+			const dpr = Math.min(2, window.devicePixelRatio || 1);
+			const lang = Math.max(420, Math.min(1000, Math.round(Math.max(box.clientWidth, box.clientHeight) * 0.5 * dpr)));
+			himmelBild(Math.round(g.W >= g.H ? lang : (lang * g.W) / g.H))
+				.then((u) => {
+					if (lauf !== himmelLauf) return URL.revokeObjectURL(u);
+					const vorher = HIMMEL.url;
+					HIMMEL.url = u;
+					box.querySelectorAll('.mk-set-img[data-i="1"]').forEach((el) => el.setAttribute('src', u));
+					if (vorher) setTimeout(() => URL.revokeObjectURL(vorher), 1000);
+				})
+				.catch((e) => console.warn('Sternenhimmel', e));
+		}
+	}
 	if (istSet) {
 		if (!skyReady()) loadSky().then(() => renderMockup());
 		setUrls = setBilder();
@@ -175,7 +203,11 @@ export function renderMockup() {
 	const img = box.querySelector('.mk-img');
 	// bis das neue Motiv fertig ist, bleibt das vorige stehen (kein leerer Rahmen)
 	if (img && url) /** @type {HTMLImageElement|SVGImageElement} */ (img).setAttribute(img.tagName === 'image' ? 'href' : 'src', url);
-	box.querySelectorAll('.mk-set-img').forEach((el) => el.setAttribute('src', setUrls[+(/** @type {HTMLElement} */ (el).dataset.i || 0)] || url));
+	box.querySelectorAll('.mk-set-img').forEach((el) => {
+		const i = +(/** @type {HTMLElement} */ (el).dataset.i || 0);
+		const u = zweier(P) ? (i === 1 ? HIMMEL.url : url) : setUrls[i] || url;
+		if (u) el.setAttribute('src', u);
+	});
 	alteSet.forEach((u) => u !== url && setTimeout(() => URL.revokeObjectURL(u), 1000));
 }
 
@@ -223,28 +255,37 @@ function wallScene(P) {
 		hcm = Z.h + extra;
 	// surf = Höhe der Abstellfläche (Oberkante Möbel ohne Deko)
 	const B = auf ? /** @type {any} */ (R).surf ?? R.top : R.top + R.gap;
-	const set = !!P.set && !auf;
+	const zwei = zweier(P) && !auf;
+	const set = (zwei || !!P.set) && !auf;
+	const n = zwei ? 2 : 3; // Poster im Set
 	const luecke = Math.max(6, Z.w * 0.18); // Abstand zwischen den Postern im Set (cm)
-	const gesamt = set ? wcm * 3 + luecke * 2 : wcm; // Unterkante über dem Boden (cm); der Aufsteller steht direkt auf dem Möbel
+	const gesamt = set ? wcm * n + luecke * (n - 1) : wcm; // Unterkante über dem Boden (cm); der Aufsteller steht direkt auf dem Möbel
 	// Maßstab: alles passt hinein – kleine Poster werden etwas näher „fotografiert“ (Möbel ragen dann unten heraus)
 	const uh = Math.max(80 / (B + hcm + 10), Math.min(44 / hcm, 1.6));
-	const uw = (set ? 88 : 72) / gesamt;
+	const uw = (set ? (zwei ? 84 : 88) : 72) / gesamt;
 	const cls = `mk-art mk-${auf ? 'gerahmt mk-auf' : P.type}${framed && P.mat && !auf ? ' mk-matted' : ''}`;
 	const paperBg = (app.S.lay && app.S.lay.papier) || (app.S.bg && app.S.bg !== 'none' ? app.S.bg : '#ffffff');
 	const dims = `${String(Z.w).replace('.', ',')} × ${String(Z.h).replace('.', ',')} cm`;
 	const label = !fixed ? 'ca. ' + dims : /^\d/.test(Z.name) ? dims : `${Z.name.replace(' quer', '')} · ${dims}`;
 	// Eigenes Wandfoto: Poster in echter Größe auf dem Foto (ohne Set und Aufsteller)
-	if (P.room === 'eigen' && wandFoto() && !auf) return fotoSzene({ cls, stil: `${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg};--wcm:${Z.w};--hcm:${Z.h};`, wcm, hcm, label });
+	if (P.room === 'eigen' && wandFoto() && !auf) {
+		const stil = `${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg};`;
+		// 2er-Set auf dem Foto: beide Poster nebeneinander, gemeinsam verschiebbar
+		const inhalt = zwei
+			? [0, 1].map((i) => `<div class="${cls}" style="${stil}"><div class="mk-paper"><img class="mk-set-img" data-i="${i}" alt="${i ? 'Sternenhimmel' : 'Karte'}" draggable="false"></div></div>`).join('')
+			: '';
+		return fotoSzene({ cls, stil: `${stil}--wcm:${Z.w};--hcm:${Z.h};`, wcm, hcm, label: zwei ? '2er-Set · je ' + label : label, set: zwei ? { inhalt, luecke } : null });
+	}
 	return `<div class="mk-room mk-r-${roomKey}" style="--wall:${wall};--u:min(${uh.toFixed(3)}cqh,${uw.toFixed(3)}cqw);--ft:min(12cqh,calc(90cqh - var(--u) * ${(B + hcm).toFixed(1)}));--wcm:${Z.w};--hcm:${Z.h};--b:${B}">
 <div class="mk-light"></div>
 <div class="mk-floor"></div>
 <div class="mk-furn">${FURN[roomKey]}</div>
 ${
 		set
-			? `<div class="mk-set" style="--gap:${luecke}">${[0, 1, 2].map((i) => `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-set-img" data-i="${i}" alt="Poster ${i + 1} des Sets"></div></div>`).join('')}</div>`
+			? `<div class="mk-set" style="--gap:${luecke}">${(zwei ? [0, 1] : [0, 1, 2]).map((i) => `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-set-img" data-i="${i}" alt="${zwei ? (i ? 'Sternenhimmel' : 'Karte') : `Poster ${i + 1} des Sets`}"></div></div>`).join('')}</div>`
 			: `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs"></div></div>`
 	}
-<div class="mk-size">${set ? '3er-Set · je ' : ''}${label}</div>
+<div class="mk-size">${set ? (zwei ? '2er-Set · je ' : '3er-Set · je ') : ''}${label}</div>
 </div>`;
 }
 

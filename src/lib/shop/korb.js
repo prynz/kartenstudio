@@ -11,6 +11,7 @@ import { draftPayload } from '../editor/entwurf.js';
 import { product } from '../editor/mockup.js';
 import { alsBild, buildSVG } from '../editor/zeichnen.js';
 import { karteFuerExport } from '../editor/neu.js';
+import { setAn, himmelZustand, himmelBild } from '../editor/himmelset.js';
 import { msg } from '../editor/ansicht.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
 
@@ -69,11 +70,16 @@ export function beschreibung(p) {
 	return t.join(' · ');
 }
 
-/** Kleines Vorschaubild (JPEG als Daten-URL, ≈ 15 KB) des aktuellen Posters */
-async function vorschau() {
+/** Kleines Vorschaubild (JPEG als Daten-URL, ≈ 15 KB) des aktuellen Posters oder des Sternenhimmels im Set
+ * @param {boolean} [himmel] */
+async function vorschau(himmel = false) {
 	try {
-		await karteFuerExport(500);
-		const u = await alsBild(buildSVG(true), 220);
+		let u = '';
+		if (himmel) u = await himmelBild(220);
+		else {
+			await karteFuerExport(500);
+			u = await alsBild(buildSVG(true), 220);
+		}
 		const b = await (await fetch(u)).blob();
 		URL.revokeObjectURL(u);
 		const img = await createImageBitmap(b);
@@ -90,20 +96,27 @@ async function vorschau() {
 	}
 }
 
-/** Aktuelles Poster mit gewähltem Produkt in den Korb */
+/** Aktuelles Poster mit gewähltem Produkt in den Korb (beim 2er-Set zusätzlich der Sternenhimmel) */
 export async function inDenKorb() {
 	const S = app.S;
 	if (!S || !S.print) return;
 	const P = product(S);
 	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat };
+	const zwei = setAn(S) && P.type !== 'download';
 	const knopf = /** @type {HTMLButtonElement|null} */ (document.querySelector('.wz-order'));
 	if (knopf) knopf.disabled = true;
 	const bild = await vorschau();
+	const himmelVorschau = zwei ? await vorschau(true) : '';
 	if (knopf) knopf.disabled = false;
 	const k = lesen();
-	k.push({ id: Math.random().toString(36).slice(2, 10), entwurf: JSON.parse(JSON.stringify({ ...draftPayload(), step: 'fertig' })), produkt, menge: 1, titel: String(S.title.text || ''), ort: String((app.DATA && app.DATA.place) || ''), bild });
+	const entwurf = JSON.parse(JSON.stringify({ ...draftPayload(), step: 'fertig' }));
+	const ort = String((app.DATA && app.DATA.place) || '');
+	const titel = String(S.title.text || '');
+	const id = () => Math.random().toString(36).slice(2, 10);
+	k.push({ id: id(), entwurf, produkt, menge: 1, titel, ort, bild });
+	if (zwei) k.push({ id: id(), entwurf: { ...entwurf, S: himmelZustand(S) }, produkt: { ...produkt }, menge: 1, titel: `${titel || ort} · Sternenhimmel`, ort, bild: himmelVorschau });
 	schreiben(k);
-	msg('Im Warenkorb ✓', 'ok');
+	msg(zwei ? '2er-Set im Warenkorb ✓' : 'Im Warenkorb ✓', 'ok');
 	oeffnen();
 }
 

@@ -5,6 +5,7 @@ import { app as appUntyped } from './app.js';
 import { buildPDF, fitPrint } from './druck.js';
 import { render } from './zeichnen.js';
 import { clampView } from './zustand.js';
+import { loadSky } from '../themen/himmel.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -12,7 +13,8 @@ const app = appUntyped;
 export function initDruckauftrag() {
 	const w = /** @type {any} */ (window);
 	/** Editor fertig geladen (Entwurf übernommen)? */
-	w.__bereit = () => !!(app.S && app.DATA && document.getElementById('liveKarte'));
+	// (Sternenhimmel aus einem 2er-Set hat keine Live-Karte)
+	w.__bereit = () => !!(app.S && app.DATA && (document.getElementById('liveKarte') || app.S.motif === 'sterne'));
 	/**
 	 * Druckdatei (PDF mit 3 mm Beschnitt) für ein Produkt.
 	 * @param {{ k: string, q?: boolean, dpi?: number }} p
@@ -24,6 +26,10 @@ export function initDruckauftrag() {
 			S.print = { k: p.k, q: !!p.q };
 			fitPrint(S);
 			clampView(S.view);
+			render();
+		}
+		if (S.motif === 'sterne') {
+			await loadSky();
 			render();
 		}
 		const { blob, dpi } = await buildPDF({ dpi: p.dpi || 300 });

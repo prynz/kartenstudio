@@ -62,7 +62,7 @@ export function messen(an) {
 
 /**
  * Szene: Foto mit Poster in echter Größe (aus wallScene in mockup.js).
- * @param {{ cls: string, stil: string, wcm: number, label: string, hcm: number }} o
+ * @param {{ cls: string, stil: string, wcm: number, label: string, hcm: number, set?: { inhalt: string, luecke: number } | null }} o
  */
 export function fotoSzene(o) {
 	if (!F) return '';
@@ -77,7 +77,11 @@ export function fotoSzene(o) {
 		: '';
 	return `<div class="mk-foto-huelle"><div class="mk-foto${F.mass ? ' misst' : ''}" style="--ar:${ar.toFixed(4)}">
 <img class="mk-foto-bild" src="${F.url}" alt="Dein Wandfoto" draggable="false">
-<div class="${o.cls} mk-auf-foto" data-foto-poster style="${o.stil}--u:${u};left:${(F.x * 100).toFixed(2)}%;top:${(F.y * 100).toFixed(2)}%"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs" draggable="false"></div></div>
+${
+		o.set
+			? `<div class="mk-set mk-auf-foto" data-foto-poster style="${o.stil}--u:${u};--gap:${o.set.luecke};left:${(F.x * 100).toFixed(2)}%;top:${(F.y * 100).toFixed(2)}%">${o.set.inhalt}</div>`
+			: `<div class="${o.cls} mk-auf-foto" data-foto-poster style="${o.stil}--u:${u};left:${(F.x * 100).toFixed(2)}%;top:${(F.y * 100).toFixed(2)}%"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs" draggable="false"></div></div>`
+	}
 ${linie}
 </div></div>
 <div class="mk-size">${o.label}${F.gemessen ? '' : ' · Maßstab geschätzt'}</div>`;

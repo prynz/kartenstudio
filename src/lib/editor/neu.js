@@ -39,7 +39,8 @@ export function neuAnwenden(S) {
 	if (!istNeu() || !S) return S;
 	S.mode = 'std';
 	S.base = 'stadtplan';
-	S.motif = 'karte';
+	// Sternenhimmel nur als Partner im 2er-Set (Druckauftrag), sonst immer die Live-Karte
+	S.motif = S.motif === 'sterne' && S.sky ? 'sterne' : 'karte';
 	S.multi = null;
 	S.route = null;
 	S.hoehen = null;

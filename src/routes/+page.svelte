@@ -386,6 +386,10 @@
 <label class="tog wz-tog"><input type="checkbox" id="mkMat"><span>Passepartout (heller Rand)</span></label></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
+<div class="mk-opt mk-set2" data-for="poster gerahmt alu acryl" data-nur-neu>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="set2An"><span>2er-Set mit Sternenhimmel<small>Der echte Himmel über deinem Ort zu eurem Moment – im gleichen Stil</small></span></label>
+<div class="set2-felder" id="set2Felder" hidden><label class="wz-field"><span>Datum</span><input type="date" id="set2Datum" class="inp"></label><label class="wz-field"><span>Uhrzeit</span><input type="time" id="set2Zeit" class="inp" step="300"></label></div>
+</div>
 <div class="mk-opt mk-foto-opt" data-for="poster gerahmt alu acryl" data-nur-neu>
 <button type="button" class="btn mk-foto-btn" id="mkFotoBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>An deiner eigenen Wand ansehen</span></button>
 <input type="file" id="mkFotoDatei" accept="image/*" hidden>
@@ -403,10 +407,10 @@
 <div class="price" id="wzPrice"><b id="priceVal">–</b><span id="priceSteuer">inkl. MwSt. · <i>Beispielpreis</i></span><small id="priceDet"></small><small class="ship" id="priceShip"></small></div>
 <button type="button" class="btn wz-order" disabled title="Kommt bald"><span id="orderLabel">Bestellen</span><small>bald verfügbar</small></button>
 <button type="button" class="wz-gs-link" data-gutschein data-nur-neu>Lieber verschenken? <b>Gutschein ›</b></button>
-<details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe, 3er-Set</summary>
+<details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe</summary>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><div class="lab">Raum</div><div class="mk-sw mk-rooms" id="mkRoomSw"></div></div>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu aufsteller"><div class="lab">Wandfarbe</div><div class="mk-sw" id="mkWallSw"></div></div>
-<div class="mk-opt" data-for="poster gerahmt leinwand alu"><label class="tog wz-tog"><input type="checkbox" id="mkSet"><span>Als 3er-Set zeigen (Koordinaten · Karte · Sternenhimmel)</span></label></div>
+<div class="mk-opt" data-for="poster gerahmt leinwand alu" data-nur-alt><label class="tog wz-tog"><input type="checkbox" id="mkSet"><span>Als 3er-Set zeigen (Koordinaten · Karte · Sternenhimmel)</span></label></div>
 </details>
 <p class="wz-hint mk-note">Bestellen kommt bald – die Druckdatei gibt es schon jetzt unter „Herunterladen“.</p>
 </div>

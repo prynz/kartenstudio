@@ -500,7 +500,7 @@ export function mapContent(forExport, vr) {
   // Sternenhimmel statt Karte: Kreis füllt die Kartenfläche, unabhängig vom Kartenausschnitt
   if (app.S.motif === 'sterne' && app.S.sky) {
     const v = app.S.view,
-      R = Math.min(MW, MW * v.a) / 2 / v.z;
+      R = (Math.min(MW, MW * v.a) / 2 / v.z) * (app.S.sky.kreis ? 0.94 : 1);
     if (!skyReady()) loadSky().then(() => render());
     return skySVG(app.S.sky, v.cx, v.cy, R, forExport ? 'hx' : 'hv');
   }

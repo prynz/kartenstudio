@@ -122,10 +122,13 @@ function bvColor(bv) {
  * @param {any} sky @param {number} cx @param {number} cy @param {number} R @param {string} uid
  */
 export function skySVG(sky, cx, cy, R, uid = 'h') {
-	const T = SKY_THEMES[/** @type {keyof typeof SKY_THEMES} */ (sky.theme)] || SKY_THEMES.nacht;
+	// Eigene Farben (2er-Set: passend zum Kartenstil) oder ein festes Farbschema
+	const T = sky.theme === 'eigen' && sky.farben ? { ...SKY_THEMES.nacht, ...sky.farben } : SKY_THEMES[/** @type {keyof typeof SKY_THEMES} */ (sky.theme)] || SKY_THEMES.nacht;
 	let o = `<defs><clipPath id="${uid}C"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}"/></clipPath></defs>`;
-	// Hintergrund füllt die ganze Kartenfläche (Rechteck-Designs), der Himmel selbst ist rund
-	o += `<rect x="${(cx - R * 4).toFixed(1)}" y="${(cy - R * 4).toFixed(1)}" width="${(R * 8).toFixed(1)}" height="${(R * 8).toFixed(1)}" fill="${T.bg}"/>`;
+	// Hintergrund füllt die ganze Kartenfläche (Rechteck-Designs), der Himmel selbst ist rund –
+	// oder (kreis) nur die Himmelsscheibe auf dem Papier, wie bei klassischen Sternkarten
+	if (sky.kreis) o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}" fill="${T.bg}"/>`;
+	else o += `<rect x="${(cx - R * 4).toFixed(1)}" y="${(cy - R * 4).toFixed(1)}" width="${(R * 8).toFixed(1)}" height="${(R * 8).toFixed(1)}" fill="${T.bg}"/>`;
 	if (!DATA) return o;
 	const P = projector(sky);
 	const X = (/** @type {number} */ u) => cx + u * R,

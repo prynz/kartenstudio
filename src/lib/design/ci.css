@@ -1065,13 +1065,13 @@ body:not(.neu) [data-nur-neu] {
 	display: block;
 	pointer-events: none;
 }
-.mk-foto .mk-art.mk-auf-foto {
+.mk-foto .mk-auf-foto {
 	bottom: auto;
 	transform: translate(-50%, -50%);
 	cursor: grab;
 	touch-action: none;
 }
-.mk-foto .mk-art.mk-auf-foto:active {
+.mk-foto .mk-auf-foto:active {
 	cursor: grabbing;
 }
 .mk-foto.misst .mk-auf-foto {

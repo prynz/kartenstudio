@@ -140,6 +140,40 @@ ok(rest.rest === 50.1, `Restguthaben 50,10 € (${rest.rest})`);
 await page.waitForFunction(() => document.querySelectorAll('.danke-stufen li.ok').length >= 3, null, { timeout: 180000 }).catch(() => {});
 ok(gelato.length === 2, 'Bestellung mit Gutschein geht in den Druck');
 ok(!(await page.evaluate(() => localStorage.getItem('kartenstudio.gutschein.v1'))), 'Eingelöster Code wird im Browser vergessen');
+
+// ---------- 2er-Set: Karte + Sternenhimmel ----------
+await page.click('#dankeZu').catch(() => {});
+await page.click('#wzSteps button[data-step="fertig"]');
+await page.click('#wzProd button[data-t="poster"]');
+await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
+await page.check('#set2An');
+await page.fill('#set2Datum', '2024-06-21');
+await page.dispatchEvent('#set2Datum', 'change');
+await page.waitForTimeout(800);
+ok(/49,80 €/.test((await page.textContent('#priceVal')) || ''), `Set-Preis: 2 × 24,90 € (${await page.textContent('#priceVal')})`);
+await page.waitForFunction(() => /** @type {HTMLImageElement|null} */ (document.querySelector('#mkScene .mk-set-img[data-i="1"]'))?.src?.startsWith('blob:'), null, { timeout: 30000 }).catch(() => {});
+ok((await page.$$('#mkScene .mk-set-img')).length === 2, 'Wandansicht zeigt Karte und Sternenhimmel nebeneinander');
+await page.screenshot({ path: 'test-results/set-wand.png' });
+await page.click('.wz-order');
+await page.waitForSelector('#korb:not([hidden]) .korb-p', { timeout: 30000 });
+const setInhalt = (await page.textContent('#korbInhalt')) || '';
+ok((await page.$$('#korb .korb-p')).length === 2 && /Sternenhimmel/.test(setInhalt), '2er-Set: zwei Posten im Warenkorb');
+const himmelEntwurf = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]')[1]?.entwurf?.S);
+ok(!!himmelEntwurf && himmelEntwurf.motif === 'sterne' && himmelEntwurf.sky.date === '2024-06-21' && /21\. Juni 2024/.test(himmelEntwurf.note.text), 'Sternenhimmel: Ort, Datum und Widmung übernommen');
+const vorher = gelato.length;
+await page.check('#korbAgb');
+await page.click('#korbKasse');
+await page.waitForSelector('#danke:not([hidden])', { timeout: 30000 });
+for (let i = 0; i < 90 && gelato.length === vorher; i++) await page.waitForTimeout(2000);
+const setAuftrag = gelato[gelato.length - 1];
+ok(gelato.length === vorher + 1 && setAuftrag.body.items.length === 2, `Gelato-Auftrag mit 2 Postern (${setAuftrag ? setAuftrag.body.items.length : 0})`);
+if (setAuftrag && setAuftrag.body.items[1]) {
+	const r = await fetch(setAuftrag.body.items[1].files[0].url);
+	const pdf = Buffer.from(await r.arrayBuffer()).toString('latin1');
+	const mb = pdf.match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+	const mm = mb ? [(+mb[1] * 25.4) / 72, (+mb[2] * 25.4) / 72].map((x) => Math.round(x)) : [];
+	ok(r.ok && mm[0] === 306 && mm[1] === 406 && pdf.length > 50000, `Druckdatei Sternenhimmel 30 × 40 cm (${Math.round(pdf.length / 1024)} KB)`);
+}
 ok(!err.length, 'keine Fehler im Browser' + (err.length ? ': ' + err.join(' | ') : ''));
 await page.screenshot({ path: 'test-results/shop-danke.png' });
 await browser.close();

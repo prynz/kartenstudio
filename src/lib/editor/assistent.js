@@ -39,6 +39,7 @@ import { beispielNachLaden } from '../beispiele/galerie.js';
 import { istNeu } from './modus.js';
 import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
 import { initWandFoto, initWandFotoUi, syncWandFoto } from './wandfoto.js';
+import { setAn, setWahl } from './himmelset.js';
 import { meinStandort } from '../karte/suche.js';
 import { defView, vLimits } from './zustand.js';
 import { initRoute, syncRoute } from './route.js';
@@ -218,10 +219,20 @@ function syncProduct() {
 		all('#mkFrameSw .mk-swatch').forEach((b) => b.classList.toggle('hidden', !(/** @type {string} */ (b.dataset.k) in RAHMEN)));
 		$('wzFree').classList.add('hidden');
 		const pr = preisNeu(P, app.S.print);
-		$('priceVal').textContent = pr.text;
+		// 2er-Set: zwei Poster gleicher Art und Größe
+		const zwei = setAn() && P.type !== 'download';
+		const w = setWahl();
+		/** @type {HTMLInputElement} */ ($('set2An')).checked = !!w.an;
+		$('set2Felder').hidden = !w.an;
+		const da = /** @type {HTMLInputElement} */ ($('set2Datum')),
+			zt = /** @type {HTMLInputElement} */ ($('set2Zeit'));
+		if (document.activeElement !== da) da.value = w.date;
+		if (document.activeElement !== zt) zt.value = `${String(Math.floor(w.min / 60)).padStart(2, '0')}:${String(w.min % 60).padStart(2, '0')}`;
+		const gesamt = zwei ? euro(pr.preis * 2) : pr.text;
+		$('priceVal').textContent = gesamt;
 		$('priceSteuer').textContent = steuerHinweis();
-		$('priceDet').textContent = pr.details.join(' · ');
-		$('orderLabel').textContent = `Bestellen · ${pr.text}`;
+		$('priceDet').textContent = [...(zwei ? [`2 Poster je ${pr.text}`] : []), ...pr.details].join(' · ');
+		$('orderLabel').textContent = `Bestellen · ${gesamt}`;
 		$('priceShip').textContent = P.type === 'download' ? 'Kein Versand nötig · ' + lieferText('download') : `Versand nach Deutschland kostenlos, Österreich ${euro(LAENDER.at.versand)} · ${lieferText(P.type)}`;
 		return;
 	}
@@ -1434,6 +1445,18 @@ export function initWizard() {
 	// Eigene Wand (Foto)
 	initWandFoto($('mkScene'));
 	initWandFotoUi(setProduct, () => scheduleMockup(0));
+	// 2er-Set mit Sternenhimmel
+	/** @param {Record<string, any>} patch */
+	const setAendern = (patch) => change(() => (app.S.set2 = { ...setWahl(), ...patch }));
+	$('set2An').addEventListener('change', (e) => setAendern({ an: /** @type {HTMLInputElement} */ (e.target).checked }));
+	$('set2Datum').addEventListener('change', (e) => {
+		const v = /** @type {HTMLInputElement} */ (e.target).value;
+		if (/^\d{4}-\d{2}-\d{2}$/.test(v)) setAendern({ date: v });
+	});
+	$('set2Zeit').addEventListener('change', (e) => {
+		const m = /** @type {HTMLInputElement} */ (e.target).value.match(/^(\d{2}):(\d{2})/);
+		if (m) setAendern({ min: +m[1] * 60 + +m[2] });
+	});
 	swatches('mkFrameSw', istNeu() ? { ...FRAMES, eiche: { ...FRAMES.eiche, name: RAHMEN.eiche } } : FRAMES, 'frame');
 	swatches('mkShirtSw', SHIRTS, 'shirt');
 	swatches('mkWallSw', WALLS, 'wall');
