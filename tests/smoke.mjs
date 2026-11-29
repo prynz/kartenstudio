@@ -1211,6 +1211,8 @@ if (ONLINE)
 		await page.waitForSelector('#mkScene .mk-foto .mk-mass-p', { timeout: 10000 });
 		ok((await page.$$('#mkScene .mk-mass-p')).length === 2, 'Foto geladen, Messpunkte erscheinen');
 		// Messpunkte an die Türkanten ziehen, „Tür · 80 cm“, übernehmen
+		await page.waitForSelector('#mkScene .mk-foto', { state: 'visible' });
+		await page.waitForTimeout(800);
 		const fb = await page.locator('#mkScene .mk-foto').boundingBox();
 		if (!fb) throw new Error('keine Fotofläche');
 		/** @param {number} i @param {number} fx @param {number} fy */
