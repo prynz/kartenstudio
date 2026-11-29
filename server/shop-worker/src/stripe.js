@@ -12,11 +12,29 @@ function form(o, p = '', out = []) {
 	return out.join('&');
 }
 
+/** Feste API-Version (nötig für Bestellungen über 0 €, wenn ein Gutschein alles abdeckt) */
+const STRIPE_VERSION = '2024-06-20';
+
 /**
  * Stripe-Kasse (Checkout Session) für eine Bestellung.
  * @param {any} best @param {{ env: any, f: typeof fetch, danke: string, abbruch: string }} o
  */
 export async function stripeKasse(best, { env, f, danke, abbruch }) {
+	const kopf = { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': STRIPE_VERSION };
+	// Eingelöster Gutschein → einmaliger Rabatt in genau dieser Höhe. Deckt er alles, schließt Stripe
+	// ohne Zahlung ab (ab API-Version 2023-08-16), die Lieferadresse wird trotzdem abgefragt.
+	/** @type {string|undefined} */
+	let rabatt;
+	if (best.einloesung && best.einloesung.betrag > 0) {
+		const r = await f('https://api.stripe.com/v1/coupons', {
+			method: 'POST',
+			headers: { ...kopf, 'idempotency-key': best.id + '-gutschein' },
+			body: form({ amount_off: Math.round(best.einloesung.betrag * 100), currency: 'eur', duration: 'once', max_redemptions: 1, name: `Gutschein ${best.einloesung.code}` })
+		});
+		const j = await r.json();
+		if (!r.ok) throw new Error('Stripe: ' + ((j.error && j.error.message) || r.status));
+		rabatt = j.id;
+	}
 	/** @type {any[]} */
 	const posten = best.zeilen.map((/** @type {any} */ z) => ({
 		price_data: { currency: 'eur', unit_amount: Math.round(z.preis * 100), product_data: { name: z.name, description: z.titel || undefined } },
@@ -30,9 +48,11 @@ export async function stripeKasse(best, { env, f, danke, abbruch }) {
 		cancel_url: abbruch,
 		client_reference_id: best.id,
 		metadata: { bestellung: best.id },
-		payment_intent_data: { metadata: { bestellung: best.id }, description: `Kartenstudio ${best.id}` },
+		// ohne Zahlung (Gutschein deckt alles) gibt es keinen PaymentIntent
+		payment_intent_data: best.zuZahlen === 0 ? undefined : { metadata: { bestellung: best.id }, description: `Kartenstudio ${best.id}` },
 		customer_email: best.email || undefined,
 		line_items: posten,
+		discounts: rabatt ? [{ coupon: rabatt }] : undefined,
 		// Lieferadresse nur für Drucke; das Land wurde vorher auf der Website gewählt (Versandpreis)
 		shipping_address_collection: best.physisch ? { allowed_countries: [best.land.toUpperCase()] } : undefined,
 		phone_number_collection: best.physisch ? { enabled: true } : undefined,
@@ -40,7 +60,7 @@ export async function stripeKasse(best, { env, f, danke, abbruch }) {
 	};
 	const r = await f('https://api.stripe.com/v1/checkout/sessions', {
 		method: 'POST',
-		headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'content-type': 'application/x-www-form-urlencoded', 'idempotency-key': best.id },
+		headers: { ...kopf, 'idempotency-key': best.id },
 		body: form(body)
 	});
 	const j = await r.json();
@@ -50,7 +70,7 @@ export async function stripeKasse(best, { env, f, danke, abbruch }) {
 
 /** Sitzung mit Kunden- und Lieferdaten holen @param {string} id @param {{ env: any, f: typeof fetch }} o */
 export async function stripeSitzung(id, { env, f }) {
-	const r = await f(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` } });
+	const r = await f(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'stripe-version': STRIPE_VERSION } });
 	const j = await r.json();
 	if (!r.ok) throw new Error('Stripe: ' + ((j.error && j.error.message) || r.status));
 	return j;

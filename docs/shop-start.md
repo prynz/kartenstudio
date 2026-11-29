@@ -38,6 +38,12 @@ Zeichen: 👤 = machst du (Konto, Vertrag, Entscheidung) · 🤖 = übernehme ic
 3. 👤 Erst im **Testmodus**: Schlüssel `sk_test_…` und Webhook-Geheimnis `whsec_…` (Ereignis
    `checkout.session.completed`, Adresse `https://<shop-server>/api/stripe`).
 
+### Gutscheine
+Kein eigenes Konto nötig: Der Shop-Server legt für jede Einlösung automatisch einen einmaligen
+Stripe-Rabatt an. Codes liegen im selben KV-Speicher wie die Bestellungen.
+👤 Rechtstext prüfen lassen: Für Gutscheine gilt das 14-tägige Widerrufsrecht (AGB Nr. 10), dafür
+braucht es eine Widerrufsbelehrung + Muster-Widerrufsformular.
+
 ## D. Cloudflare (kostenlos)
 1. 👤 Konto anlegen, Domain hinzufügen.
 2. 🤖 **Website** auf Cloudflare Pages umziehen. GitHub Pages erlaubt keinen Shop.
@@ -59,6 +65,8 @@ Zeichen: 👤 = machst du (Konto, Vertrag, Entscheidung) · 🤖 = übernehme ic
 ## F. Generalprobe (Testmodus mit echten Konten)
 - Website mit `VITE_SHOP_API`, `VITE_PMTILES` und `VITE_GEOCODER` bauen; im Shop-Server `TESTMODUS` entfernen,
   aber Stripe-**Test**schlüssel und `GELATO_ENTWURF=1` setzen (Gelato legt dann nur Entwürfe an).
+- Einen Gutschein kaufen und bei einer zweiten Bestellung komplett einlösen (Stripe schließt dann ohne
+  Zahlung ab, die Lieferadresse wird trotzdem abgefragt).
 - Mit Stripe-Testkarte `4242 4242 4242 4242` bestellen und prüfen:
   - Danke-Seite erscheint
   - Druckdatei wird erstellt

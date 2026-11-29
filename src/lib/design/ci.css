@@ -566,10 +566,6 @@ header {
 	color: var(--c-primary) !important;
 }
 
-/* Neuer Editor: Anlass-Vorlagen gehören zum alten Editor – Startseite ruhiger halten */
-body.neu .occ-landing {
-	display: none !important;
-}
 
 @media (prefers-reduced-motion: reduce) {
 	.lp-fan button {
@@ -654,4 +650,478 @@ body.neu .occ-landing {
 .wz-kopf h2,
 .korb-kopf h2 {
 	font-variant-numeric: lining-nums;
+}
+
+/* Markieren: Beschriftung, Haus hervorheben */
+.wz-pins {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+}
+.wz-pins .wz-pin {
+	display: grid;
+	grid-template-columns: 22px 1fr 32px;
+	align-items: center;
+	gap: var(--s-2);
+	height: auto;
+	padding: 4px 4px 4px 10px;
+	border-radius: var(--r-md);
+	background: var(--c-bg-2);
+}
+.wz-pins .wz-pin .inp {
+	height: 38px;
+	min-width: 0;
+	font-size: var(--fs-sm, 14px);
+	background: var(--c-surface, #fff);
+}
+.wz-pins .wz-pin button {
+	width: 32px;
+	height: 32px;
+}
+.wz-pintext {
+	margin-top: var(--s-2);
+}
+.wz-pintext button {
+	min-height: 40px;
+}
+.wz-pintext.hidden,
+.wz-sublab.hidden {
+	display: none !important;
+}
+#wzHausBox {
+	margin-top: var(--s-4);
+}
+body:not(.neu) #wzHausBox {
+	display: none;
+}
+.wz-haus-akt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2);
+}
+.wz-haus-akt .btn {
+	gap: 8px;
+}
+#wzHaus.on {
+	background: var(--c-primary);
+	border-color: var(--c-primary);
+	color: #fff;
+}
+.wz-haus-info {
+	display: block;
+	margin-top: var(--s-2);
+	color: var(--c-muted);
+	font-size: var(--fs-xs, 12px);
+	min-height: 1em;
+}
+body.haus-wahl #poster,
+body.haus-wahl #canvas {
+	cursor: crosshair;
+}
+
+/* Nur im neuen Editor */
+body:not(.neu) [data-nur-neu] {
+	display: none !important;
+}
+
+/* Geschenkgutschein: Dialog (zentriert statt Seitenleiste) */
+.gs-ov {
+	justify-content: center;
+	align-items: center;
+	padding: var(--s-4);
+}
+.gs-ov .gs-panel {
+	width: min(560px, 100%);
+	height: auto;
+	max-height: min(92vh, 900px);
+	border-radius: var(--r-xl);
+	box-shadow: var(--sh-3);
+}
+.gs-inhalt {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-3);
+	padding: 0 var(--s-5) var(--s-5);
+}
+.gs-satz,
+.gs-info {
+	margin: 0;
+	color: var(--c-muted);
+	font-size: var(--fs-sm);
+	line-height: 1.5;
+}
+.gs-bild {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	border-radius: var(--r-md);
+	background: var(--c-bg-2);
+	box-shadow: var(--sh-2);
+}
+.gs-felder {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--s-3);
+}
+.gs-kaufen {
+	min-height: 52px;
+	font-size: var(--fs-md, 16px);
+}
+@media (max-width: 560px) {
+	.gs-ov {
+		padding: 0;
+		align-items: flex-end;
+	}
+	.gs-ov .gs-panel {
+		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		max-height: 94vh;
+	}
+	.gs-felder {
+		grid-template-columns: 1fr;
+	}
+	.gs-inhalt {
+		padding: 0 var(--s-4) var(--s-4);
+	}
+}
+/* Gutschein im Warenkorb */
+.korb-gs {
+	width: 100%;
+	height: 100%;
+	display: grid;
+	place-items: center;
+	background: var(--c-primary);
+	color: #fff;
+	font-family: var(--f-ui);
+	font-weight: 600;
+	font-size: 17px;
+	font-variant-numeric: lining-nums;
+}
+.korb-gs-feld {
+	margin: var(--s-2) 0 var(--s-1);
+}
+.korb-gs-reihe {
+	display: flex;
+	gap: var(--s-2);
+}
+.korb-gs-reihe .inp {
+	flex: 1;
+	min-width: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.korb-gs-fehler {
+	display: block;
+	min-height: 1em;
+	color: var(--c-accent-ink);
+	font-size: var(--fs-xs);
+}
+.korb-abzug {
+	color: var(--c-primary);
+}
+.korb-gs-weg {
+	all: unset;
+	cursor: pointer;
+	margin-left: 4px;
+	padding: 0 4px;
+	color: var(--c-muted);
+}
+/* Danke-Seite: Gutschein-Codes */
+.gs-danke {
+	display: grid;
+	gap: var(--s-3);
+	margin: var(--s-3) 0;
+}
+.gs-code-box {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding: var(--s-4);
+	border-radius: var(--r-lg);
+	background: var(--c-bg);
+	border: 1px solid var(--c-line);
+}
+.gs-code-box small,
+.gs-code-box span {
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+}
+.gs-code {
+	font-size: 26px;
+	letter-spacing: 0.08em;
+	color: var(--c-primary);
+	user-select: all;
+}
+.gs-merken,
+.danke-gs {
+	color: var(--c-muted);
+	font-size: var(--fs-sm);
+	margin: 0;
+}
+/* Bereich Fertig: Link zum Gutschein */
+.wz-gs-link {
+	all: unset;
+	cursor: pointer;
+	display: block;
+	margin: var(--s-2) auto 0;
+	text-align: center;
+	font-size: var(--fs-sm);
+	color: var(--c-muted);
+}
+.wz-gs-link b {
+	color: var(--c-accent-ink);
+	font-weight: 600;
+}
+.wz-gs-link:hover b {
+	text-decoration: underline;
+}
+.wz-gs-link:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 3px;
+	border-radius: var(--r-sm);
+}
+/* Startseite: Gutschein-Abschnitt */
+.lp-gs {
+	display: grid;
+	grid-template-columns: 1.1fr 1fr;
+	gap: var(--s-7, 48px);
+	align-items: center;
+}
+.lp-gs-text {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--s-3);
+}
+.lp-gs-text h2 {
+	margin: 0;
+	font-family: var(--f-display);
+	font-size: clamp(28px, 3.4vw, 40px);
+	line-height: 1.15;
+	font-weight: 600;
+}
+.lp-gs-text h2 em {
+	color: var(--c-accent-ink);
+}
+.lp-gs-text p {
+	margin: 0;
+	color: var(--c-muted);
+	max-width: 46ch;
+	line-height: 1.55;
+}
+.lp-gs-karte {
+	display: grid;
+	grid-template-columns: 30% 1fr;
+	aspect-ratio: 3 / 2;
+	border-radius: var(--r-lg);
+	overflow: hidden;
+	background: var(--c-surface);
+	box-shadow: var(--sh-3);
+	transform: rotate(-2deg);
+	transition: transform var(--t-2) var(--ease);
+}
+.lp-gs-karte:hover {
+	transform: rotate(0deg) translateY(-4px);
+}
+.lp-gs-streifen {
+	display: grid;
+	place-items: center;
+	background: var(--c-primary);
+	color: var(--c-accent);
+}
+.lp-gs-inhalt {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 0 var(--s-5);
+	background: var(--c-bg);
+}
+.lp-gs-inhalt small {
+	color: var(--c-accent-ink);
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	font-size: 11px;
+}
+.lp-gs-inhalt b {
+	font-family: var(--f-ui);
+	letter-spacing: -0.03em;
+	font-size: clamp(40px, 5vw, 64px);
+	font-weight: 600;
+	line-height: 1;
+	font-variant-numeric: lining-nums;
+}
+.lp-gs-inhalt em {
+	font-family: var(--f-display);
+	color: var(--c-muted);
+}
+.lp-gs-inhalt code {
+	margin-top: var(--s-3);
+	padding: 8px 12px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-sm);
+	color: var(--c-muted);
+	font: 600 14px var(--f-ui);
+	letter-spacing: 0.1em;
+	align-self: flex-start;
+}
+@media (max-width: 760px) {
+	.lp-gs {
+		grid-template-columns: 1fr;
+		gap: var(--s-5);
+	}
+	.lp-gs-karte {
+		order: -1;
+		max-width: 420px;
+		width: 100%;
+		justify-self: center;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lp-gs-karte {
+		transition: none;
+	}
+}
+
+/* Poster an der eigenen Wand (Foto) */
+.mk-foto-btn {
+	width: 100%;
+	justify-content: center;
+	gap: 8px;
+	min-height: 46px;
+	border: 1.5px dashed var(--c-line);
+	background: var(--c-surface);
+	color: var(--c-primary);
+	font-weight: 600;
+}
+.mk-foto-btn:hover {
+	border-color: var(--c-primary);
+}
+.mk-foto-btn.on {
+	border-style: solid;
+	font-weight: 500;
+	color: var(--c-ink, #1d2420);
+}
+.mk-foto-box {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+	margin-top: var(--s-2);
+	padding: var(--s-3);
+	border-radius: var(--r-md);
+	background: var(--c-bg-2);
+}
+.mk-foto-box[hidden],
+.mk-mass-box[hidden],
+#mkMassNeu[hidden] {
+	display: none;
+}
+.mk-foto-box .wz-hint {
+	margin: 0;
+}
+.mk-mass-box {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+}
+.mk-mass-reihe {
+	display: flex;
+	align-items: center;
+	gap: var(--s-2);
+}
+.mk-mass-reihe .inp {
+	width: 110px;
+}
+.mk-foto-akt {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--s-2);
+}
+.mk-foto-privat {
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+}
+/* Szene */
+.mk-foto-huelle {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: #2a2f2c;
+}
+.mk-foto {
+	position: relative;
+	width: min(100cqw, calc(100cqh * var(--ar)));
+	aspect-ratio: var(--ar);
+	container-type: inline-size;
+	overflow: hidden;
+	touch-action: none;
+	user-select: none;
+}
+.mk-foto-bild {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	pointer-events: none;
+}
+.mk-foto .mk-art.mk-auf-foto {
+	bottom: auto;
+	transform: translate(-50%, -50%);
+	cursor: grab;
+	touch-action: none;
+}
+.mk-foto .mk-art.mk-auf-foto:active {
+	cursor: grabbing;
+}
+.mk-foto.misst .mk-auf-foto {
+	opacity: 0.55;
+	pointer-events: none;
+}
+.mk-mass-linie {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: visible;
+}
+.mk-mass-linie line {
+	stroke: var(--c-accent);
+	stroke-width: 3;
+	stroke-dasharray: 8 5;
+}
+.mk-mass-p {
+	all: unset;
+	position: absolute;
+	width: 28px;
+	height: 28px;
+	margin: -14px 0 0 -14px;
+	border-radius: 50%;
+	background: #fff;
+	border: 4px solid var(--c-accent);
+	box-shadow: var(--sh-2);
+	cursor: grab;
+	touch-action: none;
+	box-sizing: border-box;
+}
+.mk-mass-p::after {
+	content: '';
+	position: absolute;
+	inset: -10px;
+}
+.mk-mass-p:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 3px;
+}
+.mk-mass-info {
+	position: absolute;
+	transform: translate(-50%, -150%);
+	padding: 4px 10px;
+	border-radius: var(--r-pill);
+	background: var(--c-accent-ink);
+	color: #fff;
+	font: 600 13px var(--f-ui);
+	pointer-events: none;
+	white-space: nowrap;
 }

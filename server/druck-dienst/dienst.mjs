@@ -64,6 +64,7 @@ async function bearbeiten(auftrag) {
 	const dateien = [];
 	for (let i = 0; i < auftrag.posten.length; i++) {
 		const p = auftrag.posten[i];
+		if (!p) continue; // Gutschein – keine Druckdatei
 		const datei = await druckdatei(p.entwurf, p.produkt);
 		dateien.push({ posten: i, url: `${OEFFENTLICH}/dateien/${datei}` });
 	}

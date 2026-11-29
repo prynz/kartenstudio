@@ -7,17 +7,22 @@
 //   3. Druckdienst → POST /api/intern/fertig   fertige Druckdateien → Bestellung an Gelato (Drucke) bzw.
 //                                         Download-Links freischalten
 //   4. Gelato   → POST /api/gelato       Versandstatus/Sendungsnummer
-//   Website     → GET  /api/bestellung/<id>?t=<schlüssel>   Status für die Danke-Seite
+//   Website     → GET  /api/bestellung/<id>?t=<schlüssel>   Status für die Danke-Seite (inkl. Gutschein-Codes)
+//   Website     → POST /api/gutschein    {code} → Restguthaben (zum Einlösen im Warenkorb)
+//
+// Gutscheine: Ein gekaufter Gutschein bekommt NACH der Zahlung einen Code (KV „g:<code>“ mit Wert und
+// Restguthaben). Eingelöst wird er bei /api/kasse: der Server zieht den Betrag ab (Stripe-Rabatt) und
+// bucht ihn erst ab, wenn die Zahlung bestätigt ist.
 //
 // TESTMODUS=1: keine echte Zahlung – die Kasse springt direkt auf „bezahlt“, Gelato bekommt nur
 // Entwürfe (orderType "draft", werden nicht gedruckt). So lässt sich alles ohne Kosten prüfen.
-import { SORTIMENT, LAENDER, preisNeu, hatGroesse } from '../../../src/lib/shop/katalog.js';
+import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzug, gutscheinFormat, gutscheinGueltigBis } from '../../../src/lib/shop/katalog.js';
 import { stripeKasse, stripeSignaturOk, stripeSitzung } from './stripe.js';
 import { gelatoBestellung, gelatoProdukt } from './gelato.js';
 import { speicher } from './speicher.js';
 
 /** @typedef {{ type: string, k: string, q?: boolean, frame?: string, mat?: boolean }} Produkt */
-/** @typedef {{ entwurf: any, produkt: Produkt, menge?: number, titel?: string }} Posten */
+/** @typedef {{ entwurf: any, produkt: Produkt, menge?: number, titel?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten */
 
 const json = (/** @type {any} */ d, status = 200, /** @type {Record<string,string>} */ h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
 const zufall = (n = 16) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -33,21 +38,78 @@ export function pruefeKorb(posten, land) {
 	if (!Array.isArray(posten) || !posten.length || posten.length > 20) throw new Error('Warenkorb leer oder zu groß');
 	if (!(land in LAENDER)) throw new Error('Lieferland nicht möglich');
 	let summe = 0;
+	let gutscheinWert = 0;
 	let physisch = false;
+	const kurz = (/** @type {any} */ v, /** @type {number} */ n) => String(v || '').slice(0, n);
 	const zeilen = posten.map((p) => {
 		const pr = p && p.produkt;
-		if (!pr || !SORTIMENT[pr.type] || !hatGroesse(pr.type, pr.k)) throw new Error('Unbekanntes Produkt');
+		const preis = pr ? postenPreis(pr, land) : NaN;
+		if (!pr || !Number.isFinite(preis)) throw new Error('Unbekanntes Produkt');
+		const menge = Math.max(1, Math.min(10, Math.round(+(p.menge || 1))));
+		summe += preis * menge;
+		if (istGutschein(pr)) {
+			gutscheinWert += preis * menge;
+			const g = p.gruss || {};
+			return { gutschein: true, produkt: { type: 'gutschein', k: String(+pr.k) }, menge, preis, name: `${GUTSCHEIN.name} ${preis} €`, titel: '', gruss: { an: kurz(g.an, 60), von: kurz(g.von, 60), text: kurz(g.text, 280) } };
+		}
 		const roh = JSON.stringify(p.entwurf || null);
 		if (!p.entwurf || roh.length > 200000) throw new Error('Entwurf fehlt oder ist zu groß');
-		const menge = Math.max(1, Math.min(10, Math.round(+(p.menge || 1))));
-		const preis = preisNeu(pr, { k: pr.k }, land).preis;
-		summe += preis * menge;
 		if (pr.type !== 'download') physisch = true;
 		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}`;
-		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat }, menge, preis, name, titel: String(p.titel || '').slice(0, 60) };
+		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat }, menge, preis, name, titel: kurz(p.titel, 60) };
 	});
 	const versand = physisch ? LAENDER[/** @type {keyof typeof LAENDER} */ (land)].versand : 0;
-	return { zeilen, versand, summe: Math.round((summe + versand) * 100) / 100, physisch };
+	const r = (/** @type {number} */ x) => Math.round(x * 100) / 100;
+	// mit einem Gutschein bezahlbar: alles außer weiteren Gutscheinen
+	return { zeilen, versand, summe: r(summe + versand), einloesbar: r(summe - gutscheinWert + versand), physisch };
+}
+
+/** Gutschein-Code erzeugen: KS-XXXX-XXXX (32 Zeichen ohne 0/O/1/I → ≈ 10¹² Möglichkeiten) */
+function gutscheinCode() {
+	const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+	const z = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => A[b % 32]).join('');
+	return `KS-${z.slice(0, 4)}-${z.slice(4)}`;
+}
+
+/** Gutschein laden und prüfen (gültig, Rest > 0) @param {any} db @param {string} code */
+async function gutscheinHolen(db, code) {
+	code = String(code || '').trim().toUpperCase();
+	if (!gutscheinFormat(code)) return null;
+	const g = await db.hole('g:' + code);
+	if (!g || !(g.rest > 0) || g.gueltigBis < new Date().toISOString().slice(0, 10)) return null;
+	return g;
+}
+
+/**
+ * Nach bestätigter Zahlung: eingelösten Gutschein abbuchen, gekaufte Gutscheine anlegen,
+ * Druck anstoßen (oder – nur Gutscheine – gleich fertig).
+ * @param {any} best @param {any} db @param {any} env @param {typeof fetch} f @param {(p: Promise<any>) => void} [warte]
+ */
+async function nachZahlung(best, db, env, f, warte) {
+	if (best.einloesung) {
+		const g = await db.hole('g:' + best.einloesung.code);
+		if (g && g.rest + 0.001 >= best.einloesung.betrag) {
+			g.rest = Math.round((g.rest - best.einloesung.betrag) * 100) / 100;
+			g.verwendet = [...(g.verwendet || []), { bestellung: best.id, betrag: best.einloesung.betrag }];
+			await db.setze('g:' + g.code, g);
+		} else best.hinweis = 'Gutschein reichte bei der Zahlung nicht mehr aus – bitte prüfen';
+	}
+	best.gutscheine = [];
+	for (const z of best.zeilen)
+		if (z.gutschein)
+			for (let i = 0; i < z.menge; i++) {
+				const g = { code: gutscheinCode(), wert: z.preis, rest: z.preis, bestellung: best.id, gruss: z.gruss, erstellt: new Date().toISOString(), gueltigBis: gutscheinGueltigBis(), test: !!best.test };
+				await db.setze('g:' + g.code, g);
+				best.gutscheine.push({ code: g.code, wert: g.wert, gruss: g.gruss, gueltigBis: g.gueltigBis });
+			}
+	const druck = best.zeilen.some((/** @type {any} */ z) => !z.gutschein);
+	if (!druck) best.status = 'fertig';
+	if (best.hinweis) best.status = druck ? best.status : 'pruefen';
+	await db.setze(best.id, best);
+	if (druck) {
+		const arbeit = druckAnstossen(best, env, f);
+		if (warte) warte(arbeit);
+	}
 }
 
 /** Herkunft prüfen (nur die eigene Website darf bestellen) @param {Request} req @param {any} env */
@@ -77,15 +139,25 @@ export async function handle(req, env, hilfe = {}) {
 			if (!body.agb) return json({ fehler: 'Bitte AGB und Widerrufsausschluss bestätigen' }, 400, h);
 			const id = nummer();
 			const schluessel = zufall(12);
+			/** @type {any} */
 			const best = { id, schluessel, status: 'offen', erstellt: new Date().toISOString(), land, ...korb, email: String(body.email || '').slice(0, 200), test: !!env.TESTMODUS };
+			// Gutschein einlösen: Abzug hier berechnen, abgebucht wird erst nach der Zahlung
+			if (body.gutschein) {
+				const g = await gutscheinHolen(db, body.gutschein);
+				if (!g) return json({ fehler: 'Gutschein ungültig, abgelaufen oder aufgebraucht' }, 400, h);
+				const betrag = gutscheinAbzug(korb.einloesbar, g.rest);
+				if (betrag > 0) {
+					best.einloesung = { code: g.code, betrag };
+					best.zuZahlen = Math.round((korb.summe - betrag) * 100) / 100;
+				}
+			}
 			const zurueck = String(env.SHOP_URL || url.origin).replace(/\/$/, '');
 			const danke = `${zurueck}/#bestellt=${id}.${schluessel}`;
 			if (env.TESTMODUS) {
 				best.status = 'bezahlt';
 				best.adresse = { firstName: 'Test', lastName: 'Kunde', addressLine1: 'Musterstraße 1', city: 'Bamberg', postCode: '96047', country: land.toUpperCase(), email: 'test@example.invalid' };
 				await db.setze(id, best);
-				const arbeit = druckAnstossen(best, env, f);
-				if (hilfe.warte) hilfe.warte(arbeit);
+				await nachZahlung(best, db, env, f, hilfe.warte);
 				return json({ id, url: danke }, 200, h);
 			}
 			const s = await stripeKasse(best, { env, f, danke, abbruch: `${zurueck}/#korb` });
@@ -120,8 +192,7 @@ export async function handle(req, env, hilfe = {}) {
 					best.email = best.adresse.email;
 					best.status = 'bezahlt';
 					await db.setze(id, best);
-					const arbeit = druckAnstossen(best, env, f);
-					if (hilfe.warte) hilfe.warte(arbeit);
+					await nachZahlung(best, db, env, f, hilfe.warte);
 				}
 			}
 			return json({ ok: true });
@@ -137,7 +208,7 @@ export async function handle(req, env, hilfe = {}) {
 			if (best.physisch) {
 				const items = best.zeilen
 					.map((/** @type {any} */ z, /** @type {number} */ i) => ({ z, i }))
-					.filter((/** @type {any} */ x) => x.z.produkt.type !== 'download')
+					.filter((/** @type {any} */ x) => x.z.produkt.type !== 'download' && !x.z.gutschein)
 					.map((/** @type {any} */ x) => ({ itemReferenceId: `${id}-${x.i + 1}`, productUid: gelatoProdukt(x.z.produkt) || (env.TESTMODUS ? `test|${x.z.produkt.type}|${x.z.produkt.k}` : null), files: [{ type: 'default', url: (dateien.find((/** @type {any} */ d) => d.posten === x.i) || {}).url }], quantity: x.z.menge }));
 				if (items.some((/** @type {any} */ x) => !x.productUid)) {
 					// Gelato-Produktschlüssel fehlt im Katalog → von Hand bestellen
@@ -167,13 +238,21 @@ export async function handle(req, env, hilfe = {}) {
 			}
 			return json({ ok: true });
 		}
+		// Gutschein prüfen (Warenkorb: „Gutscheincode einlösen“)
+		if (req.method === 'POST' && url.pathname === '/api/gutschein') {
+			if (!h['access-control-allow-origin'] && !env.TESTMODUS) return json({ fehler: 'Herkunft nicht erlaubt' }, 403);
+			const { code } = await req.json();
+			const g = await gutscheinHolen(db, code);
+			if (!g) return json({ fehler: 'Gutschein ungültig, abgelaufen oder aufgebraucht' }, 404, h);
+			return json({ code: g.code, rest: g.rest, wert: g.wert, gueltigBis: g.gueltigBis }, 200, h);
+		}
 		// Status für die Danke-Seite (nur mit Schlüssel)
 		const m = url.pathname.match(/^\/api\/bestellung\/([\w-]+)$/);
 		if (req.method === 'GET' && m) {
 			const best = await db.hole(m[1]);
 			if (!best || best.schluessel !== url.searchParams.get('t')) return json({ fehler: 'unbekannt' }, 404, h);
 			const downloads = (best.dateien || []).filter((/** @type {any} */ d) => best.zeilen[d.posten] && best.zeilen[d.posten].produkt.type === 'download').map((/** @type {any} */ d) => d.url);
-			return json({ id: best.id, status: best.status, summe: best.summe, zeilen: best.zeilen.map((/** @type {any} */ z) => ({ name: z.name, menge: z.menge, preis: z.preis })), versand: best.versand, sendung: best.sendung || '', downloads: ['fertig', 'in_druck', 'versendet'].includes(best.status) ? downloads : [], test: !!best.test }, 200, h);
+			return json({ id: best.id, status: best.status, summe: best.summe, zeilen: best.zeilen.map((/** @type {any} */ z) => ({ name: z.name, menge: z.menge, preis: z.preis })), versand: best.versand, zuZahlen: best.zuZahlen ?? best.summe, einloesung: best.einloesung ? { code: best.einloesung.code, betrag: best.einloesung.betrag } : null, gutscheine: best.status === 'offen' ? [] : best.gutscheine || [], sendung: best.sendung || '', downloads: ['fertig', 'in_druck', 'versendet'].includes(best.status) ? downloads : [], test: !!best.test }, 200, h);
 		}
 		return json({ fehler: 'nicht gefunden' }, 404, h);
 	} catch (e) {
@@ -190,7 +269,7 @@ async function druckAnstossen(best, env, f) {
 	await f(env.DRUCK_DIENST_URL.replace(/\/$/, '') + '/auftrag', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', authorization: `Bearer ${env.INTERN_TOKEN}` },
-		body: JSON.stringify({ id: best.id, posten: best.zeilen.map((/** @type {any} */ z) => ({ entwurf: z.entwurf, produkt: z.produkt })), zurueck: env.SELBST_URL })
+		body: JSON.stringify({ id: best.id, posten: best.zeilen.map((/** @type {any} */ z) => (z.gutschein ? null : { entwurf: z.entwurf, produkt: z.produkt })), zurueck: env.SELBST_URL })
 	});
 }
 

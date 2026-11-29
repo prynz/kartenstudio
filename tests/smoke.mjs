@@ -1126,6 +1126,133 @@ if (ONLINE)
 	});
 
 if (ONLINE)
+	await run('Neuer Editor: Anlass, Beschriftung, Legende, Haus', { viewport: { width: 1440, height: 900 } }, async (page) => {
+		ok(await page.isVisible('.occ-landing button[data-k="hochzeit"]'), 'Startseite: Anlass-Knöpfe sichtbar');
+		await page.click('.occ-landing button[data-k="hochzeit"]');
+		ok((await page.getAttribute('#lq', 'placeholder')) === 'Wo habt ihr geheiratet?', 'Anlass „Hochzeit“ vorgemerkt');
+		await page.fill('#lq', 'Bamberg');
+		await page.click('#lgo');
+		await page.waitForSelector('#lresults button', { timeout: 30000 });
+		await page.click('#lresults button');
+		await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
+		await page.waitForTimeout(2500);
+		const p1 = await page.innerHTML('#poster');
+		const stil = await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#nsBox [data-ls].on'))?.dataset.ls);
+		ok(p1.includes('Hier haben wir Ja gesagt') && p1.includes('Für immer verbunden') && stil === 'vintage', 'Hochzeit: Vintage, beschriftetes Herz, Widmung');
+		// zweite Markierung beschriften, Legende einschalten
+		await page.click('#wzSteps button[data-step="extras"]');
+		await page.click('#wzPinAdd button >> nth=1');
+		await page.fill('#wzPins [data-pt="1"]', 'Unser erstes Café');
+		await page.click('#wzPinText button[data-v="legende"]');
+		await page.waitForTimeout(500);
+		const p2 = await page.innerHTML('#poster');
+		ok(p2.includes('id="legende"') && p2.includes('Unser erstes Café'), 'Legende mit beiden Beschriftungen unter dem Titel');
+		await page.click('#wzPinText button[data-v="karte"]');
+		// Haus hervorheben: hineinzoomen, Antipp-Modus, Mitte antippen
+		const bx = await page.locator('#poster').boundingBox();
+		if (bx) {
+			await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height * 0.4);
+			for (let i = 0; i < 25; i++) {
+				await page.mouse.wheel(0, -300);
+				await page.waitForTimeout(60);
+			}
+		}
+		await page.waitForTimeout(3000);
+		await page.click('#wzHaus');
+		ok(await page.evaluate(() => document.body.classList.contains('haus-wahl')), 'Antipp-Modus „Haus hervorheben“ an');
+		const cb = await page.locator('#liveKarte canvas').boundingBox();
+		let info = '';
+		for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.45], [0.55, 0.55], [0.4, 0.6], [0.6, 0.4]]) {
+			if (!cb) break;
+			await page.mouse.click(cb.x + cb.width * fx, cb.y + cb.height * fy);
+			await page.waitForTimeout(700);
+			info = (await page.textContent('#wzHausInfo')) || '';
+			if (info) break;
+		}
+		ok(/1 Haus/.test(info), `Ein Haus hervorgehoben (${info || 'kein Treffer'})`);
+		await page.waitForTimeout(1500);
+		const h2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S?.haeuser || null);
+		ok(Array.isArray(h2) && h2.length === 1 && h2[0].p.length === 1, 'Genau ein Umriss gespeichert (nicht der ganze Häuserblock)');
+		ok((await page.evaluate(() => window.__liveDebug().key)).includes('"h":[{'), 'Druckbild berücksichtigt das hervorgehobene Haus');
+		// Bereich verlassen beendet den Antipp-Modus
+		await page.click('#wzSteps button[data-step="text"]');
+		ok(!(await page.evaluate(() => document.body.classList.contains('haus-wahl'))), 'Bereichswechsel beendet den Antipp-Modus');
+		await page.screenshot({ path: `${OUT}/neu-markieren.png` });
+	});
+
+if (ONLINE)
+	await run('Neuer Editor: Poster an der eigenen Wand (Foto)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+		// Testfoto: Wand 1600 × 1000 px mit einer Tür, die genau 320 px breit ist (= 80 cm → 4 px je cm)
+		const foto = await page.evaluate(async () => {
+			const c = document.createElement('canvas');
+			c.width = 1600;
+			c.height = 1000;
+			const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+			x.fillStyle = '#e9e2d6';
+			x.fillRect(0, 0, 1600, 1000);
+			x.fillStyle = '#b58e64';
+			x.fillRect(0, 860, 1600, 140);
+			x.fillStyle = '#ffffff';
+			x.fillRect(1100, 40, 320, 820);
+			const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+			return [...new Uint8Array(await /** @type {Blob} */ (b).arrayBuffer())];
+		});
+		await page.fill('#lq', 'Bamberg');
+		await page.click('#lgo');
+		await page.waitForSelector('#lresults button', { timeout: 30000 });
+		await page.click('#lresults button');
+		await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
+		await page.click('#wzSteps button[data-step="fertig"]');
+		await page.click('#wzProd button[data-t="poster"]');
+		await page.locator('[data-sizes] button[data-k="50x70"]').filter({ visible: true }).first().click();
+		await page.waitForTimeout(500);
+		ok(await page.isVisible('#mkFotoBtn'), 'Knopf „An deiner eigenen Wand ansehen“');
+		await page.setInputFiles('#mkFotoDatei', { name: 'wand.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(foto) });
+		await page.waitForSelector('#mkScene .mk-foto .mk-mass-p', { timeout: 10000 });
+		ok((await page.$$('#mkScene .mk-mass-p')).length === 2, 'Foto geladen, Messpunkte erscheinen');
+		// Messpunkte an die Türkanten ziehen, „Tür · 80 cm“, übernehmen
+		const fb = await page.locator('#mkScene .mk-foto').boundingBox();
+		if (!fb) throw new Error('keine Fotofläche');
+		/** @param {number} i @param {number} fx @param {number} fy */
+		const zieh = async (i, fx, fy) => {
+			const p = await page.locator(`#mkScene [data-mass="${i}"]`).boundingBox();
+			if (!p) return;
+			await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(fb.x + fb.width * fx, fb.y + fb.height * fy, { steps: 6 });
+			await page.mouse.up();
+		};
+		await zieh(0, 1100 / 1600, 0.5);
+		await zieh(1, 1420 / 1600, 0.5);
+		await page.click('#mkMassChips button[data-cm="80"]');
+		await page.click('#mkMassOk');
+		await page.waitForTimeout(600);
+		const m = await page.evaluate(() => {
+			const f = /** @type {HTMLElement} */ (document.querySelector('#mkScene .mk-foto')).getBoundingClientRect();
+			const p = /** @type {HTMLElement} */ (document.querySelector('#mkScene .mk-auf-foto .mk-paper img')).getBoundingClientRect();
+			return { f: f.width, p: p.width };
+		});
+		// 50 cm Papier bei 400 cm Fotobreite → 12,5 % der Fotobreite
+		const anteil = m.p / m.f;
+		ok(Math.abs(anteil - 0.125) < 0.006, `Poster in echter Größe auf dem Foto (${(anteil * 100).toFixed(1)} % der Breite, erwartet 12,5 %)`);
+		// Poster verschieben
+		const pb = await page.locator('#mkScene .mk-auf-foto').boundingBox();
+		if (pb) {
+			await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(pb.x + pb.width / 2 - 150, pb.y + pb.height / 2 + 20, { steps: 6 });
+			await page.mouse.up();
+		}
+		const pb2 = await page.locator('#mkScene .mk-auf-foto').boundingBox();
+		ok(!!pb && !!pb2 && Math.abs(pb2.x - pb.x + 150) < 4, 'Poster lässt sich auf dem Foto verschieben');
+		ok(/echter Größe/.test((await page.textContent('#mkFotoHinweis')) || ''), 'Hinweis: Poster in echter Größe');
+		await page.screenshot({ path: `${OUT}/neu-wandfoto.png` });
+		await page.click('#mkFotoWeg');
+		await page.waitForTimeout(400);
+		ok(!(await page.$('#mkScene .mk-foto')), 'Foto entfernen → wieder Beispielraum');
+	});
+
+if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */
 		const suche = async (q) => {

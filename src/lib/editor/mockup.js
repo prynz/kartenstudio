@@ -9,6 +9,7 @@ import { paper, paperOrFree, fitPrint } from './druck.js';
 import { clampView } from './zustand.js';
 import { viewCenterLL } from './seitenleiste.js';
 import { defaultSky, loadSky, skyLabel, skyReady } from '../themen/himmel.js';
+import { wandFoto, fotoSzene } from './wandfoto.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -232,6 +233,8 @@ function wallScene(P) {
 	const paperBg = (app.S.lay && app.S.lay.papier) || (app.S.bg && app.S.bg !== 'none' ? app.S.bg : '#ffffff');
 	const dims = `${String(Z.w).replace('.', ',')} × ${String(Z.h).replace('.', ',')} cm`;
 	const label = !fixed ? 'ca. ' + dims : /^\d/.test(Z.name) ? dims : `${Z.name.replace(' quer', '')} · ${dims}`;
+	// Eigenes Wandfoto: Poster in echter Größe auf dem Foto (ohne Set und Aufsteller)
+	if (P.room === 'eigen' && wandFoto() && !auf) return fotoSzene({ cls, stil: `${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg};--wcm:${Z.w};--hcm:${Z.h};`, wcm, hcm, label });
 	return `<div class="mk-room mk-r-${roomKey}" style="--wall:${wall};--u:min(${uh.toFixed(3)}cqh,${uw.toFixed(3)}cqw);--ft:min(12cqh,calc(90cqh - var(--u) * ${(B + hcm).toFixed(1)}));--wcm:${Z.w};--hcm:${Z.h};--b:${B}">
 <div class="mk-light"></div>
 <div class="mk-floor"></div>

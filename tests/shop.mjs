@@ -93,6 +93,53 @@ if (gelato[0]) {
 	ok(dl.ok && (await dl.arrayBuffer()).byteLength > 100000, 'Datei-Link für Gelato abrufbar');
 }
 ok((await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]').length)) === 0, 'Warenkorb nach der Bestellung geleert');
+
+// ---------- Geschenkgutschein: kaufen → Code → bei der nächsten Bestellung einlösen ----------
+await page.click('#dankeZu');
+await page.evaluate(() => /** @type {any} */ (window).__gutschein());
+await page.waitForSelector('#gutschein:not([hidden])');
+await page.click('#gsWerte button[data-w="75"]');
+await page.fill('#gsAn', 'Anna & Tom');
+await page.fill('#gsVon', 'Deine Schwester');
+await page.waitForTimeout(600);
+ok(!!(await page.getAttribute('#gsBild', 'src'))?.startsWith('data:image/jpeg'), 'Gutschein: Vorschau der Karte');
+ok(/75,00 €/.test((await page.textContent('#gsPreis')) || ''), 'Gutschein: Wert 75 € gewählt');
+await page.click('#gsKorb');
+await page.waitForSelector('#korb:not([hidden]) .korb-p');
+ok(/Geschenkgutschein/.test((await page.textContent('#korbInhalt')) || '') && /75,00 €/.test((await page.textContent('#korbSummen')) || ''), 'Gutschein im Warenkorb, ohne Versand');
+await page.check('#korbAgb');
+await page.click('#korbKasse');
+await page.waitForSelector('#danke:not([hidden]) .gs-code', { timeout: 30000 });
+const code = ((await page.textContent('.gs-code')) || '').trim();
+ok(/^KS-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), `Danke-Seite zeigt den Gutschein-Code (${code})`);
+const [karteDl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('[data-gs-karte="0"]')]);
+ok(/^Gutschein-KS-.*\.png$/.test(karteDl.suggestedFilename()), 'Gutscheinkarte als Bild');
+await page.click('#dankeZu');
+// einlösen: Poster 30 × 40 (24,90 €) mit dem 75-€-Gutschein → nichts mehr zu zahlen, Rest 50,10 €
+await page.click('#wzSteps button[data-step="fertig"]');
+await page.click('#wzProd button[data-t="poster"]');
+await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
+await page.waitForTimeout(400);
+await page.click('.wz-order');
+await page.waitForSelector('#korb:not([hidden]) .korb-p', { timeout: 30000 });
+await page.fill('#korbGsCode', 'KS-AAAA-AAAA');
+await page.click('#korbGsOk');
+await page.waitForTimeout(600);
+ok(/ungültig/.test((await page.textContent('#korbGsFehler')) || ''), 'Falscher Code wird abgelehnt');
+await page.fill('#korbGsCode', code.toLowerCase());
+await page.click('#korbGsOk');
+await page.waitForSelector('.korb-abzug');
+const summ = (await page.textContent('#korbSummen')) || '';
+ok(/− 24,90 €/.test(summ) && /Gesamt\s*0,00 €/.test(summ), `Gutschein angerechnet (${summ.replace(/\s+/g, ' ').slice(0, 90)})`);
+await page.check('#korbAgb');
+await page.click('#korbKasse');
+await page.waitForSelector('#danke:not([hidden]) .danke-gs', { timeout: 30000 });
+ok(/24,90 €/.test((await page.textContent('.danke-gs')) || ''), 'Danke-Seite nennt den angerechneten Betrag');
+const rest = await (await fetch('http://localhost:8787/api/gutschein', { method: 'POST', body: JSON.stringify({ code }) })).json();
+ok(rest.rest === 50.1, `Restguthaben 50,10 € (${rest.rest})`);
+await page.waitForFunction(() => document.querySelectorAll('.danke-stufen li.ok').length >= 3, null, { timeout: 180000 }).catch(() => {});
+ok(gelato.length === 2, 'Bestellung mit Gutschein geht in den Druck');
+ok(!(await page.evaluate(() => localStorage.getItem('kartenstudio.gutschein.v1'))), 'Eingelöster Code wird im Browser vergessen');
 ok(!err.length, 'keine Fehler im Browser' + (err.length ? ': ' + err.join(' | ') : ''));
 await page.screenshot({ path: 'test-results/shop-danke.png' });
 await browser.close();

@@ -50,10 +50,15 @@ export function geo() {
   const nt = S.note && S.note.on !== false && S.note.text && !eigen ? S.note.text : '';
   const nSize = Math.round(Math.max(18, (u.size || 34) * 0.72));
   const capN = nt ? nSize * CAP.SgMD : 0;
+  // Legende der beschrifteten Markierungen (Zeilen unter Titel/Widmung)
+  const lSize = Math.round(Math.max(18, (u.size || 34) * 0.72));
+  const lZeilen = eigen ? [] : legendeZeilen(S, lSize, MW * 0.94);
+  const capL = lZeilen.length ? lSize * CAP.SgMD + (lZeilen.length - 1) * lSize * 1.55 : 0;
   const gap = capT && capS ? S.bar.gap : 0,
     gapC = capC && (capT || capS) ? Math.round(S.bar.gap * 0.8) : 0,
     gapN = capN && (capT || capS || capC) ? Math.max(14, Math.round(S.bar.gap * 0.8)) : 0;
-  const block = capT + gap + capS + gapC + capC + gapN + capN;
+  const gapL = capL && (capT || capS || capC || capN) ? Math.max(16, Math.round(S.bar.gap * 0.9)) : 0;
+  const block = capT + gap + capS + gapC + capC + gapN + capN + gapL + capL;
   let himmelH = 0;
   let my,
     H,
@@ -118,12 +123,62 @@ export function geo() {
     yT = top,
     yS = top,
     yC = top,
-    yN = top;
+    yN = top,
+    yL = top;
   if (capT) yT = y += capT;
   if (capS) yS = y += (capT ? gap : 0) + capS;
   if (capC) yC = y += gapC + capC;
   if (capN) yN = y += gapN + capN;
-  return { W, H, sw, p, mx, my, MH, barTop, barH, yT, yS, yC, yN, nSize, note: nt, top, block, cSize, L, footY, footH, himmelH };
+  if (capL) yL = (y += gapL + lSize * CAP.SgMD);
+  return { W, H, sw, p, mx, my, MH, barTop, barH, yT, yS, yC, yN, yL, lSize, lZeilen, nSize, note: nt, top, block, cSize, L, footY, footH, himmelH };
+}
+/**
+ * Beschriftete Markierungen als Legende? Dann bekommen die Markierungen Nummern und die Texte
+ * stehen unter dem Titel. Liefert die Zeilen (je Zeile Einträge [Nummer, Text]).
+ * @returns {[number, string][][]}
+ */
+export function legendeZeilen(S, size, maxW) {
+  if (S.pinText !== 'legende' || !pinsSichtbar(S)) return [];
+  const e = (S.pins || []).filter((p) => p.label && String(p.label).trim()).map((p, i) => [i + 1, String(p.label).trim()]);
+  if (!e.length) return [];
+  // grobe Breite: Inter Medium ≈ 0,56 × Schriftgröße je Zeichen, Abstand zwischen Einträgen 3 Zeichen
+  const breite = (/** @type {[number,string][]} */ z) => z.reduce((a, [n, t]) => a + (String(n).length + 0.7 + t.length) * size * 0.58, 0) + (z.length - 1) * size * 1.6;
+  /** @type {[number,string][][]} */
+  const zeilen = [[]];
+  for (const x of e) {
+    const z = zeilen[zeilen.length - 1];
+    if (z.length && breite([...z, x]) > maxW) zeilen.push([x]);
+    else z.push(x);
+  }
+  return zeilen.slice(0, 4);
+}
+/** Werden Markierungen in diesem Motiv gezeichnet? */
+function pinsSichtbar(S) {
+  return !(S.motif === 'sterne' || S.motif === 'koord' || S.motif === 'wolke' || multiOn());
+}
+/** Markierungen, die beschriftet sind, durchnummeriert (für Legende und Bezeichnung im Poster) */
+function pinNummern(S) {
+  /** @type {number[]} */
+  const n = [];
+  let k = 0;
+  (S.pins || []).forEach((p, i) => (n[i] = p.label && String(p.label).trim() ? ++k : 0));
+  return n;
+}
+/** Beschriftung neben einer Markierung (Größe unabhängig vom Zoom, Lichthof in Papierfarbe) */
+function pinBeschriftung(p, i, nr) {
+  const S = app.S;
+  const leg = S.pinText === 'legende';
+  const t = leg ? (nr[i] ? String(nr[i]) : '') : p.label ? String(p.label).trim() : '';
+  if (!t) return '';
+  // Links oder rechts? Rechts, außer die Markierung liegt im rechten Drittel der Ansicht
+  const v = S.view;
+  const rechtsFrei = (+p.x - v.cx) * v.z < MW * 0.18;
+  const fs = leg ? 18 : 15;
+  const dx = (p.i === 'pin' ? 17 : 21) * (rechtsFrei ? 1 : -1);
+  const dy = p.i === 'pin' ? -20 : 0;
+  const farbe = S.title.color || '#1c1f26';
+  const halo = S.bg && S.bg !== 'none' ? S.bg : '#ffffff';
+  return `<text x="${dx}" y="${dy}" dy="0.35em" text-anchor="${rechtsFrei ? 'start' : 'end'}" font-family="${leg ? 'SgXB' : 'SgMD'}" font-size="${fs}" fill="${leg ? S.pinColor || '#d64545' : farbe}" stroke="${halo}" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`;
 }
 /** Eigene Form: hochgeladen, sonst der Anfangsbuchstabe des Titels */
 export function aktuelleForm(S) {
@@ -982,6 +1037,7 @@ function pinsSVG(g, forExport) {
   // Gekippt/gedreht oder 3D-Ansicht: Markierungen ins Kartenfeld umrechnen (dort nicht verschiebbar)
   const K = std3d() ? kameraBild() : null;
   const pf = K ? null : feldProjektion();
+  const nr = pinNummern(app.S);
   if (std3d() || pf) {
     if (std3d() && !K) return '';
     let q = `<g id="pins" clip-path="url(#cIn)" pointer-events="none"><g transform="translate(${g.mx},${g.my})"><g clip-path="url(#cMap)">`;
@@ -990,7 +1046,7 @@ function pinsSVG(g, forExport) {
       const xy = K ? K.pins[i] : pf(+p.x, +p.y);
       if (!xy) return;
       const S = PIN_SHAPES[p.i] || PIN_SHAPES.herz;
-      q += `<g transform="translate(${xy[0].toFixed(2)},${xy[1].toFixed(2)}) scale(${sz.toFixed(4)})"><path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></g>`;
+      q += `<g transform="translate(${xy[0].toFixed(2)},${xy[1].toFixed(2)}) scale(${sz.toFixed(4)})"><path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}</g>`;
     });
     return q + '</g></g></g>';
   }
@@ -1000,7 +1056,7 @@ function pinsSVG(g, forExport) {
     const s = (k * sz).toFixed(4);
     o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" style="cursor:grab"`}>`;
     if (!forExport) o += `<circle r="26" cy="${p.i === 'pin' ? -20 : 0}" fill="transparent"/>`;
-    o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/></g>`;
+    o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}</g>`;
   });
   return o + '</g></g></g></g>';
 }
@@ -1052,6 +1108,8 @@ export function buildSVG(forExport) {
   if (g.L.kind === 'steckbrief' || g.L.kind === 'kasten' || g.L.foot) ['SgXB', 'SgMD', 'SgSC'].forEach(f => fonts.add(f));
   if (g.L.kind === 'steckbrief' || g.L.absatz) fonts.add('SgMD');
   if (app.S.motif === 'koord') ['SgXB', 'SgMD'].forEach(f => fonts.add(f));
+  // beschriftete Markierungen / Legende
+  if ((app.S.pins || []).some(p => p.label)) ['SgXB', 'SgMD'].forEach(f => fonts.add(f));
   if (app.S.motif === 'wolke') ['SgXB', 'SgMD', 'SgSC'].forEach(f => fonts.add(f));
   if (app.S.attr.on || g.L.coords || g.note || (app.S.motif === 'sterne' && app.S.sky && (app.S.sky.names || app.S.sky.grid))) fonts.add('SgMD');
   o += '<defs>';
@@ -1138,6 +1196,14 @@ export function buildSVG(forExport) {
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
   if (!typo && g.L.coords && app.DATA) o += `<text id="koordinaten" x="${(g.W / 2 + 1.5).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
+  if (!typo && g.lZeilen.length) {
+    const pc = app.S.pinColor || '#d64545';
+    o += `<g id="legende" font-family="SgMD" font-size="${g.lSize}" fill="${app.S.sub.color}" text-anchor="middle">`;
+    g.lZeilen.forEach((z, j) => {
+      o += `<text x="${(g.W / 2).toFixed(2)}" y="${(g.yL + j * g.lSize * 1.55).toFixed(2)}">` + z.map(([n, t], k) => `<tspan font-family="SgXB" fill="${pc === '#ffffff' ? app.S.title.color : pc}"${k ? ` dx="${(g.lSize * 1.6).toFixed(1)}"` : ''}>${n}</tspan><tspan dx="${(g.lSize * 0.35).toFixed(1)}">${esc(t)}</tspan>`).join('') + '</text>';
+    });
+    o += '</g>';
+  }
   if (!typo && g.note) o += `<text id="widmung" x="${(g.W / 2 + 1).toFixed(2)}" y="${g.yN.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.nSize}" letter-spacing="2" fill="${app.S.sub.color}">${esc(g.note)}</text>`;
   if (app.S.attr.on && app.S.motif !== 'sterne' && app.S.motif !== 'koord' && app.S.motif !== 'wolke') {
     const inBar = g.L.kind === 'bar' && app.S.bar.on && g.barH > 0;

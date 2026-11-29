@@ -5,7 +5,7 @@
 	import '#lib/editor/editor.css';
 	import '#lib/startseite.css';
 	import '#lib/design/ci.css';
-	import { SORTIMENT, euro } from '#lib/shop/katalog.js';
+	import { SORTIMENT, GUTSCHEIN, euro } from '#lib/shop/katalog.js';
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
 	import { onMount } from 'svelte';
 	import { updateHinweis } from '#lib/update.js';
@@ -19,12 +19,12 @@
 	const F: Record<string, number> = FESTPREISE;
 	const ab = (k: string) => fmt(F[k] ?? Math.min(...Object.values(P[k] || { x: 0 })));
 	const ANL = [
-		['hochzeit', 'Hochzeit', 'Herzform mit Herz an eurem Ort'],
-		['geburt', 'Geburt', 'Rund, sanftes Pastell, mit Stern'],
-		['zuhause', 'Neues Zuhause', 'Klar und modern, mit Koordinaten'],
-		['heimat', 'Heimat', 'Navy-Balken und Fraktur – der Klassiker'],
-		['urlaub', 'Urlaub', 'Sonnige Farben im Polaroid-Look'],
-		['verein', 'Verein & Firma', 'Kräftig, ideal fürs Vereins-Shirt']
+		['hochzeit', 'Hochzeit', 'Vintage-Look, Herz am Ort des Ja-Worts'],
+		['geburt', 'Geburt', 'Sanfter Sandton mit Stern und Widmung'],
+		['zuhause', 'Neues Zuhause', 'Euer Haus farbig hervorgehoben'],
+		['heimat', 'Heimat', 'Navy-Linien – das Original, schlicht und zeitlos'],
+		['urlaub', 'Urlaub', 'Kräftiges Blau mit goldenem Stern'],
+		['verein', 'Verein & Firma', 'Schwarz-weiß, Punkt am Vereinsheim']
 	];
 	const MOTIVE = [
 		['bamberg-sterne', 'Sternenhimmel', 'Der echte Himmel über deinem Ort an deinem Datum'],
@@ -67,6 +67,12 @@
 		const b = document.querySelector<HTMLButtonElement>(`.occ-landing button[data-k="${k}"]`);
 		if (b && !b.classList.contains('on')) b.click();
 		zurSuche();
+	}
+	/** Gutschein-Dialog öffnen (wartet kurz, falls der Editor/Shop gerade erst lädt) */
+	function gutschein(n = 0) {
+		const w = window as any;
+		if (w.__gutschein) w.__gutschein();
+		else if (n < 60) setTimeout(() => gutschein(n + 1), 150);
 	}
 	/** Ein Beispiel aus der Galerie öffnen (wartet kurz, falls der Editor gerade erst lädt) */
 	function beispiel(id: string, n = 0) {
@@ -336,9 +342,18 @@
 <section class="wz-pane" data-step="extras">
 <h3>Extras</h3>
 <div class="lab">Orte markieren</div>
-<p class="wz-hint">Herz, Pin oder Stern ins Poster setzen und an die richtige Stelle ziehen.</p>
+<p class="wz-hint">Herz, Pin oder Stern ins Poster setzen, an die richtige Stelle ziehen und auf Wunsch beschriften – z. B. „Unser erstes Date“.</p>
 <div class="wz-pinadd" id="wzPinAdd"></div>
 <div class="wz-pins" id="wzPins"></div>
+<div class="wz-sublab hidden" id="wzPinTextLab">Beschriftung zeigen</div>
+<div class="oa-seg wz-pintext hidden" id="wzPinText" role="group" aria-label="Beschriftung zeigen"><button type="button" data-v="karte">An der Markierung</button><button type="button" data-v="legende">Nummern + Legende unten</button></div>
+<div class="wz-haus" id="wzHausBox">
+<div class="lab">Haus hervorheben</div>
+<p class="wz-hint">Euer Zuhause, die Kirche, das Elternhaus: antippen, und das Gebäude leuchtet in der Markierungsfarbe.</p>
+<div class="wz-haus-akt"><button type="button" class="btn sm" id="wzHaus" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Haus im Poster antippen</span></button><button type="button" class="btn sm ghost hidden" id="wzHausWeg">Alle entfernen</button></div>
+<small class="wz-haus-info" id="wzHausInfo" aria-live="polite"></small>
+</div>
+<div class="wz-sublab" id="wzPinColLab">Farbe der Markierungen</div>
 <div class="mk-sw wz-pincol" id="wzPinCol"></div>
 <div data-nur-alt>
 <div class="lab">Oberfläche &amp; Licht</div>
@@ -371,8 +386,23 @@
 <label class="tog wz-tog"><input type="checkbox" id="mkMat"><span>Passepartout (heller Rand)</span></label></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
+<div class="mk-opt mk-foto-opt" data-for="poster gerahmt alu acryl" data-nur-neu>
+<button type="button" class="btn mk-foto-btn" id="mkFotoBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>An deiner eigenen Wand ansehen</span></button>
+<input type="file" id="mkFotoDatei" accept="image/*" hidden>
+<div class="mk-foto-box" id="mkFotoBox" hidden>
+<p class="wz-hint" id="mkFotoHinweis" aria-live="polite"></p>
+<div class="mk-mass-box" id="mkMassBox">
+<div class="wz-chips" id="mkMassChips" role="group" aria-label="Bekannte Länge"><button type="button" data-cm="29.7">A4-Blatt hoch · 29,7 cm</button><button type="button" data-cm="80">Tür · 80 cm</button><button type="button" data-cm="200">Sofa · 200 cm</button></div>
+<label class="wz-field mk-mass-cm"><span>Länge zwischen den Punkten</span><span class="mk-mass-reihe"><input type="number" id="mkMassCm" class="inp" min="5" max="2000" step="0.1" inputmode="decimal"><b>cm</b></span></label>
+<button type="button" class="btn sm primary" id="mkMassOk">Maßstab übernehmen</button>
+</div>
+<div class="mk-foto-akt"><button type="button" class="btn sm" id="mkMassNeu">Maßstab ändern</button><button type="button" class="btn sm ghost" id="mkFotoWeg">Foto entfernen</button></div>
+<small class="mk-foto-privat">Dein Foto bleibt auf deinem Gerät – es wird nicht hochgeladen.</small>
+</div>
+</div>
 <div class="price" id="wzPrice"><b id="priceVal">–</b><span id="priceSteuer">inkl. MwSt. · <i>Beispielpreis</i></span><small id="priceDet"></small><small class="ship" id="priceShip"></small></div>
 <button type="button" class="btn wz-order" disabled title="Kommt bald"><span id="orderLabel">Bestellen</span><small>bald verfügbar</small></button>
+<button type="button" class="wz-gs-link" data-gutschein data-nur-neu>Lieber verschenken? <b>Gutschein ›</b></button>
 <details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe, 3er-Set</summary>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu acryl aufsteller"><div class="lab">Raum</div><div class="mk-sw mk-rooms" id="mkRoomSw"></div></div>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu aufsteller"><div class="lab">Wandfarbe</div><div class="mk-sw" id="mkWallSw"></div></div>
@@ -568,8 +598,8 @@
 <div class="bsp-strip" id="bspStrip"></div>
 </section>
 
-<section class="lp-sec" data-nur-alt>
-<div class="lp-head"><h2>Für jeden Anlass</h2><p>Wähle einen Anlass, und Stil, Herz-Markierung und Widmung sind schon passend gesetzt.</p></div>
+<section class="lp-sec">
+<div class="lp-head"><h2>Für jeden Anlass</h2><p>Wähle einen Anlass – Stil, Markierung und Widmung sind schon passend gesetzt. Danach ist alles änderbar.</p></div>
 <div class="lp-anl">
 {#each ANL as [k, titel, text] (k)}<button type="button" onclick={() => anlass(k)}><b>{titel}</b><span>{text}</span></button>{/each}
 </div>
@@ -588,6 +618,16 @@
 {#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
 </div>
 <p class="lp-note">Endpreise, keine Umsatzsteuer nach § 19 UStG. Bestellen startet in Kürze – die Druckdatei kannst du schon heute herunterladen.</p>
+</section>
+
+<section class="lp-sec lp-gs" data-nur-neu>
+<div class="lp-gs-text">
+<span class="lp-eyebrow"><i></i>Geschenkgutschein</span>
+<h2>Den Lieblingsort nicht kennen? <em>Gutschein verschenken.</em></h2>
+<p>Ab {GUTSCHEIN.werte[0]} € – gestaltet wird von der beschenkten Person selbst. Den Code und eine schöne Karte zum Ausdrucken gibt es sofort nach dem Kauf.</p>
+<button type="button" class="btn primary" onclick={() => gutschein()}>Gutschein verschenken</button>
+</div>
+<div class="lp-gs-karte" aria-hidden="true"><span class="lp-gs-streifen"><svg viewBox="-20 -20 40 38" width="44" height="44"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span><span class="lp-gs-inhalt"><small>GESCHENKGUTSCHEIN</small><b>50 €</b><em>für euren Lieblingsort</em><code>KS-····-····</code></span></div>
 </section>
 
 <section class="lp-sec lp-how">

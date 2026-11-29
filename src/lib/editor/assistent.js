@@ -37,7 +37,8 @@ import { initMulti, multiOn, syncMulti } from './mehrere.js';
 import { initForm, syncForm } from './form-ui.js';
 import { beispielNachLaden } from '../beispiele/galerie.js';
 import { istNeu } from './modus.js';
-import { liveAn } from './neu.js';
+import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
+import { initWandFoto, initWandFotoUi, syncWandFoto } from './wandfoto.js';
 import { meinStandort } from '../karte/suche.js';
 import { defView, vLimits } from './zustand.js';
 import { initRoute, syncRoute } from './route.js';
@@ -103,6 +104,8 @@ export function goStep(ziel, animate = true) {
 	const dir = STEPS.indexOf(next) - STEPS.indexOf(step);
 	step = next;
 	app.wizStep = next;
+	// „Haus antippen“ gilt nur im Bereich Markieren
+	if (next !== 'extras' && app.hausWahl) hausWahlSetzen(false);
 	saveDraftSoon();
 	besuchen(next);
 	all('.wz-pane').forEach((p) => p.classList.toggle('on', GRUPPE[next].includes(/** @type {string} */ (p.dataset.step))));
@@ -414,6 +417,7 @@ export function syncWizard() {
 	if (step === 'fertig') {
 		syncFinish();
 		scheduleMockup();
+		syncWandFoto();
 	}
 	syncProduct();
 }
@@ -481,7 +485,15 @@ export function wizardAfterLoad() {
 		const k = app.occasionPending;
 		app.occasionPending = '';
 		applyOccasion(k, false);
-		if (!advOpen) goStep(ANLAESSE[k].note ? 'text' : 'stil', false);
+		if (istNeu()) {
+			// Neues Zuhause: direkt „Haus antippen“, sonst zur Widmung (Datum ergänzen)
+			const N = ANLAESSE[k].neu;
+			if (N.haus) {
+				goStep('extras', false);
+				hausWahlSetzen(true);
+				syncPins();
+			} else goStep(N.note ? 'text' : N.pin ? 'extras' : 'stil', false);
+		} else if (!advOpen) goStep(ANLAESSE[k].note ? 'text' : 'stil', false);
 		return;
 	}
 	// Beispiel aus der Galerie geöffnet → dessen Look anwenden
@@ -501,6 +513,23 @@ export function wizardAfterLoad() {
 export function applyOccasion(k, anim = true) {
 	const A = ANLAESSE[k];
 	if (!A || !app.S) return;
+	if (istNeu()) {
+		const N = A.neu;
+		const lauf = () =>
+			change(() => {
+				const S = app.S;
+				stilSetzen(S, N.stil);
+				S.note = { on: !!N.note, text: N.note, auto: false };
+				S.pins = N.pin ? [{ i: N.pin, x: +S.view.cx.toFixed(2), y: +S.view.cy.toFixed(2), ...(N.label ? { label: N.label } : {}) }] : [];
+				S.pinColor = N.pinColor;
+				S.pinText = 'karte';
+				S.occasion = k;
+			});
+		anim ? smooth(lauf) : lauf();
+		syncOccasion();
+		msg(N.pin ? `Vorlage „${A.name}“ – Markierung im Poster an die richtige Stelle ziehen` : N.note ? `Vorlage „${A.name}“ – Tipp: Datum in der Widmung ergänzen` : `Vorlage „${A.name}“ angewendet`, 'ok');
+		return;
+	}
 	const run = () =>
 		change(() => {
 			const keep = app.S;
@@ -622,7 +651,7 @@ function syncOccasion() {
 	all('[data-occ] button').forEach((b) => b.classList.toggle('on', b.dataset.k === cur));
 	const A = ANLAESSE[app.occasionPending || ''];
 	const lq = /** @type {HTMLInputElement|null} */ (document.getElementById('lq'));
-	if (lq) lq.placeholder = A ? A.ask : 'Dorf, Stadt oder Adresse, z. B. Siegritz';
+	if (lq) lq.placeholder = A ? A.ask : istNeu() ? 'Ort, Adresse oder Land' : 'Dorf, Stadt oder Adresse, z. B. Siegritz';
 }
 
 /**
@@ -814,22 +843,57 @@ export function surprise() {
 	msg(`Überraschung: ${PRESETS[pk].name} · ${/** @type {any} */ (DESIGNS)[dk].name}`, 'ok');
 }
 
-/** Pins-Liste und Farbwahl abgleichen */
+/** Pins-Liste (mit Beschriftung) und Farbwahl abgleichen */
 function syncPins() {
 	const S = app.S;
 	const pins = S.pins || [];
 	const box = $('wzPins');
+	// Aufbau nur neu, wenn sich Anzahl/Form/Farbe ändert – nicht beim Tippen der Beschriftung
 	const html = pins
-		.map((/** @type {any} */ p, /** @type {number} */ i) => `<span class="wz-pin"><svg viewBox="-20 -34 40 50" width="16" height="16"><path d="${(/** @type {any} */ (PIN_SHAPES)[p.i] || PIN_SHAPES.herz).d}" fill="${esc(S.pinColor || '#d64545')}" fill-rule="evenodd"/></svg>${i + 1}<button type="button" data-rm="${i}" aria-label="Markierung ${i + 1} entfernen">✕</button></span>`)
+		.map(
+			(/** @type {any} */ p, /** @type {number} */ i) =>
+				`<div class="wz-pin"><svg viewBox="-20 -34 40 50" width="18" height="18" aria-hidden="true"><path d="${(/** @type {any} */ (PIN_SHAPES)[p.i] || PIN_SHAPES.herz).d}" fill="${esc(S.pinColor || '#d64545')}" fill-rule="evenodd"/></svg><input class="inp" type="text" maxlength="40" data-pt="${i}" placeholder="Beschriftung, z. B. Unser erstes Date" aria-label="Beschriftung der Markierung ${i + 1}" autocomplete="off"><button type="button" data-rm="${i}" aria-label="Markierung ${i + 1} entfernen">✕</button></div>`
+		)
 		.join('');
 	if (box.dataset.h !== html) {
 		box.innerHTML = html;
 		box.dataset.h = html;
 		all('#wzPins [data-rm]').forEach((b) => (b.onclick = () => change(() => app.S.pins.splice(+(b.dataset.rm || 0), 1))));
+		all('#wzPins [data-pt]').forEach((el) => {
+			const inp = /** @type {HTMLInputElement} */ (el);
+			const i = +(inp.dataset.pt || 0);
+			inp.addEventListener('focus', () => begin());
+			inp.addEventListener('input', () => {
+				const P = app.S.pins[i];
+				if (!P) return;
+				P.label = inp.value.slice(0, 40);
+				if (!P.label) delete P.label;
+				render();
+			});
+			inp.addEventListener('blur', () => commit());
+		});
 	}
+	all('#wzPins [data-pt]').forEach((el) => {
+		const inp = /** @type {HTMLInputElement} */ (el);
+		const P = pins[+(inp.dataset.pt || 0)];
+		if (P && document.activeElement !== inp && inp.value !== (P.label || '')) inp.value = P.label || '';
+	});
+	const beschriftet = pins.some((/** @type {any} */ p) => p.label);
 	$('wzPins').classList.toggle('hidden', !pins.length);
-	$('wzPinCol').classList.toggle('hidden', !pins.length);
+	const farbeZeigen = !!pins.length || !!(S.haeuser && S.haeuser.length);
+	$('wzPinCol').classList.toggle('hidden', !farbeZeigen);
+	$('wzPinColLab').classList.toggle('hidden', !farbeZeigen);
+	$('wzPinText').classList.toggle('hidden', !beschriftet);
+	$('wzPinTextLab').classList.toggle('hidden', !beschriftet);
+	const hw = $('wzHaus');
+	hw.classList.toggle('on', !!app.hausWahl);
+	hw.setAttribute('aria-pressed', String(!!app.hausWahl));
+	/** @type {HTMLElement} */ (hw.querySelector('span')).textContent = app.hausWahl ? 'Fertig mit Antippen' : 'Haus im Poster antippen';
+	all('#wzPinText button').forEach((b) => b.classList.toggle('on', b.dataset.v === (S.pinText === 'legende' ? 'legende' : 'karte')));
 	all('.wz-pc').forEach((b) => b.classList.toggle('on', b.dataset.c === (S.pinColor || '#d64545')));
+	const nh = (S.haeuser || []).length;
+	$('wzHausInfo').textContent = nh ? `${nh} ${nh === 1 ? 'Haus' : 'Häuser'} hervorgehoben · erneut antippen entfernt` : '';
+	$('wzHausWeg').classList.toggle('hidden', !nh);
 }
 
 /** Schritt „Fertig“: Qualitäts-Ampel und PDF-Infos */
@@ -1367,6 +1431,9 @@ export function initWizard() {
 			s.onclick = () => setProduct({ [key]: k });
 			$(id).appendChild(s);
 		});
+	// Eigene Wand (Foto)
+	initWandFoto($('mkScene'));
+	initWandFotoUi(setProduct, () => scheduleMockup(0));
 	swatches('mkFrameSw', istNeu() ? { ...FRAMES, eiche: { ...FRAMES.eiche, name: RAHMEN.eiche } } : FRAMES, 'frame');
 	swatches('mkShirtSw', SHIRTS, 'shirt');
 	swatches('mkWallSw', WALLS, 'wall');
@@ -1415,7 +1482,7 @@ export function initWizard() {
 			const b = document.createElement('button');
 			b.type = 'button';
 			b.dataset.k = k;
-			b.title = A.desc;
+			b.title = istNeu() ? A.neu.desc : A.desc;
 			b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${A.icon}</svg><span>${A.name}</span>`;
 			b.onclick = () => {
 				if (app.DATA) applyOccasion(k);
@@ -1527,6 +1594,14 @@ export function initWizard() {
 		s.onclick = () => change(() => (app.S.pinColor = c));
 		$('wzPinCol').appendChild(s);
 	});
+	// Beschriftung an der Markierung oder als Legende
+	all('#wzPinText button').forEach((b) => (b.onclick = () => change(() => (app.S.pinText = b.dataset.v === 'legende' ? 'legende' : 'karte'))));
+	// Haus hervorheben: Antipp-Modus an/aus (das Antippen selbst übernimmt neu.js)
+	$('wzHaus').onclick = () => {
+		hausWahlSetzen(!app.hausWahl);
+		syncPins();
+	};
+	$('wzHausWeg').onclick = () => change(() => (app.S.haeuser = []));
 
 	// Raum und Model (Produkt)
 	swatches('mkRoomSw', ROOMS, 'room');

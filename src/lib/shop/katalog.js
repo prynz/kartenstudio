@@ -143,3 +143,51 @@ export function gelatoUid(p) {
 	const k = teile.join('|').replace(/\|$/, '');
 	return GELATO_UID[k] || null;
 }
+
+/* ---------- Geschenkgutschein ----------
+   Wertgutschein (Mehrzweck-Gutschein): einlösbar für alle Produkte außer weiteren Gutscheinen,
+   Restguthaben bleibt erhalten, nicht bar auszahlbar. Gültig 3 Jahre ab Ende des Kaufjahres
+   (regelmäßige Verjährung). Der Code entsteht erst nach der Zahlung auf dem Shop-Server. */
+export const GUTSCHEIN = {
+	name: 'Geschenkgutschein',
+	werte: [25, 50, 75, 100, 150],
+	standard: 50,
+	jahre: 3
+};
+
+/** Ist der Posten ein Gutschein? @param {{type?:string}|null|undefined} p */
+export const istGutschein = (p) => !!p && p.type === 'gutschein';
+
+/** Gültig bis (31.12. des dritten Jahres nach dem Kauf) @param {Date} [kauf] */
+export function gutscheinGueltigBis(kauf = new Date()) {
+	return `${kauf.getFullYear() + GUTSCHEIN.jahre}-12-31`;
+}
+
+/**
+ * Preis eines Warenkorb-Postens (Poster/Rahmen/… oder Gutschein) – Server und Website rechnen gleich.
+ * @param {{type:string,k:string,frame?:string,mat?:boolean}} p @param {string} [land]
+ * @returns {number} Preis je Stück, NaN = ungültig
+ */
+export function postenPreis(p, land = 'de') {
+	if (istGutschein(p)) return GUTSCHEIN.werte.includes(+p.k) ? +p.k : NaN;
+	if (!SORTIMENT[p.type] || !hatGroesse(p.type, p.k)) return NaN;
+	return preisNeu(p, { k: p.k }, land).preis;
+}
+
+/**
+ * Wie viel ein Gutschein von einer Bestellung abzieht. Gutscheine zahlen keine Gutscheine.
+ * Stripe verlangt bei Zahlungen mindestens 0,50 € – liegt der Rest darunter, bleibt genau 0,50 €
+ * zu zahlen (sonst deckt der Gutschein alles, und Stripe schließt ohne Zahlung ab).
+ * @param {number} einloesbar Betrag, der mit Gutschein bezahlt werden darf (Waren + Versand)
+ * @param {number} rest Restguthaben des Gutscheins
+ */
+export function gutscheinAbzug(einloesbar, rest) {
+	const r = (/** @type {number} */ x) => Math.round(x * 100) / 100;
+	if (!(rest > 0) || !(einloesbar > 0)) return 0;
+	if (rest >= einloesbar) return r(einloesbar);
+	const bleibt = einloesbar - rest;
+	return r(bleibt < 0.5 ? einloesbar - 0.5 : rest);
+}
+
+/** Gutschein-Code prüfen (Format KS-XXXX-XXXX, ohne leicht verwechselbare Zeichen) @param {string} c */
+export const gutscheinFormat = (c) => /^KS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(String(c || ''));

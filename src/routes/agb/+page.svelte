@@ -35,5 +35,11 @@
 	<h2>9. Deine Inhalte</h2>
 	<p>Du versicherst, dass eigene Texte (z. B. Widmungen) keine Rechte Dritter verletzen und nicht rechtswidrig sind. Kartendaten stammen aus OpenStreetMap; die Quellenangabe wird auf jeden Druck gesetzt.</p>
 
+	<h2>10. Geschenkgutscheine</h2>
+	<p>
+		Gutscheine sind Wertgutscheine und für alle Produkte im Shop einlösbar, nicht jedoch für weitere Gutscheine. Der Code wird nach der Zahlung angezeigt und als Gutscheinkarte zum Ausdrucken bereitgestellt. Ein Gutschein ist bis zum Ende des dritten Jahres nach dem Kaufjahr gültig (z. B. Kauf 2026 → gültig bis 31.12.2029). Ein Restguthaben bleibt bis dahin erhalten; eine Barauszahlung ist nicht möglich. Pro Bestellung kann ein Gutschein eingelöst werden. Behandle den Code wie Bargeld – wer ihn kennt, kann ihn einlösen.
+		Für den Kauf eines Gutscheins gilt das gesetzliche <b>Widerrufsrecht von 14 Tagen</b>, solange der Gutschein noch nicht eingelöst wurde; die Ausnahme aus Nr. 7 betrifft nur individuell gestaltete Produkte. <span class="ph">[Widerrufsbelehrung + Muster-Widerrufsformular für Gutscheine ergänzen]</span>
+	</p>
+
 	<p><small>Stand: Entwurf, November 2026</small></p>
 </Rechtsseite>

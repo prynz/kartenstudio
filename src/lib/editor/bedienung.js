@@ -52,6 +52,8 @@ export function endDrag(ev) {
   }
   if (app.tool === 'move') {
     commit();
+    // „Haus hervorheben“ aktiv: Antippen markiert das Gebäude unter dem Finger
+    if (!d.moved && app.hausWahl && app.hausTippen && app.hausTippen(ev.clientX, ev.clientY)) return;
     // Antippen (ohne Ziehen) von Titel/Untertitel → Text direkt im Poster ändern
     const id = !d.moved && idOf(d.t);
     if (id === 'title' || id === 'sub') {

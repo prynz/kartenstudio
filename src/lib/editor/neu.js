@@ -16,6 +16,8 @@ import { kartenQuelle } from '../karte/stadtplan-stil.js';
 import { applyDesign } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
+import { change } from './zustand.js';
+import { msg } from './ansicht.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -42,6 +44,7 @@ export function neuAnwenden(S) {
 	S.route = null;
 	S.hoehen = null;
 	S.pins = Array.isArray(S.pins) ? S.pins : [];
+	S.haeuser = Array.isArray(S.haeuser) ? S.haeuser.slice(0, HAUS_MAX) : [];
 	// Immer eine echte Druckgröße (Druckprodukte gibt es nur in festen Größen) – Standard 30 × 40 cm
 	if (!S.print || !(/** @type {any} */ (SIZES)[S.print.k])) {
 		S.print = { k: '30x40', q: false };
@@ -89,6 +92,146 @@ function details() {
 	return { haeuser: !(c.haus && c.haus.h), strassen: !(c.haupt && c.haupt.h && c.neben && c.neben.h) };
 }
 
+/* ---------- Hervorgehobene Häuser ---------- */
+/** Höchstens so viele Häuser (hält Entwurf und Teilen-Link klein) */
+const HAUS_MAX = 12;
+
+/** Hervorgehobene Häuser + Farbe (Teil des Stil-Schlüssels) */
+function marken() {
+	const S = app.S || {};
+	return { h: Array.isArray(S.haeuser) ? S.haeuser : [], c: S.pinColor || '#d64545' };
+}
+
+/**
+ * Kartenstil um die hervorgehobenen Häuser ergänzen (eigene GeoJSON-Quelle ganz oben).
+ * Der Stil wird kopiert – fertige Landkarten-Stile liegen im Zwischenspeicher.
+ * @param {any} st
+ */
+function mitMarken(st) {
+	const { h, c } = marken();
+	if (!h.length) return st;
+	const data = { type: 'FeatureCollection', features: h.map((/** @type {any} */ x) => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: x.p } })) };
+	return {
+		...st,
+		sources: { ...st.sources, marken: { type: 'geojson', data } },
+		layers: [
+			...st.layers,
+			{ id: 'marken-haus', type: 'fill', source: 'marken', paint: { 'fill-color': c, 'fill-antialias': true } },
+			{ id: 'marken-rand', type: 'line', source: 'marken', layout: { 'line-join': 'round' }, paint: { 'line-color': c, 'line-width': 0.8 } }
+		]
+	};
+}
+
+/** Kartenstil inkl. Markierungen @param {any} lib */
+async function stilKomplett(lib) {
+	const o = karteOpt();
+	return mitMarken(await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center));
+}
+
+/** Antipp-Modus „Haus hervorheben“ ein/aus @param {boolean} an */
+export function hausWahlSetzen(an) {
+	app.hausWahl = !!an && liveAn();
+	document.body.classList.toggle('haus-wahl', app.hausWahl);
+	if (app.hausWahl) msg('Tippe im Poster auf ein Gebäude – nochmal tippen entfernt es', 'ok');
+}
+
+/** Punkt in Ring (Längen/Breite) @param {number[]} pt @param {number[][]} ring */
+function inRing(pt, ring) {
+	let inn = false;
+	for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+		const [xi, yi] = ring[i],
+			[xj, yj] = ring[j];
+		if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) inn = !inn;
+	}
+	return inn;
+}
+/** @param {number[]} pt @param {number[][][][]} mp */
+const inHaus = (pt, mp) => mp.some((poly) => poly.length && inRing(pt, poly[0]));
+
+/** Umgebendes Rechteck [w, s, o, n] @param {number[][][][]} mp */
+function huelle_(mp) {
+	const b = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const poly of mp)
+		for (const [x, y] of poly[0] || []) {
+			if (x < b[0]) b[0] = x;
+			if (y < b[1]) b[1] = y;
+			if (x > b[2]) b[2] = x;
+			if (y > b[3]) b[3] = y;
+		}
+	return b;
+}
+
+/** Geometrie (Polygon/MultiPolygon) → Liste von Polygonen, gerundet auf 6 Stellen (≈ 10 cm) */
+function polygone(/** @type {any} */ geom) {
+	const r = (/** @type {number[]} */ c) => [+c[0].toFixed(6), +c[1].toFixed(6)];
+	const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+	return polys.map((/** @type {number[][][]} */ poly) => poly.map((ring) => ring.map(r)));
+}
+
+/**
+ * Antippen im Poster, während „Haus hervorheben“ aktiv ist (aus bedienung.js).
+ * @param {number} cx @param {number} cy Bildschirmkoordinaten
+ * @returns {boolean} true = Tipp wurde verarbeitet
+ */
+export function hausTippen(cx, cy) {
+	if (!app.hausWahl || !karte || !liveAn()) return false;
+	const cv = karte.getCanvas();
+	const r = cv.getBoundingClientRect();
+	if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return true;
+	const px = ((cx - r.left) / r.width) * cv.clientWidth,
+		py = ((cy - r.top) / r.height) * cv.clientHeight;
+	const ll = karte.unproject([px, py]);
+	const pt = [ll.lng, ll.lat];
+	const S = app.S;
+	const liste = Array.isArray(S.haeuser) ? S.haeuser : [];
+	// schon hervorgehoben? → wieder entfernen
+	const alt = liste.findIndex((/** @type {any} */ x) => inHaus(pt, x.p));
+	if (alt >= 0) {
+		change(() => (S.haeuser = liste.filter((/** @type {any} */ _, /** @type {number} */ i) => i !== alt)));
+		msg('Hervorhebung entfernt', 'ok');
+		return true;
+	}
+	if (karte.getZoom() < 13) {
+		msg('Zum Hervorheben näher heranzoomen – einzelne Häuser erscheinen erst im Ortsmaßstab', 'err');
+		return true;
+	}
+	const d = 5; // etwas Spielraum für Finger
+	const treffer = karte.queryRenderedFeatures([[px - d, py - d], [px + d, py + d]]).filter((/** @type {any} */ f) => f.sourceLayer === 'building' && /Polygon/.test(f.geometry.type));
+	if (!treffer.length) {
+		msg(liveStil(S.karte && S.karte.stil).luftbild ? 'Im Luftbild gibt es keine Hausumrisse – wähle einen anderen Stil' : 'Hier ist kein Gebäude – genauer tippen oder näher heranzoomen', 'err');
+		return true;
+	}
+	// Die Kartendaten fassen oft viele Häuser zu EINEM Objekt zusammen → nur den Umriss nehmen,
+	// in dem der Finger liegt (sonst der nächstgelegene)
+	/** @type {number[][][]|null} */
+	let haus = null;
+	let best = Infinity;
+	for (const t of treffer)
+		for (const poly of polygone(t.geometry)) {
+			if (inRing(pt, poly[0])) {
+				haus = poly;
+				best = -1;
+				break;
+			}
+			const bb = huelle_([poly]);
+			const dd = Math.hypot(Math.max(bb[0] - pt[0], 0, pt[0] - bb[2]), Math.max(bb[1] - pt[1], 0, pt[1] - bb[3]));
+			if (dd < best) {
+				best = dd;
+				haus = poly;
+			}
+		}
+	if (!haus) return true;
+	const p = [haus];
+	if (liste.length >= HAUS_MAX) {
+		msg(`Höchstens ${HAUS_MAX} Häuser – entferne eines, um ein neues zu markieren`, 'err');
+		return true;
+	}
+	change(() => (S.haeuser = [...liste, { p }]));
+	msg('Haus hervorgehoben', 'ok');
+	return true;
+}
+if (typeof window !== 'undefined') /** @type {any} */ (app).hausTippen = hausTippen;
+
 /** Ansicht (S.view in Poster-Kartenkoordinaten) → MapLibre-Mitte und Zoomstufe bei Breite REF */
 function kamera(v = app.S.view) {
 	const P = app.DATA.proj;
@@ -129,10 +272,10 @@ async function starten() {
 		const k = kamera();
 		pr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 		const o = karteOpt();
-		stilKey = JSON.stringify([o, details(), kartenQuelle(app.DATA.center).url]);
+		stilKey = JSON.stringify([o, details(), kartenQuelle(app.DATA.center).url, marken()]);
 		karte = new lib.Map({
 			container: huelle,
-			style: await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center),
+			style: await stilKomplett(lib),
 			center: k.center,
 			zoom: k.zoom,
 			interactive: false,
@@ -195,10 +338,10 @@ export function liveSync() {
 	// Stil, Höhenlinien oder Kartendetails geändert → neuen Stil setzen (MapLibre tauscht nur, was sich ändert)
 	const o = karteOpt(),
 		d = details();
-	const sk = JSON.stringify([o, d, kartenQuelle(app.DATA.center).url]);
+	const sk = JSON.stringify([o, d, kartenQuelle(app.DATA.center).url, marken()]);
 	if (sk !== stilKey) {
 		stilKey = sk;
-		stilJSON(o.stil, d, o.hoehen, karteLib, app.DATA.center)
+		stilKomplett(karteLib)
 			.then((st) => {
 				if (karte && stilKey === sk) karte.setStyle(st);
 			})
@@ -217,7 +360,7 @@ let BILD = null;
 function bildKey() {
 	const S = app.S,
 		v = S.view;
-	return JSON.stringify([v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5), v.a.toFixed(5), details(), karteOpt(), app.DATA.place]);
+	return JSON.stringify([v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5), v.a.toFixed(5), details(), karteOpt(), app.DATA.place, marken()]);
 }
 
 /** Zuletzt gerechnetes Kartenbild, falls es zur aktuellen Ansicht passt (für buildSVG(true)) */
@@ -272,11 +415,10 @@ async function rechnen(key, pxW) {
 	document.body.appendChild(div);
 	/** @type {any} */
 	let m = null;
-	const o = karteOpt();
 	try {
 		m = new lib.Map({
 			container: div,
-			style: await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center),
+			style: await stilKomplett(lib),
 			center: c.center,
 			zoom: c.zoom,
 			interactive: false,

@@ -4,7 +4,12 @@
 /**
  * @typedef {{ name: string, desc: string, icon: string, preset: string, design: string,
  *   pin: string|null, pinColor: string, note: string, fx?: {paper?: boolean, vig?: boolean}, bg?: string,
- *   ask: string }} Anlass
+ *   ask: string, neu: AnlassNeu }} Anlass
+ */
+/**
+ * Fassung für den neuen Editor (Live-Karte): Kartenstil aus LIVE_STILE, Markierung mit Beschriftung,
+ * `haus` = danach direkt „Haus antippen“ anbieten.
+ * @typedef {{ stil: string, desc: string, pin: string|null, pinColor: string, label?: string, note: string, haus?: boolean }} AnlassNeu
  */
 
 /** @type {Record<string, Anlass>} */
@@ -20,7 +25,8 @@ export const ANLAESSE = {
 		note: 'Hier haben wir Ja gesagt',
 		fx: { paper: true },
 		bg: '#faf6f0',
-		ask: 'Wo habt ihr geheiratet?'
+		ask: 'Wo habt ihr geheiratet?',
+		neu: { stil: 'vintage', desc: 'Warmer Vintage-Look, Herz an eurem Ort, Widmung', pin: 'herz', pinColor: '#d64545', label: 'Hier haben wir Ja gesagt', note: 'Für immer verbunden' }
 	},
 	geburt: {
 		name: 'Geburt',
@@ -31,7 +37,8 @@ export const ANLAESSE = {
 		pin: 'stern',
 		pinColor: '#2f6fe4',
 		note: 'Willkommen auf der Welt',
-		ask: 'Wo wurde euer Kind geboren?'
+		ask: 'Wo wurde euer Kind geboren?',
+		neu: { stil: 'sand', desc: 'Sanfter Sandton mit Stern und Geburtsdatum', pin: 'stern', pinColor: '#c9a227', note: 'Willkommen auf der Welt' }
 	},
 	zuhause: {
 		name: 'Neues Zuhause',
@@ -42,7 +49,8 @@ export const ANLAESSE = {
 		pin: 'pin',
 		pinColor: '#262c3a',
 		note: 'Unser Zuhause',
-		ask: 'Wo wohnt ihr?'
+		ask: 'Wo wohnt ihr?',
+		neu: { stil: 'stadtplan', desc: 'Klarer Stadtplan, euer Haus farbig hervorgehoben', pin: null, pinColor: '#d64545', note: 'Unser Zuhause', haus: true }
 	},
 	heimat: {
 		name: 'Heimatdorf',
@@ -53,7 +61,8 @@ export const ANLAESSE = {
 		pin: null,
 		pinColor: '#d64545',
 		note: '',
-		ask: 'Wie heißt dein Heimatort?'
+		ask: 'Wie heißt dein Heimatort?',
+		neu: { stil: 'navy', desc: 'Das Original: Navy-Linien, schlicht und zeitlos', pin: null, pinColor: '#d64545', note: '' }
 	},
 	urlaub: {
 		name: 'Urlaub',
@@ -64,7 +73,8 @@ export const ANLAESSE = {
 		pin: 'stern',
 		pinColor: '#c9a227',
 		note: 'Unser schönster Sommer',
-		ask: 'Wo wart ihr im Urlaub?'
+		ask: 'Wo wart ihr im Urlaub?',
+		neu: { stil: 'koenigsblau', desc: 'Kräftiges Blau mit goldenem Stern', pin: 'stern', pinColor: '#c9a227', note: 'Unser schönster Sommer' }
 	},
 	verein: {
 		name: 'Verein & Firma',
@@ -75,6 +85,7 @@ export const ANLAESSE = {
 		pin: 'punkt',
 		pinColor: '#c9a227',
 		note: '',
-		ask: 'Wo ist euer Verein oder eure Firma?'
+		ask: 'Wo ist euer Verein oder eure Firma?',
+		neu: { stil: 'schwarz', desc: 'Schwarz-weiß und kräftig, mit Punkt am Vereinsheim', pin: 'punkt', pinColor: '#c9a227', label: 'Vereinsheim', note: '' }
 	}
 };
