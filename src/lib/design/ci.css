@@ -1125,3 +1125,19 @@ body:not(.neu) [data-nur-neu] {
 	pointer-events: none;
 	white-space: nowrap;
 }
+
+/* Route im Bereich „Markieren“ (neuer Editor) */
+body.neu #rtFeat {
+	display: block !important;
+	margin-top: var(--s-4);
+	border-color: var(--c-line);
+	border-radius: var(--r-lg);
+	background: var(--c-surface);
+}
+body.neu #rtFeat.an {
+	border-color: var(--c-primary);
+}
+body.neu #rtFeat .oa-rt {
+	background: var(--c-bg-2);
+	color: var(--c-primary);
+}

@@ -18,6 +18,7 @@ import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
 import { change } from './zustand.js';
 import { msg } from './ansicht.js';
+import { merc } from '../karte/overpass.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -42,7 +43,8 @@ export function neuAnwenden(S) {
 	// Sternenhimmel nur als Partner im 2er-Set (Druckauftrag), sonst immer die Live-Karte
 	S.motif = S.motif === 'sterne' && S.sky ? 'sterne' : 'karte';
 	S.multi = null;
-	S.route = null;
+	// Route bleibt (liegt als eigene Ebene über der Live-Karte); nur gültige Strecken
+	S.route = S.route && Array.isArray(S.route.pts) && S.route.pts.length ? S.route : null;
 	S.hoehen = null;
 	S.pins = Array.isArray(S.pins) ? S.pins : [];
 	S.haeuser = Array.isArray(S.haeuser) ? S.haeuser.slice(0, HAUS_MAX) : [];
@@ -232,6 +234,45 @@ export function hausTippen(cx, cy) {
 	return true;
 }
 if (typeof window !== 'undefined') /** @type {any} */ (app).hausTippen = hausTippen;
+
+/* ---------- Wegenetz für „Wege folgen“ beim Routen-Zeichnen ---------- */
+// Die Live-Karte hat keine eigenen Kartendaten (DATA.feats) – das Wegenetz (wege.js) bekommt deshalb
+// die Straßen und Wege, die MapLibre gerade geladen hat, umgerechnet in Poster-Kartenkoordinaten.
+const KL_HAUPT = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
+const KL_NEBEN = new Set(['minor', 'service', 'residential', 'living_street', 'unclassified']);
+const KL_WEG = new Set(['track', 'path', 'footway', 'cycleway', 'pedestrian', 'bridleway', 'steps']);
+/** @type {{ key: string, D: any }} */
+let WEGE = { key: '', D: null };
+
+/** Straßen/Wege der Live-Karte im Format, das wege.js erwartet ({feats:[{k, a, d}]}) */
+export function liveWege() {
+	if (!karte || !liveAn() || !app.DATA) return null;
+	const z = karte.getZoom();
+	const key = karte.getBounds().toArray().flat().map((/** @type {number} */ x) => x.toFixed(4)).join() + '@' + z.toFixed(1) + stilKey;
+	if (WEGE.key === key && WEGE.D) return WEGE.D;
+	const st = karte.getStyle();
+	const quelle = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector');
+	if (!quelle) return null;
+	const P = app.DATA.proj;
+	/** @type {{k: string, a: boolean, d: string}[]} */
+	const feats = [];
+	for (const f of karte.querySourceFeatures(quelle, { sourceLayer: 'transportation' })) {
+		const c = String((f.properties && f.properties.class) || '').replace(/_construction$/, '');
+		const k = KL_HAUPT.has(c) ? 'haupt' : KL_NEBEN.has(c) ? 'neben' : KL_WEG.has(c) ? 'weg' : '';
+		if (!k) continue;
+		const g = f.geometry;
+		const linien = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+		let d = '';
+		for (const l of linien)
+			l.forEach((/** @type {number[]} */ pt, /** @type {number} */ i) => {
+				const [X, Y] = merc(pt[0], pt[1]);
+				d += (i ? 'L' : 'M') + ((X - P.x0) * P.sc).toFixed(2) + ' ' + ((Y - P.y0) * P.sc).toFixed(2);
+			});
+		if (d) feats.push({ k, a: false, d });
+	}
+	WEGE = { key, D: { feats } };
+	return WEGE.D;
+}
 
 /** Ansicht (S.view in Poster-Kartenkoordinaten) → MapLibre-Mitte und Zoomstufe bei Breite REF */
 function kamera(v = app.S.view) {
@@ -471,4 +512,4 @@ export async function karteFuerExport(pxW) {
 }
 
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?
-if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null });
+if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })() });

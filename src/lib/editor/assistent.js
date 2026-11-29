@@ -512,7 +512,9 @@ export function wizardAfterLoad() {
 	// Wer gerade am Ausschnitt arbeitet (z. B. „Größere Gegend laden“), bleibt dort
 	const bleib = app.bleibAusschnitt;
 	app.bleibAusschnitt = false;
-	if (!advOpen) goStep(bleib ? 'ausschnitt' : 'stil', false);
+	const naechster = app.nachLadenSchritt;
+	app.nachLadenSchritt = '';
+	if (!advOpen) goStep(naechster || (bleib ? 'ausschnitt' : 'stil'), false);
 	// Der Rundgang beschreibt den alten Editor
 	if (!istNeu()) tourAnbieten();
 }

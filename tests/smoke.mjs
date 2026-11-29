@@ -1255,6 +1255,96 @@ if (ONLINE)
 	});
 
 if (ONLINE)
+	await run('Neuer Editor: Route zeichnen und GPS-Datei', { viewport: { width: 1440, height: 900 } }, async (page) => {
+		await page.fill('#lq', 'Bamberg');
+		await page.click('#lgo');
+		await page.waitForSelector('#lresults button', { timeout: 30000 });
+		await page.click('#lresults button');
+		await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
+		// hineinzoomen, damit Wege geladen sind
+		const bx = await page.locator('#poster').boundingBox();
+		if (!bx) throw new Error('kein Poster');
+		await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height * 0.4);
+		for (let i = 0; i < 6; i++) {
+			await page.mouse.wheel(0, -300);
+			await page.waitForTimeout(60);
+		}
+		await page.waitForTimeout(3000);
+		await page.click('#wzSteps button[data-step="extras"]');
+		ok(await page.isVisible('#rtFeat'), 'Route & Wanderung im Bereich „Markieren“');
+		await page.click('#routeDraw');
+		ok(await page.isVisible('#rtEditor'), 'Zeichen-Leiste erscheint');
+		const kb = await page.locator('#liveKarte canvas').boundingBox();
+		if (!kb) throw new Error('keine Karte');
+		// auf Straßen tippen: im Bildschirmfoto der Karte dunkle Straßenpixel nahe der Zielstellen suchen
+		const bild = (await page.screenshot({ clip: kb })).toString('base64');
+		const ziele = await page.evaluate(
+			async ([b64, w, h]) => {
+				const im = new Image();
+				im.src = 'data:image/png;base64,' + b64;
+				await im.decode();
+				const c = document.createElement('canvas');
+				c.width = w;
+				c.height = h;
+				const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+				x.drawImage(im, 0, 0, w, h);
+				const d = x.getImageData(0, 0, w, h).data;
+				/** @param {number} fx @param {number} fy */
+				const naechster = (fx, fy) => {
+					let best = null,
+						bd = Infinity;
+					for (let y = 10; y < h - 10; y += 2)
+						for (let xx = 10; xx < w - 10; xx += 2) {
+							const i = (y * w + xx) * 4;
+							if (d[i] < 150 && d[i + 1] < 150 && d[i + 2] < 150 && Math.abs(d[i] - d[i + 2]) < 30) {
+								const dd = Math.hypot(xx - fx * w, y - fy * h);
+								if (dd < bd) {
+									bd = dd;
+									best = [xx / w, y / h];
+								}
+							}
+						}
+					return best;
+				};
+				return [naechster(0.3, 0.3), naechster(0.7, 0.65)];
+			},
+			[bild, Math.round(kb.width), Math.round(kb.height)]
+		);
+		ok(!!ziele[0] && !!ziele[1], `Straßen im Kartenbild gefunden (${JSON.stringify(ziele)})`);
+		for (const z of ziele) {
+			if (!z) continue;
+			await page.mouse.click(kb.x + kb.width * z[0], kb.y + kb.height * z[1]);
+			await page.waitForTimeout(600);
+		}
+		await page.waitForTimeout(1500);
+		const R = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S?.route || null);
+		ok(!!R && R.pts.length > 3 && (R.teile || []).length === 2, `Route folgt den Wegen (${R ? R.pts.length : 0} Punkte aus 2 Tipps, ${R ? R.km : 0} km)`);
+		ok((await page.innerHTML('#poster')).includes('id="route"'), 'Route liegt im Poster');
+		await page.click('#rtEdFertig');
+		await page.screenshot({ path: `${OUT}/neu-route.png` });
+		// GPS-Datei: kleine Runde bei Pottenstein
+		const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><name>Pottenstein Runde</name><trkseg>${[
+			[11.405, 49.771],
+			[11.415, 49.776],
+			[11.428, 49.772],
+			[11.43, 49.764],
+			[11.418, 49.758],
+			[11.405, 49.771]
+		]
+			.map(([lo, la]) => `<trkpt lat="${la}" lon="${lo}"></trkpt>`)
+			.join('')}</trkseg></trk></gpx>`;
+		await page.setInputFiles('#routeFile', { name: 'runde.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });
+		await page.waitForFunction(() => /POTTENSTEIN RUNDE/.test(document.getElementById('poster')?.textContent || ''), null, { timeout: 30000 });
+		await page.waitForTimeout(1500);
+		const schritt = await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#wzSteps button.on'))?.dataset.step);
+		ok(schritt === 'extras', `Nach dem Laden bleibt der Bereich „Markieren“ offen (${schritt})`);
+		const R2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S?.route || null);
+		ok(!!R2 && R2.pts.length === 6 && R2.km > 3, `GPS-Route geladen (${R2 ? R2.km : 0} km)`);
+		ok(await page.evaluate(() => !!document.querySelector('#liveKarte canvas')), 'Live-Karte bleibt aktiv');
+		await page.screenshot({ path: `${OUT}/neu-route-gpx.png` });
+	});
+
+if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */
 		const suche = async (q) => {

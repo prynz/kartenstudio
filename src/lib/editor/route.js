@@ -7,6 +7,8 @@ import { std3d } from '../karte/raster.js';
 import { MW } from './basis.js';
 import { netz, fang, weg } from './wege.js';
 import { loadBounds } from './laden.js';
+import { liveAn, liveWege } from './neu.js';
+import { istNeu } from './modus.js';
 import { msg } from './ansicht.js';
 import { merc } from '../karte/overpass.js';
 import { mercInv } from '../karte/raster.js';
@@ -200,6 +202,8 @@ async function loadFile(file) {
 		const nm = (name || file.name.replace(/\.[^.]+$/, '') || 'Meine Route').slice(0, 40);
 		const kmTxt = `${km.toFixed(1).replace('.', ',')} km`;
 		/** @type {any} */ (window)._place = { name: nm, region: kmTxt, lon: (b.w + b.e) / 2, lat: (b.n + b.s) / 2 };
+		// neuer Editor: danach im Bereich „Markieren“ bleiben (dort ist die Route)
+		app.nachLadenSchritt = 'extras';
 		if (!(await loadBounds(b, { maxW: 40000 }))) return;
 		change(() => {
 			const alt = app.S.route || {};
@@ -216,6 +220,9 @@ async function loadFile(file) {
 }
 
 export function initRoute() {
+	// Neuer Editor: Route gehört zum Bereich „Markieren“ (unter „Haus hervorheben“)
+	const box = document.getElementById('wzHausBox');
+	if (istNeu() && box) box.after($('rtFeat'));
 	const inp = /** @type {HTMLInputElement} */ ($('routeFile'));
 	$('routeBtn').onclick = () => inp.click();
 	inp.addEventListener('change', () => {
@@ -364,11 +371,14 @@ const zuKarte = (/** @type {number[]} */ ll) => {
 	return [(X - P.x0) * P.sc, (Y - P.y0) * P.sc];
 };
 
+/** Daten für das Wegenetz: im neuen Editor die Straßen der Live-Karte, sonst die geladenen Kartendaten */
+const wegeDaten = () => (liveAn() ? liveWege() : app.DATA);
+
 /** Wohin ein Tipp an dieser Stelle führt: eingerastet auf einem Weg (fang) oder frei */
 function zielPunkt(/** @type {number} */ cx, /** @type {number} */ cy) {
 	const k = bildschirmZuKarte(cx, cy);
 	if (!k) return null;
-	const N = app.routeFrei ? null : netz(app.DATA);
+	const N = app.routeFrei ? null : netz(wegeDaten());
 	// Fangradius ≈ 26 Bildschirmpixel – egal wie weit hineingezoomt ist
 	const f = N ? fang(N, k.x, k.y, 26 * k.px) : null;
 	return { x: f ? f.x : k.x, y: f ? f.y : k.y, f };
@@ -382,7 +392,7 @@ function punktSetzen(/** @type {number} */ cx, /** @type {number} */ cy) {
 	/** @type {number[][]} */
 	let neu = [[Z.x, Z.y]];
 	if (R.pts.length && Z.f) {
-		const N = netz(app.DATA);
+		const N = netz(wegeDaten());
 		const [lx, ly] = zuKarte(R.pts[R.pts.length - 1]);
 		const P = fang(N, lx, ly, 1.5);
 		const w = P ? weg(N, P, Z.f) : null;
@@ -438,7 +448,7 @@ export function zeichnen(an, neu) {
 				if (app.S.multi) app.S.multi.on = false;
 			});
 		// Wegenetz im Hintergrund vorbereiten (beim ersten Tipp ist es dann fertig)
-		setTimeout(() => netz(app.DATA), 30);
+		setTimeout(() => netz(wegeDaten()), 30);
 		// Handy: Einstellungen zuklappen, damit die Karte frei ist
 		if (matchMedia('(max-width: 900px)').matches) document.body.classList.add('sheet-zu');
 	} else {
