@@ -515,7 +515,8 @@ export function mapContent(forExport, vr) {
   // Für Download/Druck/Mockup das vorher in passender Größe gerechnete Kartenbild der Ansicht.
   if (liveAn()) {
     if (!forExport) return '';
-    const B = karteBildAktuell();
+    // für das Vorschaubild eines gespeicherten Entwurfs ist hier dessen Kartenbild hinterlegt
+    const B = app.karteBildFuer || karteBildAktuell();
     const r = visRect();
     return B ? `<image href="${B.url}" x="${r[0].toFixed(3)}" y="${r[1].toFixed(3)}" width="${(r[2] - r[0]).toFixed(3)}" height="${(r[3] - r[1]).toFixed(3)}" preserveAspectRatio="none"/>` : '';
   }

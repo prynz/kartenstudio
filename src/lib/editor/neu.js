@@ -10,7 +10,8 @@ import { MW } from './basis.js';
 import { istNeu } from './modus.js';
 import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
-import { buildSVG, geo } from './zeichnen.js';
+import { buildSVG, geo, alsBild } from './zeichnen.js';
+import { liveDaten } from '../karte/daten.js';
 import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
 import { kartenQuelle } from '../karte/stadtplan-stil.js';
 import { applyDesign } from '../themen/designs.js';
@@ -108,10 +109,10 @@ function marken() {
 /**
  * Kartenstil um die hervorgehobenen Häuser ergänzen (eigene GeoJSON-Quelle ganz oben).
  * Der Stil wird kopiert – fertige Landkarten-Stile liegen im Zwischenspeicher.
- * @param {any} st
+ * @param {any} st @param {{ h: any[], c: string }} [m]
  */
-function mitMarken(st) {
-	const { h, c } = marken();
+function mitMarken(st, m = marken()) {
+	const { h, c } = m;
 	if (!h.length) return st;
 	const data = { type: 'FeatureCollection', features: h.map((/** @type {any} */ x) => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: x.p } })) };
 	return {
@@ -126,9 +127,13 @@ function mitMarken(st) {
 }
 
 /** Kartenstil inkl. Markierungen @param {any} lib */
-async function stilKomplett(lib) {
-	const o = karteOpt();
-	return mitMarken(await stilJSON(o.stil, details(), o.hoehen, lib, app.DATA.center));
+function stilKomplett(lib) {
+	// alle Eingaben SOFORT festhalten (der Zustand kann sich bis zum Ende des Ladens ändern)
+	const o = karteOpt(),
+		d = details(),
+		mitte = app.DATA.center,
+		m = marken();
+	return stilJSON(o.stil, d, o.hoehen, lib, mitte).then((st) => mitMarken(st, m));
 }
 
 /** Antipp-Modus „Haus hervorheben“ ein/aus @param {boolean} an */
@@ -430,37 +435,52 @@ export function karteBild(pxW) {
 /** @type {{ key: string, px: number, p: Promise<{ key: string, px: number, url: string }> } | null} */
 let JOB = null;
 
-/** @param {string} key @param {number} pxW */
-async function rechnen(key, pxW) {
-	const lib = await loadMaplibre();
+/**
+ * Alles, was die Kartenberechnung vom Zustand braucht – SYNCHRON festgehalten, damit spätere
+ * Änderungen (oder ein kurz getauschter Zustand für fremde Entwürfe) nichts verfälschen.
+ * @param {any} lib
+ */
+function eingabe(lib) {
 	const g = geo();
 	const h = (REF * g.MH) / MW;
-	const dichte = pxW / REF; // Pixeldichte gegenüber der Bezugsbreite
-	const W = Math.round(REF * dichte),
-		H = Math.round(h * dichte);
-	// Stücke von höchstens ~3600 Bildpunkten (Grenze der Grafikkarten)
-	const stueck = Math.max(64, Math.floor(3600 / dichte));
-	const nx = Math.ceil(REF / stueck),
-		ny = Math.ceil(h / stueck);
 	const c = kamera();
 	const welt = 512 * Math.pow(2, c.zoom);
 	const P = app.DATA.proj,
 		v = app.S.view;
-	const mx = (v.cx / P.sc + P.x0) * welt,
-		my = (v.cy / P.sc + P.y0) * welt; // Mitte in Welt-Pixeln (bei REF)
+	// Mitte in Welt-Pixeln (bei REF)
+	return { h, c, welt, mx: (v.cx / P.sc + P.x0) * welt, my: (v.cy / P.sc + P.y0) * welt, stil: stilKomplett(lib) };
+}
+
+/**
+ * Kartenfläche offscreen rechnen – in Stücken, damit auch Druckgrößen (bis 300 dpi) gehen.
+ * @param {ReturnType<typeof eingabe>} E @param {any} lib @param {number} pxW
+ * @returns {Promise<{ url: string, px: number }>}
+ */
+async function malen(E, lib, pxW) {
+	const { h, c, welt, mx, my } = E;
+	const dichte = pxW / REF; // Pixeldichte gegenüber der Bezugsbreite
+	const W = Math.round(REF * dichte),
+		H = Math.round(h * dichte);
+	// Stücke von höchstens ~3600 Bildpunkten (Grenze der Grafikkarten) – aber nie größer als die
+	// Kartenfläche selbst: sonst lädt die unsichtbare Karte bei kleinen Bildern riesige Gebiete (Minuten!)
+	const stueck = Math.max(64, Math.floor(3600 / dichte));
+	const sx = Math.min(stueck, REF),
+		sy = Math.min(stueck, Math.ceil(h));
+	const nx = Math.ceil(REF / sx),
+		ny = Math.ceil(h / sy);
 	const ziel = document.createElement('canvas');
 	ziel.width = W;
 	ziel.height = H;
 	const zctx = /** @type {CanvasRenderingContext2D} */ (ziel.getContext('2d'));
 	const div = document.createElement('div');
-	div.style.cssText = `position:fixed;left:-30000px;top:0;width:${stueck}px;height:${stueck}px;pointer-events:none`;
+	div.style.cssText = `position:fixed;left:-30000px;top:0;width:${sx}px;height:${sy}px;pointer-events:none`;
 	document.body.appendChild(div);
 	/** @type {any} */
 	let m = null;
 	try {
 		m = new lib.Map({
 			container: div,
-			style: await stilKomplett(lib),
+			style: await E.stil,
 			center: c.center,
 			zoom: c.zoom,
 			interactive: false,
@@ -483,16 +503,14 @@ async function rechnen(key, pxW) {
 		for (let j = 0; j < ny; j++)
 			for (let i = 0; i < nx; i++) {
 				// Mitte dieses Stücks in Welt-Pixeln → Längen-/Breitengrad
-				const wx = mx - REF / 2 + (i + 0.5) * stueck,
-					wy = my - h / 2 + (j + 0.5) * stueck;
+				const wx = mx - REF / 2 + (i + 0.5) * sx,
+					wy = my - h / 2 + (j + 0.5) * sy;
 				m.jumpTo({ center: mercInv(wx / welt, wy / welt), zoom: c.zoom });
 				await fertig();
 				const src = m.getCanvas();
-				zctx.drawImage(src, 0, 0, src.width, src.height, Math.round(i * stueck * dichte), Math.round(j * stueck * dichte), src.width, src.height);
+				zctx.drawImage(src, 0, 0, src.width, src.height, Math.round(i * sx * dichte), Math.round(j * sy * dichte), src.width, src.height);
 			}
-		const url = ziel.toDataURL('image/jpeg', 0.92);
-		BILD = { key, px: W, url };
-		return BILD;
+		return { url: ziel.toDataURL('image/jpeg', 0.92), px: W };
 	} finally {
 		try {
 			m && m.remove();
@@ -500,6 +518,57 @@ async function rechnen(key, pxW) {
 		div.remove();
 		ziel.width = ziel.height = 1;
 	}
+}
+
+/** @param {string} key @param {number} pxW */
+async function rechnen(key, pxW) {
+	const lib = await loadMaplibre();
+	const E = eingabe(lib);
+	const r = await malen(E, lib, pxW);
+	BILD = { key, px: r.px, url: r.url };
+	return BILD;
+}
+
+/**
+ * Vorschaubild eines GESPEICHERTEN Entwurfs (nicht das offene Poster) – für „Meine Poster“ und Sets.
+ * Der Zustand wird dafür nur kurz und synchron getauscht; das offene Poster bleibt unberührt.
+ * @param {any} d Entwurf (draftPayload) @param {number} [breite] Bildbreite in Bildpunkten
+ * @returns {Promise<string>} Blob-Adresse des Posterbilds
+ */
+export async function entwurfVorschau(d, breite = 360) {
+	const lib = await loadMaplibre();
+	const pl = d.place || {};
+	const mitte = Number.isFinite(pl.lon) ? [pl.lon, pl.lat] : [(d.b.w + d.b.e) / 2, (d.b.n + d.b.s) / 2];
+	const D = liveDaten(d.b, { name: pl.name || '', region: pl.region || '', center: mitte });
+	const S = JSON.parse(JSON.stringify(d.S));
+	const keepS = app.S,
+		keepD = app.DATA;
+	/** Zustand kurz tauschen (ohne await dazwischen!) @template T @param {() => T} fn @returns {T} */
+	const mit = (fn) => {
+		app.S = S;
+		app.DATA = D;
+		try {
+			return fn();
+		} finally {
+			app.S = keepS;
+			app.DATA = keepD;
+		}
+	};
+	const E = mit(() => {
+		neuAnwenden(S);
+		fitPrint(S);
+		return liveAn() ? eingabe(lib) : null;
+	});
+	const karte = E ? await malen(E, lib, Math.max(400, breite * 1.4)) : null;
+	const svg = mit(() => {
+		app.karteBildFuer = karte;
+		try {
+			return buildSVG(true);
+		} finally {
+			app.karteBildFuer = null;
+		}
+	});
+	return alsBild(svg, breite);
 }
 
 /**
@@ -512,4 +581,5 @@ export async function karteFuerExport(pxW) {
 }
 
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?
+if (typeof window !== 'undefined') /** @type {any} */ (window).__entwurfVorschau = entwurfVorschau;
 if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })() });

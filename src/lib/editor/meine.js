@@ -6,6 +6,7 @@
 // Bestellungen: Die Danke-Seite merkt sich Nummer, Schlüssel, Posten und Gutschein-Codes.
 import { app as appUntyped } from './app.js';
 import { EASE, reducedMotion } from './animation.js';
+import { entwurfVorschau } from './neu.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -73,11 +74,10 @@ export function entwurfMerken(d) {
 }
 
 /**
- * Vorschaubild für den aktuellen Entwurf aus einem schon gerechneten Posterbild (Blob- oder Daten-URL).
- * @param {string} url
+ * Vorschaubild für einen Entwurf aus einem schon gerechneten Posterbild (Blob- oder Daten-URL).
+ * @param {string} url @param {string} [id] Standard: das offene Poster
  */
-export async function entwurfBild(url) {
-	const id = app.entwurfId;
+export async function entwurfBild(url, id = app.entwurfId) {
 	if (!id || !url) return;
 	try {
 		const im = new Image();
@@ -99,6 +99,32 @@ export async function entwurfBild(url) {
 		e.bild = bild;
 		schreib(ENTWUERFE, liste);
 	} catch {}
+}
+
+/** Läuft gerade die Erzeugung fehlender Vorschaubilder? */
+let bilderLaufen = false;
+/**
+ * Fehlende Vorschaubilder nacheinander im Hintergrund rechnen (Entwürfe, die nie in der Wandansicht waren).
+ * @param {(id: string) => void} [jeBild] nach jedem fertigen Bild (z. B. Anzeige auffrischen)
+ */
+export async function fehlendeBilder(jeBild) {
+	if (bilderLaufen) return;
+	bilderLaufen = true;
+	try {
+		for (const e of entwuerfe()) {
+			if (e.bild || !e.d || !e.d.b || (e.d.S && e.d.S.motif && e.d.S.motif !== 'karte')) continue;
+			try {
+				const u = await entwurfVorschau(e.d, 360);
+				await entwurfBild(u, e.id);
+				URL.revokeObjectURL(u);
+				if (jeBild) jeBild(e.id);
+			} catch (err) {
+				console.warn('Vorschaubild', err);
+			}
+		}
+	} finally {
+		bilderLaufen = false;
+	}
 }
 
 /** @param {string} id */
@@ -175,6 +201,10 @@ export function meineOeffnen(reiter = /** @type {'entwuerfe'|'bestellungen'} */ 
 	const o = $('meine');
 	zeichnen(reiter);
 	o.hidden = false;
+	// Entwürfe ohne Bild bekommen nach und nach eines
+	fehlendeBilder(() => {
+		if (!o.hidden && o.dataset.reiter === 'entwuerfe') zeichnen('entwuerfe');
+	});
 	if (!reducedMotion()) /** @type {HTMLElement} */ (o.firstElementChild).animate([{ transform: 'translateX(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: EASE });
 	$('meineZu').focus();
 }

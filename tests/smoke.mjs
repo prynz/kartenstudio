@@ -1378,6 +1378,44 @@ if (ONLINE)
 	});
 
 if (ONLINE)
+	await run('Neuer Editor: Set „Unsere Orte“', { viewport: { width: 1440, height: 900 } }, async (page) => {
+		/** @param {string} q @param {string} feld @param {string} knopf @param {string} liste */
+		const suche = async (q, feld, knopf, liste) => {
+			await page.fill(feld, q);
+			await page.click(knopf);
+			await page.waitForSelector(liste + ' button', { timeout: 30000 });
+			await page.click(liste + ' button');
+			await page.waitForFunction((t) => (document.getElementById('poster')?.textContent || '').includes(t), q.toUpperCase(), { timeout: 60000 });
+			await page.waitForTimeout(1500);
+		};
+		await suche('Bamberg', '#lq', '#lgo', '#lresults');
+		await page.click('#wzSteps button[data-step="ort"]');
+		await suche('Erlangen', '#wq', '#wgo', '#wresults');
+		await page.click('#wzSteps button[data-step="fertig"]');
+		await page.click('#wzProd button[data-t="poster"]');
+		await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
+		await page.check('#osAn');
+		await page.waitForSelector('#osWahl [data-os]');
+		ok((await page.$$('#osWahl [data-os]')).length === 1, 'Auswahl zeigt den anderen Entwurf (Bamberg)');
+		await page.click('#osWahl [data-os]');
+		await page.waitForTimeout(1500);
+		ok(/44,82 €/.test((await page.textContent('#priceVal')) || ''), `Preis für 2 Poster mit Set-Rabatt (${await page.textContent('#priceVal')})`);
+		const bilder = await page.$$eval('#mkScene .mk-set-img', (i) => i.map((x) => /** @type {HTMLImageElement} */ (x).getAttribute('src') || ''));
+		ok(bilder.length === 2 && !!bilder[1] && bilder[0] !== bilder[1], 'Wandansicht: beide Orte nebeneinander');
+		ok(/2er-Set/.test((await page.textContent('#mkScene .mk-size')) || ''), 'Größenschild „2er-Set“');
+		// Bamberg war nie in der Wandansicht → Vorschaubild wird im Hintergrund gerechnet
+		await page.waitForFunction(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').every((/** @type {any} */ e) => (e.bild || '').length > 5000), null, { timeout: 30000 }).catch(() => {});
+		ok(await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').every((/** @type {any} */ e) => (e.bild || '').length > 5000)), 'Fehlendes Vorschaubild (Bamberg) automatisch gerechnet');
+		await page.screenshot({ path: `${OUT}/neu-orteset.png` });
+		await page.click('.wz-order');
+		await page.waitForSelector('#korb:not([hidden]) .korb-p', { timeout: 30000 });
+		const korb = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]'));
+		ok(korb.length === 2 && !!korb[0].set && korb[0].set === korb[1].set, 'Warenkorb: zwei Posten im selben Set');
+		ok(korb[1].entwurf.place.name === 'Bamberg' && korb[1].entwurf.S.print.k === '30x40' && korb[1].produkt.type === 'poster', 'Zweites Poster: eigener Ort, gleiches Produkt und Format');
+		ok(/Gesamt\s*44,82 €/.test((await page.textContent('#korbSummen')) || ''), 'Warenkorb rechnet den Set-Rabatt');
+	});
+
+if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */
 		const suche = async (q) => {

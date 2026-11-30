@@ -12,6 +12,7 @@ import { product } from '../editor/mockup.js';
 import { alsBild, buildSVG } from '../editor/zeichnen.js';
 import { karteFuerExport } from '../editor/neu.js';
 import { setAn, himmelZustand, himmelBild } from '../editor/himmelset.js';
+import { orteAuswahl, platzhalterBild } from '../editor/orteset.js';
 import { msg } from '../editor/ansicht.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
 import { initMeine, entwurfBild, bestellungMerken } from '../editor/meine.js';
@@ -106,6 +107,7 @@ export async function inDenKorb() {
 	const P = product(S);
 	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat };
 	const zwei = setAn(S) && P.type !== 'download';
+	const orte = P.type !== 'download' && !zwei ? orteAuswahl(S) : [];
 	const knopf = /** @type {HTMLButtonElement|null} */ (document.querySelector('.wz-order'));
 	if (knopf) knopf.disabled = true;
 	const bild = await vorschau();
@@ -117,11 +119,19 @@ export async function inDenKorb() {
 	const ort = String((app.DATA && app.DATA.place) || '');
 	const titel = String(S.title.text || '');
 	const id = () => Math.random().toString(36).slice(2, 10);
-	const set = zwei ? 'set-' + id() : undefined;
+	const set = zwei || orte.length ? 'set-' + id() : undefined;
 	k.push({ id: id(), entwurf, produkt, menge: 1, titel, ort, bild, set });
 	if (zwei) k.push({ id: id(), entwurf: { ...entwurf, S: himmelZustand(S) }, produkt: { ...produkt }, menge: 1, titel: `${titel || ort} · Sternenhimmel`, ort, bild: himmelVorschau, set });
+	// weitere Orte: ihr eigener Entwurf, aber Produkt und Format wie dieses Poster
+	for (const e of orte) {
+		const d = JSON.parse(JSON.stringify(e.d));
+		d.S.print = { ...S.print };
+		d.step = 'fertig';
+		const ortName = String((d.place && d.place.name) || e.name);
+		k.push({ id: id(), entwurf: d, produkt: { ...produkt }, menge: 1, titel: e.name, ort: ortName, bild: e.bild || platzhalterBild(e), set });
+	}
 	schreiben(k);
-	msg(zwei ? '2er-Set im Warenkorb ✓' : 'Im Warenkorb ✓', 'ok');
+	msg(zwei ? '2er-Set im Warenkorb ✓' : orte.length ? `${orte.length + 1}er-Set im Warenkorb ✓` : 'Im Warenkorb ✓', 'ok');
 	oeffnen();
 }
 

@@ -40,6 +40,8 @@ import { istNeu } from './modus.js';
 import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
 import { initWandFoto, initWandFotoUi, syncWandFoto } from './wandfoto.js';
 import { setAn, setWahl } from './himmelset.js';
+import { orteAuswahl, orteKandidaten, ORTE_MAX } from './orteset.js';
+import { fehlendeBilder } from './meine.js';
 import { meinStandort } from '../karte/suche.js';
 import { defView, vLimits } from './zustand.js';
 import { initRoute, syncRoute } from './route.js';
@@ -228,10 +230,30 @@ function syncProduct() {
 			zt = /** @type {HTMLInputElement} */ ($('set2Zeit'));
 		if (document.activeElement !== da) da.value = w.date;
 		if (document.activeElement !== zt) zt.value = `${String(Math.floor(w.min / 60)).padStart(2, '0')}:${String(w.min % 60).padStart(2, '0')}`;
-		const gesamt = zwei ? euro(setPreis(pr.preis) * 2) : pr.text;
+		// Set „Unsere Orte“: weitere eigene Entwürfe
+		const orte = P.type !== 'download' ? orteAuswahl() : [];
+		const os = app.S.ortSet || {};
+		/** @type {HTMLInputElement} */ ($('osAn')).checked = !!os.an;
+		$('osWahl').hidden = !os.an;
+		if (os.an) {
+			const kand = orteKandidaten();
+			const ids = Array.isArray(os.ids) ? os.ids : [];
+			const html = kand.length
+				? `<p class="wz-hint">Wähle bis zu ${ORTE_MAX} weitere Poster aus „Meine Poster“ – sie werden im gleichen Produkt und Format bestellt.</p><div class="os-karten">${kand
+						.map((e) => `<button type="button" class="os-karte${ids.includes(e.id) ? ' on' : ''}" data-os="${esc(e.id)}" aria-pressed="${ids.includes(e.id)}">${e.bild ? `<img src="${e.bild}" alt="">` : `<span class="os-platz" style="background:${esc(e.farbe || '#fff')}"></span>`}<b>${esc(e.name)}</b></button>`)
+						.join('')}</div>`
+				: '<p class="wz-hint">Gestalte zuerst weitere Orte (z. B. über „Meine Poster › Neues Poster“) – sie erscheinen dann hier.</p>';
+			if ($('osWahl').dataset.h !== html) {
+				$('osWahl').innerHTML = html;
+				$('osWahl').dataset.h = html;
+			}
+			if (kand.some((e) => !e.bild)) fehlendeBilder(() => render());
+		}
+		const n = zwei ? 2 : 1 + orte.length;
+		const gesamt = n > 1 ? euro(setPreis(pr.preis) * n) : pr.text;
 		$('priceVal').textContent = gesamt;
 		$('priceSteuer').textContent = steuerHinweis();
-		$('priceDet').textContent = [...(zwei ? [`2 Poster je ${euro(setPreis(pr.preis))} statt ${pr.text} (Set ${setRabattText()})`] : []), ...pr.details].join(' · ');
+		$('priceDet').textContent = [...(n > 1 ? [`${n} Poster je ${euro(setPreis(pr.preis))} statt ${pr.text} (Set ${setRabattText()})`] : []), ...pr.details].join(' · ');
 		$('orderLabel').textContent = `Bestellen · ${gesamt}`;
 		$('priceShip').textContent = P.type === 'download' ? 'Kein Versand nötig · ' + lieferText('download') : `Versand nach Deutschland kostenlos, Österreich ${euro(LAENDER.at.versand)} · ${lieferText(P.type)}`;
 		return;
@@ -1450,7 +1472,37 @@ export function initWizard() {
 	// 2er-Set mit Sternenhimmel
 	/** @param {Record<string, any>} patch */
 	const setAendern = (patch) => change(() => (app.S.set2 = { ...setWahl(), ...patch }));
-	$('set2An').addEventListener('change', (e) => setAendern({ an: /** @type {HTMLInputElement} */ (e.target).checked }));
+	$('set2An').addEventListener('change', (e) => {
+		const an = /** @type {HTMLInputElement} */ (e.target).checked;
+		change(() => {
+			app.S.set2 = { ...setWahl(), an };
+			// nur ein Set auf einmal
+			if (an && app.S.ortSet) app.S.ortSet = { ...app.S.ortSet, an: false };
+		});
+	});
+	// Set „Unsere Orte“
+	$('osAn').addEventListener('change', (e) => {
+		const an = /** @type {HTMLInputElement} */ (e.target).checked;
+		change(() => {
+			app.S.ortSet = { ids: [], ...(app.S.ortSet || {}), an };
+			if (an && app.S.set2) app.S.set2 = { ...app.S.set2, an: false };
+		});
+	});
+	$('osWahl').addEventListener('click', (e) => {
+		const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-os]'));
+		if (!b) return;
+		const id = b.dataset.os || '';
+		change(() => {
+			const ids = [...((app.S.ortSet && app.S.ortSet.ids) || [])].filter((x) => orteKandidaten().some((k) => k.id === x));
+			const i = ids.indexOf(id);
+			if (i >= 0) ids.splice(i, 1);
+			else {
+				ids.push(id);
+				if (ids.length > ORTE_MAX) ids.shift();
+			}
+			app.S.ortSet = { an: true, ids };
+		});
+	});
 	$('set2Datum').addEventListener('change', (e) => {
 		const v = /** @type {HTMLInputElement} */ (e.target).value;
 		if (/^\d{4}-\d{2}-\d{2}$/.test(v)) setAendern({ date: v });

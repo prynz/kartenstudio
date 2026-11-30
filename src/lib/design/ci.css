@@ -1382,3 +1382,57 @@ body.neu #rtFeat .oa-rt {
 	font-weight: 600;
 	color: var(--c-accent-ink);
 }
+
+/* Set „Unsere Orte“: Auswahl der weiteren Poster */
+.os-wahl {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+	margin-top: var(--s-2);
+}
+.os-wahl[hidden] {
+	display: none;
+}
+.os-wahl .wz-hint {
+	margin: 0;
+}
+.os-karten {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--s-2);
+}
+.os-karte {
+	all: unset;
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 6px;
+	border-radius: var(--r-md);
+	border: 1.5px solid var(--c-line);
+	background: var(--c-surface);
+	transition: border-color var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease);
+}
+.os-karte img,
+.os-platz {
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	object-fit: contain;
+	border-radius: var(--r-sm);
+	background: var(--c-bg);
+}
+.os-karte b {
+	font-size: var(--fs-xs);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.os-karte.on {
+	border-color: var(--c-primary);
+	box-shadow: 0 0 0 1px var(--c-primary);
+}
+.os-karte:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}

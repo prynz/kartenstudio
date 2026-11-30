@@ -391,6 +391,10 @@
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="set2An"><span>2er-Set mit Sternenhimmel<small>Der echte Himmel über deinem Ort zu eurem Moment – im gleichen Stil</small></span></label>
 <div class="set2-felder" id="set2Felder" hidden><label class="wz-field"><span>Datum</span><input type="date" id="set2Datum" class="inp"></label><label class="wz-field"><span>Uhrzeit</span><input type="time" id="set2Zeit" class="inp" step="300"></label></div>
 </div>
+<div class="mk-opt mk-orteset" data-for="poster gerahmt alu acryl" data-nur-neu>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="osAn"><span>Set „Unsere Orte“<small>Bis zu 3 deiner Poster nebeneinander, z. B. kennengelernt · geheiratet · zu Hause</small></span></label>
+<div class="os-wahl" id="osWahl" hidden></div>
+</div>
 <div class="mk-opt mk-foto-opt" data-for="poster gerahmt alu acryl" data-nur-neu>
 <button type="button" class="btn mk-foto-btn" id="mkFotoBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>An deiner eigenen Wand ansehen</span></button>
 <input type="file" id="mkFotoDatei" accept="image/*" hidden>
