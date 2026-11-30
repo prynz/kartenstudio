@@ -675,7 +675,7 @@
 <section class="lp-sec lp-orte" data-nur-neu>
 <div class="lp-head lp-head-zeile"><div><h2>Orte entdecken</h2><p>Die größten Städte – jeweils mit fertig eingestelltem Poster.</p></div>
 <div class="lp-reiter" role="tablist">{#each REITER as [k, name] (k)}<button type="button" role="tab" aria-selected={ortReiter === k} class:on={ortReiter === k} onclick={() => (ortReiter = k)}>{name}</button>{/each}</div></div>
-<ol class="lp-rang">
+<ol class="lp-rang" style:--zeilen={Math.ceil(TOP_ORTE[ortReiter].length / 2)}>
 {#each TOP_ORTE[ortReiter] as o, i (o.slug)}<li><a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload><span class="lp-nr">{i + 1}</span><img src={asset(`orte/${o.slug}.webp` as any)} alt="" width="48" height="64" loading="lazy" /><span class="lp-rang-txt"><b>{o.name}</b><small>{o.region}</small></span><span class="lp-rang-preis"><em>ab {abNeu('poster')}</em><small>Poster</small></span></a></li>{/each}
 </ol>
 <a class="lp-alle" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ansehen ›</a>
