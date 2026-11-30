@@ -755,10 +755,11 @@
 <h3><button type="button" class="lp-how-kopf" aria-expanded={howAktiv === i} aria-controls={`lpHow${i}`} onclick={() => (howAktiv = i)}><span class="lp-how-nr">0{i + 1}</span><span class="lp-how-titel">{st.titel}</span></button></h3>
 <div class="lp-how-koerper" id={`lpHow${i}`}><div class="lp-how-innen">
 <p>{st.text}</p>
-<div class="lp-how-szene szene-{st.id}" aria-hidden="true">
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={() => howAktiv === i && st.los()}>
 {#if st.id === 'suche'}
 <img class="sz-grund" src={asset('vorschau/live/stadtplan.webp' as any)} alt="" loading="lazy" />
-<div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp">Bamberg</span><i class="sz-cursor"></i></div>
+<div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp" aria-label="Bamberg">{#each [...'Bamberg'] as c, n (n)}<span style:--n={n}>{c}</span>{/each}</span><i class="sz-cursor"></i></div>
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul>
 {:else if st.id === 'stil'}
 {#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
@@ -783,7 +784,7 @@
 {/if}
 </div>
 </div></div>
-<button type="button" class="lp-how-los" tabindex={howAktiv === i ? 0 : -1} onclick={st.los}><span>{st.los_text}</span><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
+<button type="button" class="lp-how-los" tabindex={howAktiv === i ? 0 : -1} onclick={() => (howAktiv === i ? st.los() : (howAktiv = i))}><span>{st.los_text}</span><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
 {#if howAktiv === i}<span class="lp-how-zeit" onanimationend={() => (howAktiv = (i + 1) % SCHRITTE.length)}></span>{/if}
 </article>
 {/each}

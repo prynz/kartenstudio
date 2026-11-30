@@ -816,11 +816,20 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--s-2);
+  border-radius: var(--r-pill);
   cursor: pointer;
   font: 600 var(--fs-sm) / 1 var(--f-ui);
   color: var(--c-ink);
   pointer-events: none;
+  transition:
+    width 0.45s var(--ease),
+    padding 0.45s var(--ease),
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease),
+    box-shadow 0.25s var(--ease),
+    transform 0.25s var(--ease);
 }
 .lp-how-los span {
   max-width: 0;
@@ -847,7 +856,13 @@
     transform 0.35s var(--ease);
 }
 .lp-how-k.on .lp-how-los {
+  /* offen: flächiger Knopf über die ganze Spaltenbreite */
   pointer-events: auto;
+  width: var(--how-text);
+  padding: 4px 4px 4px 18px;
+  background: var(--c-primary);
+  color: #fff;
+  box-shadow: var(--sh-1);
 }
 .lp-how-k.on .lp-how-los span {
   max-width: 160px;
@@ -860,8 +875,29 @@
   color: #fff;
   transform: rotate(45deg);
 }
-.lp-how-los:hover i {
-  transform: rotate(45deg) scale(1.08);
+.lp-how-k.on .lp-how-los:active {
+  transform: scale(0.98);
+}
+/* Hover nur, wo es eine Maus gibt: Knopf hebt sich, Pfeil rutscht nach rechts */
+@media (hover: hover) {
+  .lp-how-k.on .lp-how-los:hover {
+    background: var(--c-primary-2);
+    box-shadow: var(--sh-2);
+    transform: translateY(-2px);
+  }
+  .lp-how-k.on .lp-how-los:hover i {
+    transform: translateX(4px) rotate(45deg);
+  }
+  .lp-how-k.on .lp-how-los:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .lp-how-k:not(.on) {
+    cursor: pointer;
+  }
+  .lp-how-k.on .lp-how-szene:hover {
+    transform: scale(1.015);
+    box-shadow: var(--sh-2);
+  }
 }
 .lp-how-los:focus-visible i {
   outline: 2px solid var(--c-primary);
@@ -909,6 +945,8 @@
   z-index: 1;
 }
 .lp-how-k.on .lp-how-szene {
+  pointer-events: auto;
+  cursor: pointer;
   opacity: 1;
   transform: none;
   transition-delay: 0.12s;
@@ -959,27 +997,48 @@
   font: 600 15px / 1 var(--f-ui);
 }
 .sz-tipp {
+  display: inline-flex;
   color: var(--c-ink);
   white-space: nowrap;
   line-height: 1.35;
-  /* Maske oben/unten mit Luft, sonst fehlen Unterlängen wie beim „g“ */
-  clip-path: inset(-30% 100% -30% 0);
-  animation: sz-tippen 0.9s steps(7, end) 0.35s forwards;
 }
-@keyframes sz-tippen {
+/* Buchstabe für Buchstabe: wächst von links ein (schiebt den Strich weich mit), blendet auf, wird scharf */
+.sz-tipp span {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  filter: blur(4px);
+  transform: translateY(3px);
+  animation: sz-buchstabe 0.32s var(--ease) forwards;
+  animation-delay: calc(0.35s + var(--n) * 0.085s);
+}
+@keyframes sz-buchstabe {
+  60% {
+    filter: blur(0.5px);
+  }
   to {
-    clip-path: inset(-30% 0 -30% 0);
+    max-width: 1em;
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
 }
 .sz-cursor {
   width: 2px;
   height: 18px;
-  margin-left: -6px;
+  margin-left: -5px;
+  border-radius: 1px;
   background: var(--c-accent);
-  animation: sz-blink 1s steps(1) infinite;
+  /* beim Tippen ruhig, danach weich blinken */
+  animation: sz-blink 1.1s var(--ease) 1.3s infinite;
 }
 @keyframes sz-blink {
-  50% {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  95% {
     opacity: 0;
   }
 }
@@ -1816,6 +1875,7 @@
     top: auto;
     right: auto;
     margin-top: var(--s-3);
+    width: 100%;
   }
   .lp-how-los i {
     width: 34px;
@@ -1836,8 +1896,11 @@
   .lp-how-k > .lp-how-zeit {
     display: none;
   }
-  .sz-tipp {
-    clip-path: none;
+  .sz-tipp span {
+    max-width: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
   .sz-liste li,
   .sz-ph-dl,
