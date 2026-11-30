@@ -681,7 +681,7 @@
 <svg viewBox="0 0 120 120"><defs><path id="lpKreis" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#lpKreis">PERSONALISIERTE KARTENPOSTER · DEIN ORT · </textPath></text></svg>
 <span><svg viewBox="-20 -20 40 38" width="26" height="26"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span>
 </div>
-{#each HERO as B, i (B.id)}<button type="button" class="lp-k lp-k{i}" onclick={() => beispiel(B.id)} aria-label={`Beispiel öffnen: ${B.titel}`}><span class="lp-k-bild"><img src={asset(`beispiele/${B.id}.webp` as any)} alt="" width="240" height="340" loading="eager" /></span><span class="lp-k-info"><b>{B.titel}</b><small>{B.stilName}</small><span class="lp-k-fuss"><em>ab {abNeu('poster')}</em><i>Gestalten ›</i></span></span></button>{/each}
+{#each HERO as B, i (B.id)}<button type="button" class="lp-k lp-k{i}" onclick={() => beispiel(B.id)} aria-label={`Beispiel öffnen: ${B.titel}`}><span class="lp-k-bild"><img src={asset(`startseite/poster-${B.id}.webp` as any)} alt="" width="240" height="340" loading="eager" /></span><span class="lp-k-info"><b>{B.titel}</b><small>{B.stilName}</small><span class="lp-k-fuss"><em>ab {abNeu('poster')}</em><i>Gestalten ›</i></span></span></button>{/each}
 </div>
 </section>
 
@@ -758,26 +758,26 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={() => howAktiv === i && st.los()}>
 {#if st.id === 'suche'}
-<img class="sz-grund" src={asset('vorschau/live/stadtplan.webp' as any)} alt="" loading="lazy" />
+<img class="sz-grund" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
 <div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp" aria-label="Bamberg">{#each [...'Bamberg'] as c, n (n)}<span style:--n={n}>{c}</span>{/each}</span><i class="sz-cursor"></i></div>
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul>
 {:else if st.id === 'stil'}
-{#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
+{#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
 <div class="sz-chips">{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
 {:else if st.id === 'wand'}
-<div class="sz-wand">{#each WAND as v, j (v.id)}<div class="sz-var sz-{v.id}" style:--j={j} style:--h={`${((v.h / 70) * 64).toFixed(1)}%`} style:--a={`${v.b} / ${v.h}`}><div class="sz-rahmen2"><span class="sz-bild"><img src={asset(`beispiele/${v.bild}.webp` as any)} alt="" loading="lazy" /></span>{#each v.tipps as t, n (t)}<span class={`sz-tip sz-tip${n + 1}`} style:--n={n}><i></i><b>{t}</b></span>{/each}<span class="sz-masz"><b>{v.b} × {v.h} cm · {v.preis}</b></span></div></div>{/each}</div>
+<div class="sz-wand">{#each WAND as v, j (v.id)}<div class="sz-var sz-{v.id}" style:--j={j} style:--hk={(v.h / 70).toFixed(3)} style:--a={`${v.b} / ${v.h}`}><div class="sz-rahmen2"><span class="sz-bild"><img src={asset(`startseite/poster-${v.bild}.webp` as any)} alt="" loading="lazy" decoding="async" /></span>{#each v.tipps as t, n (t)}<span class={`sz-tip sz-tip${n + 1}`} style:--n={n}><i></i><b>{t}</b></span>{/each}<span class="sz-masz"><b>{v.b} × {v.h} cm · {v.preis}</b></span></div></div>{/each}</div>
 {:else}
-<img class="sz-grund" src={asset('vorschau/live/stadtplan.webp' as any)} alt="" loading="lazy" />
+<img class="sz-grund" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
 <div class="sz-kasse2">
 <div class="sz-weg"><span>Druckdatei</span><span>Wandbild</span><i></i></div>
 <div class="sz-phase sz-ph-dl">
-<div class="sz-posten2"><span class="sz-mini"><img src={asset('beispiele/n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" /></span><span><b>Druckdatei</b><small>PDF · 300 dpi</small></span><em>{preisVon('download', '30x40')}</em></div>
+<div class="sz-posten2"><span class="sz-mini"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Druckdatei</b><small>PDF · 300 dpi</small></span><em>{preisVon('download', '30x40')}</em></div>
 <div class="sz-knopf2 sz-laden"><span>Herunterladen</span><i></i></div>
 <div class="sz-ok"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sofort auf deinem Gerät</div>
 </div>
 <div class="sz-phase sz-ph-wand">
 <div class="sz-prod">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k, n (k)}<span class:sz-wahl={k === 'gerahmt'} style:--n={n}><svg viewBox="0 0 40 40" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
-<div class="sz-posten2"><span class="sz-mini sz-mini-rahmen"><img src={asset('beispiele/n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" /></span><span><b>Holzrahmen</b><small>30 × 40 · Natur</small></span><em>{preisVon('gerahmt', '30x40')}</em></div>
+<div class="sz-posten2"><span class="sz-mini sz-mini-rahmen"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Holzrahmen</b><small>30 × 40 · Natur</small></span><em>{preisVon('gerahmt', '30x40')}</em></div>
 <div class="sz-knopf2"><span>In den Warenkorb</span><b class="sz-korb"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><u>1</u></b></div>
 </div>
 </div>

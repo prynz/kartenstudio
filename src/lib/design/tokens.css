@@ -3,6 +3,8 @@
 :root {
 	/* ---------- Farben ---------- */
 	--c-bg: #f6f2ec; /* Seitengrund: warmes Creme */
+	/* Inhaltsbreite der Seiten: wächst auf großen Monitoren mit (1120 px … 1600 px) */
+	--breite: clamp(1120px, 84vw, 1600px);
 	--c-bg-2: #efe9e0; /* etwas dunkler: Arbeitsfläche hinter dem Poster */
 	--c-surface: #ffffff; /* Karten, Felder, Panels */
 	--c-surface-2: #fbf8f4; /* Eingabefelder, ruhige Flächen */

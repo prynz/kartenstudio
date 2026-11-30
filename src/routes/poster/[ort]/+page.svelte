@@ -188,7 +188,7 @@
 	.seo {
 		color: var(--c-ink, #1d2420);
 		font: var(--fs-md, 15px) / 1.6 var(--f-ui);
-		max-width: 1040px;
+		max-width: var(--breite, 1040px);
 		margin: 0 auto;
 		padding: 0 max(16px, env(safe-area-inset-left, 0px)) var(--s-7, 48px) max(16px, env(safe-area-inset-right, 0px));
 	}
@@ -363,7 +363,7 @@
 	}
 	.karten {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 		gap: var(--s-3);
 	}
 	.karte {
@@ -395,7 +395,7 @@
 	}
 	.prod {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 		gap: var(--s-3);
 	}
 	.prod div {
@@ -438,7 +438,7 @@
 	}
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 		gap: var(--s-3);
 		margin: 0;
 	}
@@ -481,7 +481,7 @@
 		padding: 0;
 		margin: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 		gap: 8px 16px;
 	}
 	.nah a {

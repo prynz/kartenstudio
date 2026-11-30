@@ -56,7 +56,7 @@
 	.seo {
 		color: var(--c-ink, #1d2420);
 		font: var(--fs-md, 15px) / 1.6 var(--f-ui);
-		max-width: 1040px;
+		max-width: var(--breite, 1040px);
 		margin: 0 auto;
 		padding: 0 max(16px, env(safe-area-inset-left, 0px)) var(--s-7, 48px) max(16px, env(safe-area-inset-right, 0px));
 	}
