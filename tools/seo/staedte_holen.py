@@ -90,7 +90,7 @@ def main():
     with open('src/lib/seo/staedte.js', 'w') as f:
         f.write('// Städte in Deutschland und Österreich ab 20.000 Einwohnern (OpenStreetMap, © OpenStreetMap-Mitwirkende, ODbL).\n')
         f.write('// Erzeugt mit tools/seo/staedte_holen.py – nur für die Orts-Seiten, nicht im App-Paket.\n')
-        f.write('export const STAEDTE = ')
+        f.write('/** @type {any[]} */\nexport const STAEDTE = ')
         json.dump(liste, f, ensure_ascii=False, indent='\t')
         f.write(';\n')
     print(f'{len(liste)} Städte geschrieben', file=sys.stderr)

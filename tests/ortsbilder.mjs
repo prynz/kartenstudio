@@ -54,5 +54,5 @@ for (const [i, o] of auswahl.entries()) {
 }
 await browser.close();
 const vorhanden = fs.readdirSync(ORDNER).filter((f) => f.endsWith('.webp')).map((f) => f.replace(/\.webp$/, '')).sort();
-fs.writeFileSync('src/lib/seo/ortsbilder.js', `// Orte mit echtem Beispielbild (static/orte/<slug>.webp). Erzeugt mit tests/ortsbilder.mjs.\nexport const BILDER = new Set(${JSON.stringify(vorhanden)});\n`);
+fs.writeFileSync('src/lib/seo/ortsbilder.js', `// Orte mit echtem Beispielbild (static/orte/<slug>.webp). Erzeugt mit tests/ortsbilder.mjs.\n/** @type {Set<string>} */\nexport const BILDER = new Set(${JSON.stringify(vorhanden)});\n`);
 console.log(`${ok} Bilder neu, ${vorhanden.length} insgesamt`);
