@@ -44,6 +44,13 @@ Stripe-Rabatt an. Codes liegen im selben KV-Speicher wie die Bestellungen.
 👤 Rechtstext prüfen lassen: Für Gutscheine gilt das 14-tägige Widerrufsrecht (AGB Nr. 10), dafür
 braucht es eine Widerrufsbelehrung + Muster-Widerrufsformular.
 
+### Bestätigungs-E-Mail (kostenlos)
+1. 👤 Konto bei **Brevo** anlegen (brevo.com, Firmensitz Frankreich/EU, kostenlos bis 300 E-Mails/Tag),
+   Absenderadresse der eigenen Domain bestätigen (z. B. bestellung@deine-domain.de), API-Schlüssel erzeugen.
+2. 🤖 Ich trage `MAIL_KEY` (Geheimnis) und `MAIL_FROM` im Shop-Server ein. Ohne Schlüssel wird nichts
+   verschickt – Stripe schickt die Zahlungsquittung trotzdem.
+   Inhalt: Bestellnummer, Posten, Summe, Gutschein-Codes und ein Link zur Statusseite (`server/shop-worker/src/mail.js`).
+
 ## D. Cloudflare (kostenlos)
 1. 👤 Konto anlegen, Domain hinzufügen.
 2. 🤖 **Website** auf Cloudflare Pages umziehen. GitHub Pages erlaubt keinen Shop.
@@ -86,4 +93,5 @@ braucht es eine Widerrufsbelehrung + Muster-Widerrufsformular.
 | Rechtstexte-Dienst (empfohlen) | ≈ 10–20 €/Monat |
 | Stripe | nur pro Zahlung (≈ 1,5 % + 0,25 € bei EU-Karten) |
 | Gelato | nur pro Bestellung (Einkaufspreis) |
+| Brevo (Bestätigungs-E-Mails) | 0 € bis 300 E-Mails/Tag |
 | LUCID-Lizenz | ab ≈ 30 €/Jahr |

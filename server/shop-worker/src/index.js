@@ -9,6 +9,7 @@
 //   4. Gelato   → POST /api/gelato       Versandstatus/Sendungsnummer
 //   Website     → GET  /api/bestellung/<id>?t=<schlüssel>   Status für die Danke-Seite (inkl. Gutschein-Codes)
 //   Website     → POST /api/gutschein    {code} → Restguthaben (zum Einlösen im Warenkorb)
+//   Nach der Zahlung: Bestätigungs-E-Mail (mail.js, nur mit MAIL_KEY) mit Codes und Link zur Statusseite
 //
 // Gutscheine: Ein gekaufter Gutschein bekommt NACH der Zahlung einen Code (KV „g:<code>“ mit Wert und
 // Restguthaben). Eingelöst wird er bei /api/kasse: der Server zieht den Betrag ab (Stripe-Rabatt) und
@@ -20,6 +21,7 @@ import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzu
 import { stripeKasse, stripeSignaturOk, stripeSitzung } from './stripe.js';
 import { gelatoBestellung, gelatoProdukt } from './gelato.js';
 import { speicher } from './speicher.js';
+import { bestaetigungSenden } from './mail.js';
 
 /** @typedef {{ type: string, k: string, q?: boolean, frame?: string, mat?: boolean }} Produkt */
 /** @typedef {{ entwurf: any, produkt: Produkt, menge?: number, titel?: string, set?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten */
@@ -106,6 +108,13 @@ async function nachZahlung(best, db, env, f, warte) {
 				await db.setze('g:' + g.code, g);
 				best.gutscheine.push({ code: g.code, wert: g.wert, gruss: g.gruss, gueltigBis: g.gueltigBis });
 			}
+	// Bestätigung per E-Mail (nur mit MAIL_KEY; Fehler beim Versand halten die Bestellung nicht auf)
+	const link = `${String(env.SHOP_URL || '').replace(/\/$/, '')}/#bestellt=${best.id}.${best.schluessel}`;
+	try {
+		best.mail = await bestaetigungSenden(best, { env, f, link });
+	} catch {
+		best.mail = 'fehler';
+	}
 	const druck = best.zeilen.some((/** @type {any} */ z) => !z.gutschein);
 	if (!druck) best.status = 'fertig';
 	if (best.hinweis) best.status = druck ? best.status : 'pruefen';
@@ -160,6 +169,7 @@ export async function handle(req, env, hilfe = {}) {
 			if (env.TESTMODUS) {
 				best.status = 'bezahlt';
 				best.adresse = { firstName: 'Test', lastName: 'Kunde', addressLine1: 'Musterstraße 1', city: 'Bamberg', postCode: '96047', country: land.toUpperCase(), email: 'test@example.invalid' };
+				best.email = best.email || best.adresse.email;
 				await db.setze(id, best);
 				await nachZahlung(best, db, env, f, hilfe.warte);
 				return json({ id, url: danke }, 200, h);

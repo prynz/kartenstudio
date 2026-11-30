@@ -24,7 +24,22 @@ const gelatoServer = http
 	})
 	.listen(8788);
 
+// E-Mail-Attrappe: nimmt Bestätigungen an wie die Brevo-Schnittstelle
+/** @type {any[]} */
+const mails = [];
+const mailServer = http
+	.createServer(async (req, res) => {
+		let b = '';
+		for await (const c of req) b += c;
+		mails.push({ key: req.headers['api-key'], body: JSON.parse(b) });
+		res.writeHead(201, { 'content-type': 'application/json' }).end('{"messageId":"attrappe"}');
+	})
+	.listen(8789);
+
 Object.assign(process.env, {
+	MAIL_KEY: 'attrappe',
+	MAIL_API: 'http://localhost:8789/v3/smtp/email',
+	MAIL_FROM: 'bestellung@kartenstudio.test',
 	TESTMODUS: '1',
 	PORT: '8787',
 	DRUCK_DIENST_URL: 'http://localhost:8790',
@@ -85,6 +100,11 @@ if (pdfs.length) {
 	ok(/\/TrimBox/.test(pdf), 'PDF mit Schnittkante (TrimBox)');
 }
 ok(gelato.length === 1, 'Gelato-Attrappe hat den Auftrag bekommen');
+{
+	const m = mails[0] && mails[0].body;
+	ok(!!m && /^Deine Bestellung KS-/.test(m.subject) && m.to[0].email === 'test@example.invalid', `Bestätigungs-E-Mail verschickt (${m ? m.subject : 'keine'})`);
+	ok(!!m && /#bestellt=KS-[\w-]+\.\w+/.test(m.htmlContent) && /Mit Holzrahmen/.test(m.textContent) && /§ 19 UStG/.test(m.textContent), 'E-Mail: Posten, Steuerhinweis und Link zur Statusseite');
+}
 if (gelato[0]) {
 	const g = gelato[0].body;
 	ok(g.orderType === 'draft' && g.items.length === 1 && /\/dateien\/.+\.pdf$/.test(g.items[0].files[0].url), 'Auftrag: Entwurf, 1 Posten, Datei-Link');
@@ -112,6 +132,7 @@ await page.click('#korbKasse');
 await page.waitForSelector('#danke:not([hidden]) .gs-code', { timeout: 30000 });
 const code = ((await page.textContent('.gs-code')) || '').trim();
 ok(/^KS-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), `Danke-Seite zeigt den Gutschein-Code (${code})`);
+ok(mails.some((x) => x.body.htmlContent.includes(code) && x.body.textContent.includes(code)), 'Gutschein-Code steht auch in der Bestätigungs-E-Mail');
 const [karteDl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('[data-gs-karte="0"]')]);
 ok(/^Gutschein-KS-.*\.png$/.test(karteDl.suggestedFilename()), 'Gutscheinkarte als Bild');
 await page.click('#dankeZu');
@@ -200,5 +221,6 @@ await browser.close();
 shop.close();
 druck.close();
 gelatoServer.close();
+mailServer.close();
 console.log(fehler ? `\n${fehler} Prüfung(en) fehlgeschlagen` : '\nAlle Prüfungen bestanden');
 process.exit(fehler ? 1 : 0);

@@ -30,11 +30,14 @@
 	<h2>7. Druck und Versand</h2>
 	<p>Gedruckt und versendet wird über unseren Druckpartner Gelato (Gelato AS, Norwegen – EWR). Dafür erhält er deine Gestaltung als Druckdatei, Name, Lieferadresse und ggf. Telefonnummer/E-Mail für den Versanddienstleister. Die Druckdatei wird auf unserem Server erzeugt und unter einer nicht erratbaren Adresse bereitgestellt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
 
+	<h2>7a. Bestätigungs-E-Mail</h2>
+	<p>Nach der Bestellung schicken wir dir eine Bestätigung mit Bestellnummer, Posten, ggf. Gutschein-Codes und einem Link zum Bestellstatus. Der Versand läuft über <span class="ph">[Brevo (Sendinblue SAS, Frankreich – EU)]</span>; dafür werden deine E-Mail-Adresse und der Inhalt der Bestätigung übermittelt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
+
 	<h2>8. Speicherdauer</h2>
 	<p>Bestell- und Rechnungsdaten bewahren wir so lange auf, wie es gesetzlich vorgeschrieben ist (handels- und steuerrechtlich bis zu 10 Jahre). Druckdateien löschen wir <span class="ph">[90 Tage]</span> nach der Lieferung.</p>
 
 	<h2>9. Lokale Speicherung im Browser</h2>
-	<p>Entwurf, Warenkorb und Programmdateien werden im lokalen Speicher deines Browsers abgelegt, damit du weitermachen kannst und die App schnell startet. Du kannst diese Daten jederzeit über die Browser-Einstellungen löschen. Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den gewünschten Dienst).</p>
+	<p>Entwürfe („Meine Poster“), Warenkorb, deine letzten Bestellnummern und Programmdateien werden im lokalen Speicher deines Browsers abgelegt, damit du weitermachen kannst und die App schnell startet. Du kannst diese Daten jederzeit über die Browser-Einstellungen löschen. Rechtsgrundlage: § 25 Abs. 2 Nr. 2 TDDDG (unbedingt erforderlich für den gewünschten Dienst).</p>
 
 	<h2>10. Teilen- und Geschenk-Links</h2>
 	<p>Ein geteilter Link enthält deine Gestaltung (und ggf. deine Grußbotschaft) im Link selbst. Sie wird nicht auf unseren Servern gespeichert. Wer den Link hat, kann die Gestaltung sehen.</p>

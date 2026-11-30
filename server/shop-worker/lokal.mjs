@@ -15,7 +15,10 @@ const env = {
 	GELATO_API_KEY: process.env.GELATO_API_KEY || '',
 	GELATO_WEBHOOK_TOKEN: process.env.GELATO_WEBHOOK_TOKEN || 'lokal',
 	STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
-	STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || ''
+	STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
+	MAIL_KEY: process.env.MAIL_KEY || '',
+	MAIL_API: process.env.MAIL_API || '',
+	MAIL_FROM: process.env.MAIL_FROM || ''
 };
 
 /** Hintergrundarbeit wie bei Cloudflare (waitUntil) */
