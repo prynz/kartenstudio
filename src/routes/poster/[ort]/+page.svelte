@@ -349,7 +349,7 @@
 		}
 		.bild img,
 		.bild svg {
-			width: min(70%, 280px);
+			width: min(52%, 200px);
 		}
 	}
 	.satz,

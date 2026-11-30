@@ -1416,6 +1416,29 @@ if (ONLINE)
 	});
 
 if (ONLINE)
+	await run('Orts-Seiten: neue Stadt öffnet die App mit dem Ort', { viewport: { width: 1280, height: 860 } }, async (page) => {
+		const basis = URL.replace(/\/?$/, '/');
+		await page.goto(basis + 'poster/innsbruck');
+		ok((await page.title()).startsWith('Innsbruck als Poster'), 'Seite für Innsbruck (neue Stadt aus der Städteliste)');
+		ok(/Tirol/.test((await page.textContent('.eyebrow')) || ''), 'Bundesland Tirol');
+		const ld = await page.$eval('script[type="application/ld+json"]', (s) => JSON.parse(s.textContent || '{}'));
+		ok(ld['@type'] === 'FAQPage' && ld.mainEntity.length === 3, 'Fragen als strukturierte Daten für Google');
+		await page.click('a.cta >> nth=0');
+		await page.waitForFunction(() => (document.getElementById('poster')?.textContent || '').includes('INNSBRUCK'), null, { timeout: 60000 });
+		ok(true, 'Knopf öffnet das Poster mit Innsbruck');
+		await page.goto(basis + 'poster/bamberg');
+		const bild = await page.$('.bild img');
+		ok(!!bild && /orte\/bamberg\.webp/.test((await bild.getAttribute('src')) || ''), 'Bamberg zeigt ein echtes Beispielbild');
+		await page.goto(basis + 'poster');
+		const n = await page.$$eval('section li', (l) => l.length);
+		ok(n > 700, `Übersicht listet alle Orte (${n})`);
+		await page.fill('input[type=search]', 'graz');
+		ok(/Graz/.test((await page.textContent('.treffer')) || ''), 'Suchfeld der Übersicht findet Graz');
+		const sm = await (await page.request.get(basis + 'sitemap.xml')).text();
+		ok((sm.match(/<url>/g) || []).length > 700, 'Sitemap enthält alle Orts-Seiten');
+	});
+
+if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */
 		const suche = async (q) => {
