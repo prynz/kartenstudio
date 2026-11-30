@@ -13,7 +13,8 @@ const NAVY = '#262c3a';
 
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
- *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string }} LiveStil
+ *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
+ *   hausRand?: string }} LiveStil
  */
 
 /** @type {LiveStil[]} */
@@ -42,11 +43,11 @@ export const LIVE_STILE = [
 	},
 	{
 		id: 'nachtgold', name: 'Nachtblau & Gold', desc: 'Goldene Straßen auf tiefem Nachtblau – edel und warm.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: 'goldnacht',
-		farben: { bg: '#0a1828', gruen: null, wasser: '#0e2236', wasserRand: '#163049', fluss: '#163049', haus: null, hausRand: '#1c2c42', haupt: '#d8a93b', mittel: '#8d7a45', neben: '#8d7a45', weg: '#4d4a3c', bahn: '#4d4a3c', grenze: '#4d4a3c', hoehe: 'rgba(216,169,59,.28)', b: { haupt: 1.1, neben: 1, weg: 1.4, haus: 0.6 } }
+		farben: { bg: '#0a1828', gruen: null, wasser: '#0e2236', wasserRand: '#163049', fluss: '#163049', haus: null, hausRand: '#3d5677', haupt: '#d8a93b', mittel: '#8d7a45', neben: '#8d7a45', weg: '#4d4a3c', bahn: '#4d4a3c', grenze: '#4d4a3c', hoehe: 'rgba(216,169,59,.28)', b: { haupt: 1.1, neben: 1, weg: 1.4, haus: 0.9 } }
 	},
 	{
 		id: 'koenigsblau', name: 'Königsblau', desc: 'Weißes Papier, zarte blaue Straßen, Wasser und Parks in kräftigem Blau.', art: 'gezeichnet', vorlage: 'koenigsblau', archiv: 'koenigsblau',
-		farben: { bg: '#ffffff', gruen: '#5a6fe3', wasser: '#2440d8', fluss: '#2440d8', haus: null, hausRand: '#dde0f6', haupt: '#bfc6ef', mittel: '#d0d5f3', neben: '#d0d5f3', weg: '#dfe2f7', bahn: '#d0d5f3', grenze: '#bfc6ef', hoehe: 'rgba(36,64,216,.25)', b: { haupt: 0.8, neben: 1.2, weg: 1.8, haus: 0.5 } }
+		farben: { bg: '#ffffff', gruen: '#5a6fe3', wasser: '#2440d8', fluss: '#2440d8', haus: null, hausRand: '#8d9ae6', haupt: '#bfc6ef', mittel: '#d0d5f3', neben: '#d0d5f3', weg: '#dfe2f7', bahn: '#d0d5f3', grenze: '#bfc6ef', hoehe: 'rgba(36,64,216,.25)', b: { haupt: 0.8, neben: 1.2, weg: 1.8, haus: 0.9 } }
 	},
 	{
 		id: 'waldgruen', name: 'Waldgrün', desc: 'Tannengrün, Moos und Nebel.', art: 'gezeichnet', vorlage: 'wald', archiv: 'wald',
@@ -54,7 +55,7 @@ export const LIVE_STILE = [
 	},
 	// ---------- Landkarte ----------
 	{ id: 'strassenkarte', name: 'Straßenkarte', desc: 'Wie eine gedruckte Straßenkarte: Gebäude, Parks, Wasser in natürlichen Farben.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'liberty', url: 'liberty', hoehe: 'rgba(140,110,70,.45)' },
-	{ id: 'hellgrau', name: 'Hellgrau', desc: 'Dezente Grautöne – ruhig und modern, passt zu jedem Raum.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'positron', url: 'positron', hoehe: 'rgba(120,120,120,.4)' },
+	{ id: 'hellgrau', name: 'Hellgrau', desc: 'Dezente Grautöne – ruhig und modern, passt zu jedem Raum.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'positron', url: 'positron', hoehe: 'rgba(120,120,120,.4)', hausRand: '#bdbdb8' },
 	{ id: 'farbig', name: 'Farbig', desc: 'Kräftige Farben für Straßen, Wasser und Grün – fröhlich und lebendig.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'bright', url: 'bright', hoehe: 'rgba(140,110,70,.45)' },
 	{ id: 'luftbild', name: 'Luftbild (Bayern)', desc: 'Amtliches Luftbild, 40 cm genau – bisher nur in Bayern verfügbar.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'satellit', url: 'liberty', luftbild: true, hoehe: 'rgba(255,255,255,.4)' }
 ];
@@ -133,6 +134,43 @@ function details(layers, d) {
 }
 
 /**
+ * Hausränder der fertigen Landkarten-Stile als geglättete Linie: „fill-outline-color“ zeichnet MapLibre
+ * nur als ungeglättete 1-Pixel-Linie (treppig, auch im Druck). Der Rand wird zu einer eigenen Linie.
+ * @param {any[]} layers @param {string} [randFarbe] eigene Randfarbe (wenn der Stil zu blass ist)
+ */
+function glatteRaender(layers, randFarbe) {
+	/** @type {any[]} */
+	const neu = [];
+	for (const l of layers) {
+		// 3D-Gebäude: von genau oben blitzen die Wände als gepunktete Kanten durch → flache Hausfläche mit Rand
+		if (l.type === 'fill-extrusion') {
+			if (l['source-layer'] !== 'building') continue;
+			const farbe = l.paint && typeof l.paint['fill-extrusion-color'] === 'string' ? l.paint['fill-extrusion-color'] : '#dddddd';
+			/** @type {any} */
+			const flach = { id: l.id + '-flach', type: 'fill', source: l.source, 'source-layer': 'building', layout: { visibility: (l.layout && l.layout.visibility) || 'visible' }, paint: { 'fill-color': farbe, 'fill-antialias': true, 'fill-outline-color': randFarbe || 'hsl(35,6%,74%)' } };
+			for (const k of ['minzoom', 'maxzoom', 'filter']) if (l[k] !== undefined) flach[k] = l[k];
+			neu.push(...glatteRaender([flach], randFarbe));
+			continue;
+		}
+		const rand = l.type === 'fill' && l['source-layer'] === 'building' && l.paint && (randFarbe || l.paint['fill-outline-color']);
+		if (!rand) {
+			neu.push(l);
+			continue;
+		}
+		const { 'fill-outline-color': _r, ...paint } = l.paint;
+		void _r;
+		neu.push({ ...l, paint: { ...paint, 'fill-antialias': true } });
+		/** @type {any} */
+		const linie = { id: l.id + '-rand', type: 'line', source: l.source, 'source-layer': 'building', layout: { 'line-join': 'round', visibility: (l.layout && l.layout.visibility) || 'visible' }, paint: { 'line-color': rand, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 13, 0.25, 15, 0.5, 18, 1.1] } };
+		for (const k of ['minzoom', 'maxzoom', 'filter']) if (l[k] !== undefined) linie[k] = l[k];
+		if (paint['fill-opacity'] !== undefined) linie.paint['line-opacity'] = paint['fill-opacity'];
+		if (paint['fill-translate'] !== undefined) linie.paint['line-translate'] = paint['fill-translate'];
+		neu.push(linie);
+	}
+	return neu;
+}
+
+/**
  * Fertiges MapLibre-Stil-JSON für einen Live-Stil.
  * @param {string} id Stil
  * @param {{haeuser?: boolean, strassen?: boolean}} d Kartendetails
@@ -159,6 +197,7 @@ export async function stilJSON(id, d, hoehen, lib, mitte) {
 			st.layers.push({ id: 'luftbild', type: 'raster', source: 'luftbild' });
 		}
 		details(st.layers, d);
+		st.layers = glatteRaender(st.layers, S.hausRand);
 		delete st.sprite;
 		delete st.glyphs;
 	}

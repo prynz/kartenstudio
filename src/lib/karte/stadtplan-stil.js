@@ -86,10 +86,11 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		{ id: 'grenzen', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': L.grenze, 'line-width': breite([[3, 0.6], [8, 1.2], [14, 1.6]]) } }
 	);
 	if (L.haus) {
-		/** @type {any} */
-		const paint = { 'fill-color': L.haus };
-		if (L.hausRand) paint['fill-outline-color'] = L.hausRand;
-		layers.push({ id: 'haeuser', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: sicht(opt.haeuser), paint });
+		layers.push({ id: 'haeuser', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: sicht(opt.haeuser), paint: { 'fill-color': L.haus, 'fill-antialias': true } });
+		// Rand als eigene, geglättete Linie – „fill-outline-color“ zeichnet MapLibre nur als
+		// ungeglättete 1-Pixel-Linie (wirkt treppig, auch im Druck)
+		if (L.hausRand)
+			layers.push({ id: 'haeuser-rand', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: { 'line-join': 'round', ...sicht(opt.haeuser) }, paint: { 'line-color': L.hausRand, 'line-width': breite([[13, 0.25], [15, 0.55], [18, 1.2]], b.haus || 1) } });
 	} else if (L.hausRand) {
 		// Häuser nur als Umriss (wie beim Siegritz-Design)
 		layers.push({ id: 'haeuser', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: { 'line-join': 'round', ...sicht(opt.haeuser) }, paint: { 'line-color': L.hausRand, 'line-width': breite([[13, 0.3], [15, 0.7], [18, 1.6]], b.haus || 1) } });

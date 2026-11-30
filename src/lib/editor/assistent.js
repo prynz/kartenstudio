@@ -531,6 +531,14 @@ export function wizardAfterLoad() {
 	}
 	// Beispiel aus der Galerie geöffnet → dessen Look anwenden
 	if (beispielNachLaden()) return;
+	// Kartenstil auf der Startseite vorgemerkt (Chips „Kartenstile“) → jetzt anwenden
+	if (app.stilPending && istNeu()) {
+		const id = app.stilPending;
+		app.stilPending = '';
+		change(() => stilSetzen(app.S, id));
+		if (!advOpen) goStep('stil', false);
+		return;
+	}
 	// Wer gerade am Ausschnitt arbeitet (z. B. „Größere Gegend laden“), bleibt dort
 	const bleib = app.bleibAusschnitt;
 	app.bleibAusschnitt = false;

@@ -20,6 +20,7 @@ import { PRESETS } from '../themen/vorlagen.js';
 import { goStep, pickDesign, smooth } from '../editor/assistent.js';
 import { msg } from '../editor/ansicht.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
+import { SORTIMENT, euro } from '../shop/katalog.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -141,7 +142,10 @@ function karte(B) {
 	const farbe = fb ? fb.bg : P && P.bg && P.bg !== 'none' ? P.bg : '#ffffff';
 	const bild = asset(/** @type {any} */ (`beispiele/${B.id}.webp`));
 	const ort = B.ort === 'demo' ? 'Siegritz' : (ORTE.find((o) => o.slug === B.ort) || { name: '' }).name;
-	return `<button type="button" class="bsp" data-id="${B.id}" title="${esc(B.text)}"><span class="bsp-img" style="background:${farbe}"><img src="${bild}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(B.titel)}</b><small>${esc(ort)}</small></button>`;
+	// Stil und „ab“-Preis (nur auf der Startseite sichtbar, im Editor-Fenster ausgeblendet)
+	const stil = B.stil ? liveStil(B.stil).name : '';
+	const ab = euro(Math.min(.../** @type {number[]} */ (Object.values(SORTIMENT.poster.groessen))));
+	return `<button type="button" class="bsp" data-id="${B.id}" title="${esc(B.text)}"><span class="bsp-img" style="background:${farbe}"><img src="${bild}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(B.titel)}</b><small>${esc(ort)}</small><span class="bsp-meta">${stil ? `<i>Stil ${esc(stil)}</i>` : '<i></i>'}<em>ab ${ab}</em></span></button>`;
 }
 
 function overlayAuf() {

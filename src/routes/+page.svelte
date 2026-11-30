@@ -5,8 +5,12 @@
 	import '#lib/editor/editor.css';
 	import '#lib/startseite.css';
 	import '#lib/design/ci.css';
+	import '#lib/design/startseite-v2.css';
 	import { SORTIMENT, GUTSCHEIN, euro } from '#lib/shop/katalog.js';
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
+	import { LIVE_STILE } from '#lib/karte/live-stile.js';
+	import { TOP_ORTE, ANZAHL_ORTE } from '#lib/seo/top-orte.js';
+	import { app as editorApp } from '#lib/editor/app.js';
 	import { onMount } from 'svelte';
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
@@ -44,6 +48,44 @@
 	];
 	const abNeu = (k: string) => euro(Math.min(...Object.values((SORTIMENT as any)[k]?.groessen || { x: 0 }) as number[]));
 	// Fächer auf der Startseite: echte Beispiel-Poster (Mitte = 4. Bild)
+	// Hero: zwei echte Beispielposter als gestapelte Karten
+	const HERO = ['n-siegritz-navy', 'n-forchheim-hochzeit'].map((id) => {
+		const B = (BEISPIELE_NEU as any[]).find((x) => x.id === id);
+		const st = LIVE_STILE.find((x) => x.id === B?.stil);
+		return { id, titel: B?.titel || '', stilName: st ? `Stil ${st.name}` : '' };
+	});
+	// Kartenstile als Chips in zwei Reihen (wie Sammlungen in der Vorlage)
+	const STILE = LIVE_STILE.filter((x: any) => !x.luftbild);
+	const STILE_A = STILE.slice(0, Math.ceil(STILE.length / 2));
+	const STILE_B = STILE.slice(Math.ceil(STILE.length / 2));
+	let stilVorgemerkt = $state('');
+	/** Stil für die nächste Suche vormerken (wird nach dem Laden angewendet) */
+	function stilVormerken(id: string) {
+		stilVorgemerkt = stilVorgemerkt === id ? '' : id;
+		(editorApp as any).stilPending = stilVorgemerkt;
+		const lq = document.getElementById('lq') as HTMLInputElement | null;
+		const st = LIVE_STILE.find((x) => x.id === id);
+		if (lq) lq.placeholder = stilVorgemerkt && st ? `Ort für Stil „${st.name}“ eintippen` : 'Ort, Adresse oder Land';
+		if (stilVorgemerkt) zurSuche();
+	}
+	// Karussell „Beliebte Designs“
+	let fortschritt = $state(0.2);
+	function streifenFortschritt(e: Event) {
+		const el = e.currentTarget as HTMLElement;
+		const max = el.scrollWidth - el.clientWidth;
+		fortschritt = max > 0 ? Math.max(0.12, (el.scrollLeft + el.clientWidth) / el.scrollWidth) : 1;
+	}
+	function blaettern(r: number) {
+		const el = document.getElementById('bspStrip');
+		if (el) el.scrollBy({ left: r * el.clientWidth * 0.8, behavior: 'smooth' });
+	}
+	// Orte entdecken
+	const REITER = [
+		['de', 'Deutschland'],
+		['at', 'Österreich'],
+		['by', 'Bayern']
+	] as const;
+	let ortReiter = $state<'de' | 'at' | 'by'>('de');
 	const FAECHER = ['n-passau-blau', 'n-garmisch-wald', 'n-forchheim-hochzeit', 'n-nuernberg-gold', 'n-siegritz-navy', 'n-regensburg-schwarz', 'n-pottenstein-vintage']
 		.map((id) => BEISPIELE_NEU.find((b) => b.id === id))
 		.filter((b): b is (typeof BEISPIELE_NEU)[number] => !!b);
@@ -579,39 +621,69 @@
 <div id="marq"></div>
 
 <div class="landing lp" id="landing">
-<section class="lp-hero">
+<section class="lp-hero lp-hero2">
+<div class="lp-h-txt">
 <span class="lp-eyebrow"><i></i>Personalisierte Kartenposter</span>
 <h1>Dein Lieblingsort <em>als Kunstwerk.</em></h1>
 <p class="lp-lead">Ort eintippen – dein Poster steht sofort. Stil wählen, Herz setzen, Widmung schreiben und direkt an deiner Wand ansehen.</p>
-<div class="occ occ-landing" data-occ aria-label="Anlass (optional)"></div>
 <div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen"><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults"></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
+<button type="button" class="lp-mehr" onclick={() => document.getElementById('lpDesigns')?.scrollIntoView({ behavior: 'smooth' })}>Beispiele ansehen</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
 </div>
-<ul class="lp-trust"><li>Ohne Anmeldung</li><li>Vorschau sofort</li><li>Poster ab {abNeu('poster')}</li></ul>
-<div class="lp-fan" aria-label="Beispiele – antippen öffnet das Poster">
-{#each FAECHER as B, i (B.id)}<button type="button" style="--o:{i - (FAECHER.length - 1) / 2};--o2:{(i - (FAECHER.length - 1) / 2) ** 2};--z:{10 - Math.abs(i - (FAECHER.length - 1) / 2)};--a:{Math.abs(i - (FAECHER.length - 1) / 2)}" onclick={() => beispiel(B.id)} aria-label={B.titel}><span class="karte"><img src={asset(`beispiele/${B.id}.webp` as any)} alt="" width="240" height="340" loading={Math.abs(i - 3) <= 1 ? 'eager' : 'lazy'} /></span><span class="titel">{B.titel}</span></button>{/each}
+<dl class="lp-stats">
+<div><dt>{LIVE_STILE.length}</dt><dd>Kartenstile</dd></div>
+<div><dt>{Math.floor(ANZAHL_ORTE / 10) * 10}+</dt><dd>Orte als Vorlage</dd></div>
+<div><dt>300</dt><dd>dpi Druckqualität</dd></div>
+</dl>
+</div>
+<div class="lp-h-bild">
+<svg class="lp-funkel lp-f1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
+<svg class="lp-funkel lp-f2" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
+<svg class="lp-funkel lp-f3" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
+<div class="lp-stempel" aria-hidden="true">
+<svg viewBox="0 0 120 120"><defs><path id="lpKreis" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#lpKreis">PERSONALISIERTE KARTENPOSTER · DEIN ORT · </textPath></text></svg>
+<span><svg viewBox="-20 -20 40 38" width="26" height="26"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span>
+</div>
+{#each HERO as B, i (B.id)}<button type="button" class="lp-k lp-k{i}" onclick={() => beispiel(B.id)} aria-label={`Beispiel öffnen: ${B.titel}`}><span class="lp-k-bild"><img src={asset(`beispiele/${B.id}.webp` as any)} alt="" width="240" height="340" loading="eager" /></span><span class="lp-k-info"><b>{B.titel}</b><small>{B.stilName}</small><span class="lp-k-fuss"><em>ab {abNeu('poster')}</em><i>Gestalten ›</i></span></span></button>{/each}
 </div>
 </section>
 
-<section class="lp-band" aria-label="Vorteile">
-<div><b>Jeder Ort der Welt</b><span>vom Dorf bis zum ganzen Land</span></div>
-<div><b>13 Kartenstile</b><span>gezeichnet, Landkarte, Luftbild</span></div>
-<div><b>Echte Vorschau</b><span>maßstäblich an deiner Wand</span></div>
-<div><b>Druckfertig</b><span>bis 300 dpi mit Beschnitt</span></div>
+<section class="lp-band lp-band2" aria-label="Vorteile">
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><b>Jeder Ort der Welt</b></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.6-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><b>{LIVE_STILE.length} Kartenstile</b></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 15l2.5-3 2 2 2.5-3.5"/></svg><b>Vorschau an deiner Wand</b></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3.5h12V9"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v6.5H7z"/></svg><b>Druck bis 300 dpi</b></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><b>Persönlich gestaltet</b></div>
 </section>
 
-<section class="lp-sec">
-<div class="lp-head"><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>
-<div class="bsp-strip" id="bspStrip"></div>
-</section>
-
-<section class="lp-sec">
-<div class="lp-head"><h2>Für jeden Anlass</h2><p>Wähle einen Anlass – Stil, Markierung und Widmung sind schon passend gesetzt. Danach ist alles änderbar.</p></div>
-<div class="lp-anl">
-{#each ANL as [k, titel, text] (k)}<button type="button" onclick={() => anlass(k)}><b>{titel}</b><span>{text}</span></button>{/each}
+<section class="lp-sec lp-stile" data-nur-neu>
+<div class="lp-head lp-head-mitte"><h2>Kartenstile</h2><p>Wähle einen Stil – nach der Suche ist dein Ort gleich darin gestaltet.</p></div>
+<div class="lp-chips">
+{#each [STILE_A, STILE_B] as reihe, r (r)}<div class="lp-chip-reihe">{#each reihe as st (st.id)}<button type="button" class:on={stilVorgemerkt === st.id} onclick={() => stilVormerken(st.id)} aria-pressed={stilVorgemerkt === st.id}><img src={asset(`vorschau/live/${st.id}.webp` as any)} alt="" width="34" height="34" loading="lazy" /><span>{st.name}</span></button>{/each}</div>{/each}
 </div>
+</section>
+
+<section class="lp-sec lp-designs" id="lpDesigns">
+<div class="lp-head lp-head-zeile"><div><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>
+<div class="lp-pfeile"><button type="button" aria-label="Zurück" onclick={() => blaettern(-1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" /></svg></button><button type="button" aria-label="Weiter" onclick={() => blaettern(1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" /></svg></button></div></div>
+<div class="bsp-strip" id="bspStrip" onscroll={streifenFortschritt}></div>
+<div class="lp-fortschritt" aria-hidden="true"><i style:width={`${Math.round(fortschritt * 100)}%`}></i></div>
+</section>
+
+<section class="lp-sec lp-orte" data-nur-neu>
+<div class="lp-head lp-head-zeile"><div><h2>Orte entdecken</h2><p>Die größten Städte – jeweils mit fertig eingestelltem Poster.</p></div>
+<div class="lp-reiter" role="tablist">{#each REITER as [k, name] (k)}<button type="button" role="tab" aria-selected={ortReiter === k} class:on={ortReiter === k} onclick={() => (ortReiter = k)}>{name}</button>{/each}</div></div>
+<ol class="lp-rang">
+{#each TOP_ORTE[ortReiter] as o, i (o.slug)}<li><a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload><span class="lp-nr">{i + 1}</span><img src={asset(`orte/${o.slug}.webp` as any)} alt="" width="48" height="64" loading="lazy" /><span class="lp-rang-txt"><b>{o.name}</b><small>{o.region}</small></span><span class="lp-rang-preis"><em>ab {abNeu('poster')}</em><small>Poster</small></span></a></li>{/each}
+</ol>
+<a class="lp-alle" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ansehen ›</a>
+</section>
+
+<section class="lp-sec lp-anlass">
+<div class="lp-head lp-head-mitte"><h2>Für jeden Anlass</h2><p>Anlass wählen, Ort eintippen – Stil, Markierung und Widmung sind schon passend gesetzt.</p></div>
+<div class="occ occ-landing" data-occ aria-label="Anlass (optional)"></div>
 </section>
 
 <section class="lp-sec" data-nur-alt>
@@ -664,7 +736,7 @@
 </section>
 
 <footer class="lp-foot">
-<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Ortsposter aus Franken und Bayern ›</a>
+<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Kartenposter für {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte in Deutschland und Österreich ›</a>
 <div class="legal"><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a> · <a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a> · <a href={resolve('/agb')} data-sveltekit-reload>AGB</a> · <a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></div>
 <small>Kartendaten © OpenStreetMap-Mitwirkende</small>
 </footer>

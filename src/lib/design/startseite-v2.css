@@ -1,0 +1,688 @@
+/* ==========================================================================
+   Startseite v2 (nach Referenz „Marktplatz“-Layout, in Kartenstudio-CI)
+   Hero zweispaltig mit Poster-Stapel, Stempel und Funkeln · Vorteile-Leiste ·
+   Kartenstile als Chips · Karussell „Beliebte Designs“ · Rangliste „Orte entdecken“
+   Wird nach ci.css geladen. Nur Tokens aus tokens.css verwenden.
+   ========================================================================== */
+
+/* ---------- Hero ---------- */
+.lp .lp-hero.lp-hero2 {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	align-items: center;
+	text-align: left;
+	gap: clamp(var(--s-5), 5vw, var(--s-8));
+	padding-top: clamp(var(--s-6), 6vh, var(--s-8));
+	padding-bottom: var(--s-7);
+}
+.lp-h-txt {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.lp .lp-hero2 h1 {
+	max-width: 11ch;
+	margin: 0 0 var(--s-4);
+}
+.lp .lp-hero2 .lp-lead {
+	margin: 0 0 var(--s-5);
+	max-width: 32em;
+}
+.lp .lp-hero2 .lp-search {
+	width: min(520px, 100%);
+	margin: 0;
+}
+.lp .lp-hero2 .lp-hero-sub {
+	justify-content: flex-start;
+}
+.lp-mehr {
+	all: unset;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	height: 36px;
+	padding: 0 16px;
+	border-radius: var(--r-pill);
+	border: 1.5px solid var(--c-line-2);
+	font: 600 var(--fs-sm) var(--f-ui);
+	color: var(--c-ink);
+	transition:
+		border-color var(--t-1) var(--ease),
+		background var(--t-1) var(--ease);
+}
+.lp-mehr:hover {
+	border-color: var(--c-primary);
+	background: var(--c-surface);
+}
+.lp-mehr:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+/* Kennzahlen */
+.lp-stats {
+	display: flex;
+	gap: var(--s-6);
+	margin: var(--s-6) 0 0;
+	padding: 0;
+}
+.lp-stats div + div {
+	padding-left: var(--s-6);
+	border-left: 1px solid var(--c-line-2);
+}
+.lp-stats dt {
+	font: 600 clamp(26px, 3vw, 36px) / 1 var(--f-display);
+	font-variant-numeric: lining-nums;
+	color: var(--c-ink);
+}
+.lp-stats dd {
+	margin: 6px 0 0;
+	font-size: var(--fs-sm);
+	color: var(--c-muted);
+}
+
+/* Bild-Seite: zwei Poster als Karten, Stempel, Funkeln */
+.lp-h-bild {
+	position: relative;
+	height: clamp(440px, 44vw, 580px);
+}
+.lp-k {
+	all: unset;
+	box-sizing: border-box;
+	position: absolute;
+	width: clamp(210px, 21vw, 280px);
+	padding: 10px 10px 12px;
+	border-radius: var(--r-lg);
+	background: var(--c-primary);
+	color: #fff;
+	cursor: pointer;
+	box-shadow: var(--sh-3);
+	transition:
+		transform var(--t-2) var(--ease),
+		box-shadow var(--t-2) var(--ease);
+	animation: lp-k-in 0.8s var(--ease) both;
+}
+.lp-k0 {
+	left: 6%;
+	top: 15%;
+	z-index: 2;
+	transform: rotate(-5deg);
+}
+.lp-k1 {
+	right: 2%;
+	top: 2%;
+	z-index: 1;
+	transform: rotate(6deg);
+	animation-delay: 0.1s;
+}
+.lp-k:hover,
+.lp-k:focus-visible {
+	z-index: 4;
+	transform: rotate(0deg) translateY(-10px) scale(1.02);
+	box-shadow: 0 34px 80px rgba(27, 42, 35, 0.3);
+}
+.lp-k:focus-visible {
+	outline: 3px solid var(--c-accent);
+	outline-offset: 4px;
+}
+.lp-k-bild {
+	display: block;
+	border-radius: var(--r-md);
+	overflow: hidden;
+	background: var(--c-surface);
+}
+.lp-k-bild img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.lp-k-info {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 4px 0;
+}
+.lp-k-info b {
+	font: 600 17px / 1.2 var(--f-display);
+	font-variant-numeric: lining-nums;
+}
+.lp-k-info small {
+	font-size: var(--fs-xs);
+	opacity: 0.72;
+}
+.lp-k-fuss {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 10px;
+}
+.lp-k-fuss em {
+	font: 700 var(--fs-md) var(--f-ui);
+	font-style: normal;
+	color: #fff;
+}
+.lp-k-fuss i {
+	font: 600 var(--fs-xs) var(--f-ui);
+	font-style: normal;
+	padding: 6px 12px;
+	border-radius: var(--r-pill);
+	background: #fff;
+	color: var(--c-primary);
+}
+@keyframes lp-k-in {
+	from {
+		opacity: 0;
+		transform: translateY(40px) rotate(0deg) scale(0.94);
+	}
+}
+/* rotierender Stempel */
+.lp-stempel {
+	position: absolute;
+	left: -2%;
+	top: 2%;
+	z-index: 3;
+	width: 118px;
+	height: 118px;
+	border-radius: 50%;
+	background: var(--c-surface);
+	box-shadow: var(--sh-2);
+	display: grid;
+	place-items: center;
+}
+.lp-stempel > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	animation: lp-drehen 24s linear infinite;
+}
+.lp-stempel text {
+	font: 600 10.4px var(--f-ui);
+	letter-spacing: 2.4px;
+	fill: var(--c-ink);
+}
+.lp-stempel span svg {
+	display: block;
+}
+.lp-stempel span {
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: var(--c-primary);
+	color: var(--c-accent);
+}
+@keyframes lp-drehen {
+	to {
+		transform: rotate(360deg);
+	}
+}
+/* Funkeln */
+.lp-funkel {
+	position: absolute;
+	z-index: 3;
+	fill: var(--c-ink);
+	animation: lp-funkeln 3.2s var(--ease) infinite;
+}
+.lp-f1 {
+	width: 34px;
+	right: 38%;
+	top: -2%;
+	fill: var(--c-accent);
+}
+.lp-f2 {
+	width: 26px;
+	left: 2%;
+	bottom: 6%;
+	animation-delay: 1.1s;
+}
+.lp-f3 {
+	width: 18px;
+	right: 0;
+	bottom: 26%;
+	fill: var(--c-accent);
+	animation-delay: 2s;
+}
+@keyframes lp-funkeln {
+	0%,
+	100% {
+		transform: scale(1) rotate(0deg);
+	}
+	50% {
+		transform: scale(0.72) rotate(20deg);
+	}
+}
+@media (max-width: 860px) {
+	.lp .lp-hero.lp-hero2 {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-5);
+	}
+	.lp-h-bild {
+		height: clamp(360px, 92vw, 460px);
+	}
+	.lp-k {
+		width: clamp(170px, 44vw, 230px);
+	}
+	.lp-stempel {
+		width: 96px;
+		height: 96px;
+	}
+	.lp-stempel span {
+		width: 42px;
+		height: 42px;
+	}
+}
+@media (max-width: 560px) {
+	.lp-stats {
+		gap: var(--s-4);
+	}
+	.lp-stats div + div {
+		padding-left: var(--s-4);
+	}
+	.lp-k-fuss i {
+		display: none;
+	}
+}
+
+/* ---------- Vorteile-Leiste (wie eine Logo-Leiste, ohne fremde Logos) ---------- */
+.lp .lp-band.lp-band2 {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: var(--s-4) var(--s-6);
+	padding: var(--s-5) 0;
+	border-top: 1px solid var(--c-line);
+	border-bottom: 1px solid var(--c-line);
+}
+.lp .lp-band2 div {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+	background: none;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+	color: var(--c-muted);
+}
+.lp .lp-band2 svg {
+	width: 24px;
+	height: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.lp .lp-band2 b {
+	font: 600 var(--fs-lg) var(--f-display);
+	font-variant-numeric: lining-nums;
+	color: var(--c-muted);
+}
+@media (max-width: 760px) {
+	.lp .lp-band.lp-band2 {
+		justify-content: flex-start;
+		gap: var(--s-3) var(--s-5);
+	}
+	.lp .lp-band2 b {
+		font-size: var(--fs-md);
+	}
+}
+
+/* ---------- Überschriften-Varianten ---------- */
+.lp-head-mitte {
+	text-align: center;
+}
+.lp-head-mitte p {
+	margin-left: auto;
+	margin-right: auto;
+}
+.lp-head-zeile {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--s-4);
+	flex-wrap: wrap;
+}
+
+/* ---------- Kartenstile als Chips (zwei versetzte Reihen) ---------- */
+.lp-chips {
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-3);
+	margin-top: var(--s-5);
+}
+.lp-chip-reihe {
+	display: flex;
+	justify-content: center;
+	gap: var(--s-3);
+	flex-wrap: wrap;
+}
+.lp-chip-reihe:nth-child(2) {
+	padding-left: var(--s-7);
+}
+.lp-chip-reihe button {
+	all: unset;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	padding: 5px 16px 5px 5px;
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	border: 1.5px solid var(--c-line);
+	box-shadow: var(--sh-1);
+	font: 600 var(--fs-sm) var(--f-ui);
+	color: var(--c-ink);
+	transition:
+		border-color var(--t-1) var(--ease),
+		transform var(--t-1) var(--ease),
+		background var(--t-1) var(--ease);
+}
+.lp-chip-reihe img {
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--c-bg-2);
+}
+.lp-chip-reihe button:hover {
+	border-color: var(--c-primary);
+	transform: translateY(-2px);
+}
+.lp-chip-reihe button.on {
+	background: var(--c-primary);
+	border-color: var(--c-primary);
+	color: #fff;
+}
+.lp-chip-reihe button:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+@media (max-width: 760px) {
+	.lp-chip-reihe {
+		flex-wrap: nowrap;
+		justify-content: flex-start;
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin: 0 -16px;
+		padding: 2px 16px 4px;
+	}
+	.lp-chip-reihe:nth-child(2) {
+		padding-left: 48px;
+	}
+	.lp-chip-reihe::-webkit-scrollbar {
+		display: none;
+	}
+	.lp-chip-reihe button {
+		flex: 0 0 auto;
+	}
+}
+
+/* ---------- Karussell „Beliebte Designs“ ---------- */
+.lp-pfeile {
+	display: flex;
+	gap: var(--s-2);
+}
+.lp-pfeile button {
+	all: unset;
+	cursor: pointer;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	border: 1.5px solid var(--c-line-2);
+	background: var(--c-surface);
+	color: var(--c-ink);
+	transition:
+		background var(--t-1) var(--ease),
+		color var(--t-1) var(--ease);
+}
+.lp-pfeile button:last-child {
+	background: var(--c-primary);
+	border-color: var(--c-primary);
+	color: #fff;
+}
+.lp-pfeile svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.lp-pfeile button:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+.lp .lp-designs .bsp-strip {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: clamp(210px, 23vw, 270px);
+	gap: var(--s-4);
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	padding: var(--s-5) 4px var(--s-3);
+	margin-top: 0;
+}
+.lp .lp-designs .bsp-strip::-webkit-scrollbar {
+	display: none;
+}
+.lp .lp-designs .bsp {
+	flex: none;
+	scroll-snap-align: start;
+	padding: 10px 10px 14px;
+	gap: 2px;
+	border-radius: var(--r-lg) !important;
+	border: 0 !important;
+	background: var(--c-primary) !important;
+	color: #fff;
+	box-shadow: var(--sh-2);
+}
+.lp .lp-designs .bsp:hover {
+	transform: translateY(-4px);
+	box-shadow: var(--sh-3);
+}
+.lp .lp-designs .bsp-img {
+	box-shadow: none;
+	margin-bottom: 10px;
+}
+.lp .lp-designs .bsp b {
+	font: 600 17px / 1.2 var(--f-display);
+	color: #fff;
+	padding: 0 4px;
+}
+.lp .lp-designs .bsp small {
+	color: rgba(255, 255, 255, 0.72);
+	font-size: var(--fs-xs);
+	padding: 0 4px;
+}
+.bsp-meta {
+	display: none;
+}
+.lp .lp-designs .bsp-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 10px;
+	padding: 10px 4px 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.14);
+	font-size: var(--fs-xs);
+}
+.lp .lp-designs .bsp-meta i {
+	font-style: normal;
+	opacity: 0.72;
+}
+.lp .lp-designs .bsp-meta em {
+	font-style: normal;
+	font-weight: 700;
+	color: var(--c-accent);
+}
+.lp-fortschritt {
+	height: 3px;
+	border-radius: var(--r-pill);
+	background: var(--c-line);
+	margin: var(--s-2) auto 0;
+	max-width: 240px;
+	overflow: hidden;
+}
+.lp-fortschritt i {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--c-primary);
+	transition: width var(--t-2) var(--ease);
+}
+
+/* ---------- Rangliste „Orte entdecken“ ---------- */
+.lp-reiter {
+	display: inline-flex;
+	gap: 3px;
+	padding: 3px;
+	border-radius: var(--r-pill);
+	background: var(--c-bg-2);
+}
+.lp-reiter button {
+	all: unset;
+	cursor: pointer;
+	padding: 8px 16px;
+	border-radius: var(--r-pill);
+	font: 600 var(--fs-sm) var(--f-ui);
+	color: var(--c-muted);
+	transition:
+		background var(--t-1) var(--ease),
+		color var(--t-1) var(--ease);
+}
+.lp-reiter button.on {
+	background: var(--c-primary);
+	color: #fff;
+}
+.lp-reiter button:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+.lp-rang {
+	list-style: none;
+	margin: var(--s-5) 0 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 var(--s-6);
+}
+.lp-rang a {
+	display: grid;
+	grid-template-columns: 26px 48px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--s-3);
+	padding: 10px 8px;
+	border-bottom: 1px solid var(--c-line);
+	border-radius: var(--r-sm);
+	color: inherit;
+	text-decoration: none;
+	transition: background var(--t-1) var(--ease);
+}
+.lp-rang a:hover {
+	background: var(--c-surface);
+}
+.lp-rang a:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+.lp-nr {
+	font: 600 var(--fs-md) var(--f-display);
+	font-variant-numeric: lining-nums;
+	color: var(--c-muted);
+	text-align: right;
+}
+.lp-rang img {
+	width: 48px;
+	height: 64px;
+	object-fit: cover;
+	border-radius: 6px;
+	box-shadow: var(--sh-1);
+	background: var(--c-surface);
+}
+.lp-rang-txt {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.lp-rang-txt b {
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.lp-rang-txt small,
+.lp-rang-preis small {
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+}
+.lp-rang-preis {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+}
+.lp-rang-preis em {
+	font-style: normal;
+	font-weight: 700;
+	color: var(--c-accent-ink);
+	white-space: nowrap;
+}
+.lp-alle {
+	display: inline-block;
+	margin-top: var(--s-4);
+	font-weight: 600;
+	color: var(--c-primary);
+}
+@media (max-width: 760px) {
+	.lp-rang {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* ---------- Anlässe als Chips ---------- */
+.lp .lp-anlass .occ-landing {
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: var(--s-3);
+	margin: var(--s-5) 0 0;
+}
+.lp .lp-anlass .occ button {
+	height: 46px;
+	padding: 0 18px;
+	gap: 9px;
+	font-size: var(--fs-md);
+	font-weight: 600;
+	background: var(--c-surface);
+	border-color: var(--c-line);
+	box-shadow: var(--sh-1);
+}
+.lp .lp-anlass .occ button svg {
+	color: var(--c-accent-ink);
+}
+.lp .lp-anlass .occ button.on {
+	background: var(--c-primary);
+	border-color: var(--c-primary);
+	color: #fff;
+}
+.lp .lp-anlass .occ button.on svg {
+	color: var(--c-accent);
+}
+
+/* ---------- Bewegung reduzieren ---------- */
+@media (prefers-reduced-motion: reduce) {
+	.lp-k,
+	.lp-stempel > svg,
+	.lp-funkel {
+		animation: none;
+	}
+	.lp-k,
+	.lp-chip-reihe button,
+	.lp-pfeile button,
+	.lp-fortschritt i {
+		transition: none;
+	}
+}
