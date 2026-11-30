@@ -437,6 +437,10 @@ export function initKorb() {
 		} else if (location.hash === '#korb') {
 			history.replaceState(null, '', location.pathname + location.search);
 			setTimeout(oeffnen, 300);
+		} else if (location.hash === '#gutschein') {
+			// Link von den Orts-Seiten: Gutschein-Dialog direkt öffnen
+			history.replaceState(null, '', location.pathname + location.search);
+			setTimeout(gutscheinOeffnen, 300);
 		}
 	};
 	window.addEventListener('hashchange', rueckkehr);

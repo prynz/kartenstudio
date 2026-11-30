@@ -59,7 +59,15 @@ async function ortAusLink() {
 	if (!location.hash.startsWith('#ort=')) return false;
 	const q = new URLSearchParams(location.hash.slice(1));
 	history.replaceState(null, '', location.pathname + location.search);
-	const o = ORTE.find((x) => x.slug === q.get('ort'));
+	// Orte aus der Liste – oder (Orts-Seiten aller Städte) Name und Koordinaten direkt im Link
+	const lat = +(q.get('lat') || NaN),
+		lon = +(q.get('lon') || NaN);
+	/** @type {any} */
+	const o =
+		ORTE.find((x) => x.slug === q.get('ort')) ||
+		(Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && q.get('n')
+			? { name: String(q.get('n')).slice(0, 60), lat, lon, typ: q.get('t') === 'dorf' ? 'dorf' : 'stadt', landkreis: '', bezirk: String(q.get('r') || '').slice(0, 60), fs: false }
+			: null);
 	if (!o) return false;
 	const anlass = q.get('anlass') || '';
 	app.entwurfId = '';

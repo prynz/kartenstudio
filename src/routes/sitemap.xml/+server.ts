@@ -1,5 +1,5 @@
 // Sitemap für Google: Startseite, Orts-Übersicht, alle Orts-Seiten (wird beim Bauen als Datei erzeugt).
-import { ORTE } from '#lib/seo/orte.js';
+import { ALLE_ORTE as ORTE } from '#lib/seo/alle-orte.js';
 import { KONFIG } from '#lib/konfig.js';
 
 export const prerender = true;
