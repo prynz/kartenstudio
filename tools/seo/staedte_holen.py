@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
-"""Städte in Deutschland und Österreich ab 20.000 Einwohnern aus OpenStreetMap holen (Overpass).
+"""Städte in Deutschland und Österreich ab 20.000 Einwohnern aus Wikidata holen (CC0).
 
 Erzeugt src/lib/seo/staedte.js (nur für die Orts-Seiten, nicht im App-Paket).
 Aufruf:  python3 tools/seo/staedte_holen.py
-Eine Abfrage je Bundesland → jede Stadt bekommt ihr Bundesland. Einwohnerzahl aus dem OSM-Tag
-„population“ (gerundet angezeigt). Danach von Hand stichprobenartig prüfen.
+
+Gemeinden erkennt man am amtlichen Gemeindeschlüssel (Deutschland: P439, Österreich: P964), aufgelöste
+Gemeinden (P576) fallen weg. Name auf Deutsch, größte angegebene Einwohnerzahl, Bundesland über die
+Verwaltungszugehörigkeit (P131). Danach stichprobenartig prüfen.
+(Overpass/OpenStreetMap wäre auch möglich, war aber aus der Testumgebung nicht erreichbar.)
 """
 import json, re, sys, time, unicodedata, urllib.parse, urllib.request
 
-LAENDER = {
-    'DE': {
-        'DE-BW': 'Baden-Württemberg', 'DE-BY': 'Bayern', 'DE-BE': 'Berlin', 'DE-BB': 'Brandenburg',
-        'DE-HB': 'Bremen', 'DE-HH': 'Hamburg', 'DE-HE': 'Hessen', 'DE-MV': 'Mecklenburg-Vorpommern',
-        'DE-NI': 'Niedersachsen', 'DE-NW': 'Nordrhein-Westfalen', 'DE-RP': 'Rheinland-Pfalz',
-        'DE-SL': 'Saarland', 'DE-SN': 'Sachsen', 'DE-ST': 'Sachsen-Anhalt', 'DE-SH': 'Schleswig-Holstein',
-        'DE-TH': 'Thüringen',
-    },
-    'AT': {
-        'AT-1': 'Burgenland', 'AT-2': 'Kärnten', 'AT-3': 'Niederösterreich', 'AT-4': 'Oberösterreich',
-        'AT-5': 'Salzburg', 'AT-6': 'Steiermark', 'AT-7': 'Tirol', 'AT-8': 'Vorarlberg', 'AT-9': 'Wien',
-    },
-}
-SERVER = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 MIN = 20000
+URL = 'https://query.wikidata.org/sparql'
+ABFRAGE = f'''
+SELECT ?ort ?name ?land (MAX(?p) AS ?pop) (SAMPLE(?c) AS ?coord) (SAMPLE(?blName) AS ?bl) WHERE {{
+  {{ ?ort wdt:P439 [] . BIND("DE" AS ?land) }} UNION {{ ?ort wdt:P964 [] . BIND("AT" AS ?land) }}
+  FILTER NOT EXISTS {{ ?ort wdt:P576 [] }}
+  ?ort wdt:P1082 ?p . FILTER(?p >= {MIN})
+  ?ort wdt:P625 ?c .
+  ?ort rdfs:label ?name . FILTER(LANG(?name) = "de")
+  OPTIONAL {{
+    ?ort wdt:P131+ ?b . ?b wdt:P31 ?bt . VALUES ?bt {{ wd:Q1221156 wd:Q261543 }}
+    ?b rdfs:label ?blName . FILTER(LANG(?blName) = "de")
+  }}
+}} GROUP BY ?ort ?name ?land
+'''
+# Stadtstaaten/Bundeslandhauptstädte, die selbst Bundesland sind
+SELBST = {'Berlin': 'Berlin', 'Hamburg': 'Hamburg', 'Wien': 'Wien', 'Bremen': 'Bremen', 'Bremerhaven': 'Bremen'}
 
 
 def slug(name):
@@ -31,69 +36,52 @@ def slug(name):
     return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
 
 
-def einwohner(t):
-    m = re.match(r'^\s*([\d.,\s]+)', t or '')
-    if not m:
-        return 0
-    try:
-        return int(re.sub(r'[^\d]', '', m.group(1)))
-    except ValueError:
-        return 0
-
-
-def abfrage(iso):
-    q = f'''[out:json][timeout:120];
-area["ISO3166-2"="{iso}"]->.a;
-(node(area.a)["place"~"^(city|town)$"]["population"]["name"];);
-out body;'''
+def holen():
+    url = URL + '?' + urllib.parse.urlencode({'query': ABFRAGE, 'format': 'json'})
     for versuch in range(4):
-        for url in SERVER:
-            try:
-                req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': q}).encode(),
-                                             headers={'User-Agent': 'kartenstudio-seo/1.0'})
-                with urllib.request.urlopen(req, timeout=150) as r:
-                    return json.load(r)['elements']
-            except Exception as e:  # Server überlastet → nächster / später nochmal
-                print(f'  {iso}: {url} – {e}', file=sys.stderr)
-                time.sleep(5 + 10 * versuch)
-    raise SystemExit(f'{iso}: keine Antwort')
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'kartenstudio-seo/1.0 (Ortsseiten)', 'Accept': 'application/sparql-results+json'})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.load(r)['results']['bindings']
+        except Exception as e:
+            print(f'Wikidata: {e}', file=sys.stderr)
+            time.sleep(10 + 20 * versuch)
+    raise SystemExit('Wikidata: keine Antwort')
 
 
 def main():
     alle = {}
-    for land, staaten in LAENDER.items():
-        for iso, name in staaten.items():
-            el = abfrage(iso)
-            n = 0
-            for e in el:
-                t = e.get('tags', {})
-                p = einwohner(t.get('population'))
-                if p < MIN:
-                    continue
-                nm = t.get('name:de') or t['name']
-                s = slug(nm)
-                # gleicher Name zweimal (z. B. Frankfurt) → Bundesland anhängen
-                if s in alle and alle[s]['bundesland'] != name:
-                    s = f'{s}-{slug(name)}'
-                if s in alle and alle[s]['einwohner'] >= p:
-                    continue
-                alle[s] = {
-                    'slug': s, 'name': nm, 'lat': round(e['lat'], 5), 'lon': round(e['lon'], 5),
-                    'typ': 'stadt', 'landkreis': '', 'bezirk': name, 'bundesland': name,
-                    'land': 'Deutschland' if land == 'DE' else 'Österreich',
-                    'einwohner': p, 'gross': p >= 100000, 'fs': False, 'insel': False,
-                }
-                n += 1
-            print(f'{iso} {name}: {n} Städte', file=sys.stderr)
-            time.sleep(2)
+    for z in holen():
+        name = z['name']['value']
+        m = re.match(r'Point\(([-\d.]+) ([-\d.]+)\)', z['coord']['value'])
+        if not m:
+            continue
+        lon, lat = float(m.group(1)), float(m.group(2))
+        p = int(float(z['pop']['value']))
+        land = 'Deutschland' if z['land']['value'] == 'DE' else 'Österreich'
+        bl = z.get('bl', {}).get('value') or SELBST.get(name, '')
+        if not bl:
+            print(f'ohne Bundesland: {name}', file=sys.stderr)
+            continue
+        s = slug(name)
+        if s in alle and alle[s]['bundesland'] != bl:
+            s = f'{s}-{slug(bl)}'
+        if s in alle and alle[s]['einwohner'] >= p:
+            continue
+        alle[s] = {
+            'slug': s, 'name': name, 'lat': round(lat, 5), 'lon': round(lon, 5),
+            'typ': 'stadt', 'landkreis': '', 'bezirk': bl, 'bundesland': bl, 'land': land,
+            'einwohner': p, 'gross': p >= 100000, 'fs': False, 'insel': False,
+        }
     liste = sorted(alle.values(), key=lambda o: -o['einwohner'])
     with open('src/lib/seo/staedte.js', 'w') as f:
-        f.write('// Städte in Deutschland und Österreich ab 20.000 Einwohnern (OpenStreetMap, © OpenStreetMap-Mitwirkende, ODbL).\n')
+        f.write('// Städte in Deutschland und Österreich ab 20.000 Einwohnern (Wikidata, CC0).\n')
         f.write('// Erzeugt mit tools/seo/staedte_holen.py – nur für die Orts-Seiten, nicht im App-Paket.\n')
         f.write('/** @type {any[]} */\nexport const STAEDTE = ')
         json.dump(liste, f, ensure_ascii=False, indent='\t')
         f.write(';\n')
-    print(f'{len(liste)} Städte geschrieben', file=sys.stderr)
+    de = sum(1 for o in liste if o['land'] == 'Deutschland')
+    print(f'{len(liste)} Städte geschrieben ({de} Deutschland, {len(liste) - de} Österreich)', file=sys.stderr)
 
 
 if __name__ == '__main__':
