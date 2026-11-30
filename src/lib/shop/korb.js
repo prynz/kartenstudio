@@ -14,6 +14,9 @@ import { karteFuerExport } from '../editor/neu.js';
 import { setAn, himmelZustand, himmelBild } from '../editor/himmelset.js';
 import { msg } from '../editor/ansicht.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
+import { initMeine, entwurfBild, bestellungMerken } from '../editor/meine.js';
+import { restoreDraft } from '../editor/wiederherstellen.js';
+import { goStep } from '../editor/assistent.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -106,6 +109,7 @@ export async function inDenKorb() {
 	const knopf = /** @type {HTMLButtonElement|null} */ (document.querySelector('.wz-order'));
 	if (knopf) knopf.disabled = true;
 	const bild = await vorschau();
+	if (bild) entwurfBild(bild);
 	const himmelVorschau = zwei ? await vorschau(true) : '';
 	if (knopf) knopf.disabled = false;
 	const k = lesen();
@@ -264,7 +268,8 @@ const STUFEN = [
 	['versendet', 'Versendet']
 ];
 /** @param {string} id @param {string} s */
-async function danke(id, s) {
+/** @param {string} id @param {string} s @param {boolean} [ausKasse] Rückkehr aus der Kasse (dann Korb leeren) */
+async function danke(id, s, ausKasse = false) {
 	const o = /** @type {HTMLElement} */ (document.getElementById('danke'));
 	o.hidden = false;
 	const box = /** @type {HTMLElement} */ (document.getElementById('dankeInhalt'));
@@ -275,9 +280,10 @@ async function danke(id, s) {
 			const j = await r.json();
 			if (r.ok) {
 				if (leer) {
-					schreiben([]); // bezahlt → Korb leeren
+					if (ausKasse) schreiben([]); // bezahlt → Korb leeren
 					leer = false;
 				}
+				bestellungMerken({ id: j.id, s, t: Date.now(), summe: j.zuZahlen ?? j.summe, zeilen: (j.zeilen || []).map((/** @type {any} */ z) => ({ name: z.name, menge: z.menge })), status: j.status, gutscheine: j.gutscheine || [] });
 				const nurGs = (j.zeilen || []).every((/** @type {any} */ z) => /^Geschenkgutschein/.test(z.name));
 				if (j.einloesung) einloesungSetzen(null);
 				const idx = j.status === 'fertig' ? 3 : Math.max(0, STUFEN.findIndex((x) => x[0] === j.status));
@@ -381,6 +387,21 @@ export function initKorb() {
 	}
 	w.__korb = { lesen, oeffnen };
 	w.__gutschein = gutscheinOeffnen;
+	// „Meine Poster“: Entwürfe öffnen, Bestellstatus ansehen, neues Poster beginnen
+	initMeine({
+		oeffnen: async (e) => {
+			app.entwurfId = e.id;
+			await restoreDraft(e.d);
+		},
+		status: (id, s) => danke(id, s),
+		neu: () => {
+			app.entwurfId = '';
+			if (app.DATA) {
+				goStep('ort');
+				setTimeout(() => document.getElementById('wq')?.focus(), 300);
+			} else document.getElementById('lq')?.focus();
+		}
+	});
 	// Knöpfe „Gutschein verschenken“ (Startseite, Bereich Fertig)
 	document.querySelectorAll('[data-gutschein]').forEach((b) => /** @type {HTMLElement} */ (b).addEventListener('click', gutscheinOeffnen));
 	zaehler();
@@ -390,7 +411,7 @@ export function initKorb() {
 		if (m) {
 			history.replaceState(null, '', location.pathname + location.search);
 			schliessen();
-			danke(m[1], m[2]);
+			danke(m[1], m[2], true);
 		} else if (location.hash === '#korb') {
 			history.replaceState(null, '', location.pathname + location.search);
 			setTimeout(oeffnen, 300);

@@ -62,6 +62,7 @@ async function ortAusLink() {
 	const o = ORTE.find((x) => x.slug === q.get('ort'));
 	if (!o) return false;
 	const anlass = q.get('anlass') || '';
+	app.entwurfId = '';
 	if (anlass && /** @type {Record<string, any>} */ (ANLAESSE)[anlass]) app.occasionPending = anlass;
 	// Untertitel: Fränkische Schweiz, sonst Landkreis bzw. Regierungsbezirk
 	/** @type {any} */ (window)._place = { name: o.name, region: o.fs ? 'Fränkische Schweiz' : o.landkreis || o.bezirk, lon: o.lon, lat: o.lat };
@@ -74,6 +75,8 @@ export async function initRestore() {
 	const shared = await draftFromHash();
 	if (location.hash.startsWith('#e=')) history.replaceState(null, '', location.pathname + location.search);
 	if (shared) {
+		// geteilter Entwurf = eigenes neues Poster (nicht das des Absenders überschreiben)
+		app.entwurfId = '';
 		if (await restoreDraft(shared)) {
 			if (shared.gift) showGift(shared.gift);
 			else msg('Geteilter Entwurf geöffnet', 'ok');
@@ -89,6 +92,7 @@ export async function initRestore() {
 	btn.classList.remove('hidden');
 	btn.onclick = async () => {
 		btn.setAttribute('disabled', '');
+		app.entwurfId = /** @type {any} */ (d).id || '';
 		await restoreDraft(d);
 		btn.removeAttribute('disabled');
 	};

@@ -176,6 +176,20 @@ if (setAuftrag && setAuftrag.body.items[1]) {
 	const mm = mb ? [(+mb[1] * 25.4) / 72, (+mb[2] * 25.4) / 72].map((x) => Math.round(x)) : [];
 	ok(r.ok && mm[0] === 306 && mm[1] === 406 && pdf.length > 50000, `Druckdatei Sternenhimmel 30 × 40 cm (${Math.round(pdf.length / 1024)} KB)`);
 }
+
+// ---------- Meine Poster › Bestellungen ----------
+await page.click('#dankeZu').catch(() => {});
+await page.click('[data-meine]');
+await page.click('#meine [data-r="bestellungen"]');
+const bestAnz = (await page.$$('#meine .mp-b')).length;
+ok(bestAnz >= 4, `Bestellungen in „Meine Poster“ (${bestAnz})`);
+ok(/Gutschein <b>KS-|Gutschein KS-/.test((await page.innerHTML('#meineInhalt')) || ''), 'Gekaufter Gutschein-Code steht in der Bestellübersicht');
+await page.evaluate(() => localStorage.setItem('kartenstudio.korb.v1', JSON.stringify([{ id: 'x', entwurf: {}, produkt: { type: 'poster', k: '30x40', q: false, frame: 'schwarz', mat: false }, menge: 1, titel: 'Test', ort: '', bild: '' }])));
+await page.click('#meine [data-status]');
+await page.waitForSelector('#danke:not([hidden]) .danke-nr', { timeout: 30000 });
+await page.waitForTimeout(1500);
+ok((await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]').length)) === 1, 'Status einer alten Bestellung ansehen leert den Warenkorb nicht');
+await page.evaluate(() => localStorage.setItem('kartenstudio.korb.v1', '[]'));
 ok(!err.length, 'keine Fehler im Browser' + (err.length ? ': ' + err.join(' | ') : ''));
 await page.screenshot({ path: 'test-results/shop-danke.png' });
 await browser.close();

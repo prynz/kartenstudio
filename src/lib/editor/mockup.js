@@ -12,6 +12,7 @@ import { defaultSky, loadSky, skyLabel, skyReady } from '../themen/himmel.js';
 import { wandFoto, fotoSzene } from './wandfoto.js';
 import { setAn, setWahl, himmelBild } from './himmelset.js';
 import { istNeu } from './modus.js';
+import { entwurfBild } from './meine.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -83,7 +84,7 @@ let motivLauf = 0;
 function motivSchluessel() {
 	const { product: _p, ...rest } = app.S;
 	// mit Live-Karte: ob das Kartenbild schon gerechnet ist (danach Motiv neu malen)
-	return JSON.stringify([rest, app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, schriftenDa(), !!karteBildAktuell()]);
+	return JSON.stringify([rest, app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, schriftenDa(), (karteBildAktuell() || { px: 0 }).px]);
 }
 
 /**
@@ -136,7 +137,8 @@ export function renderMockup() {
 	const box = document.getElementById('mkScene');
 	if (!box || !app.DATA || !app.S || !document.body.classList.contains('mk-on')) return;
 	// Neuer Editor: Karte für das Motiv einmal in mittlerer Auflösung rechnen, danach neu zeichnen
-	if (liveAn() && !karteBildAktuell()) karteBild(1400).then(() => renderMockup()).catch((e) => console.warn('Mockup-Karte', e));
+	const kb = karteBildAktuell();
+	if (liveAn() && (!kb || kb.px < 1300)) karteBild(1400).then(() => renderMockup()).catch((e) => console.warn('Mockup-Karte', e));
 	const P = product(app.S);
 	const g = geo();
 	// Motiv nur neu malen, wenn sich am Poster etwas geändert hat (Produkt, Rahmen, Wandfarbe … nicht).
@@ -158,6 +160,8 @@ export function renderMockup() {
 				if (lauf !== motivLauf) return URL.revokeObjectURL(u);
 				const vorher = url;
 				url = u;
+				// Vorschaubild für „Meine Poster“ (nur wenn die Karte schon in guter Auflösung drin ist)
+				if (!liveAn() || karteBildAktuell()) entwurfBild(u);
 				box.querySelectorAll('.mk-img').forEach((el) => el.setAttribute(el.tagName === 'image' ? 'href' : 'src', u));
 				box.querySelectorAll('.mk-set-img').forEach((el, i) => {
 					// im 2er-Set ist Platz 2 der Sternenhimmel – der bekommt sein eigenes Bild

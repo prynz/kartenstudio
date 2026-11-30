@@ -3,6 +3,7 @@
 // Öffnen neu geladen (schnell, weil der Browser die Kacheln zwischenspeichert).
 import { app as appUntyped } from './app.js';
 import { istNeu } from './modus.js';
+import { entwurfMerken } from './meine.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -18,6 +19,8 @@ export function draftPayload() {
 		place: /** @type {any} */ (window)._place || null,
 		demo: !!app.isDemo,
 		step: app.wizStep || '',
+		// Kennung des Posters in „Meine Poster“ (nur für den eigenen Browser von Bedeutung)
+		id: app.entwurfId || '',
 		S: app.S
 	};
 }
@@ -31,7 +34,9 @@ export function saveDraftSoon() {
 export function saveDraft() {
 	if (!app.DATA || !app.S || !app.lastB) return;
 	try {
-		localStorage.setItem(KEY, JSON.stringify({ ...draftPayload(), t: Date.now() }));
+		const d = draftPayload();
+		localStorage.setItem(KEY, JSON.stringify({ ...d, t: Date.now() }));
+		entwurfMerken(d);
 		dispatchEvent(new Event('ks-gespeichert'));
 	} catch (e) {
 		/* Speicher voll oder privat – dann eben ohne */

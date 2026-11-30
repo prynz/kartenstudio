@@ -116,6 +116,7 @@ export async function beispielOeffnen(id) {
 	const o = ORTE.find((x) => x.slug === B.ort);
 	if (!o) return;
 	/** @type {any} */ (window)._place = { name: o.name, region: o.fs ? 'Fränkische Schweiz' : o.landkreis || o.bezirk, lon: o.lon, lat: o.lat };
+	app.entwurfId = '';
 	await loadBounds(placeBounds({ osm_value: o.typ === 'dorf' ? 'village' : 'town' }, o.lon, o.lat, 0.8805, B.breite), { center: [o.lon, o.lat] });
 }
 

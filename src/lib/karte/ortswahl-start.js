@@ -107,6 +107,8 @@ export function pickPlace(f, q) {
     const a = app.S ? app.S.view.a : +$('aspect').value || 0.8805;
     // Neuer Ort: eine geladene Route gehört nicht mehr dazu
     if (app.S && app.S.route) app.S.route = null;
+    // neuer Ort = neues Poster in „Meine Poster“ (das bisherige bleibt dort gespeichert)
+    app.entwurfId = '';
     loadBounds(placeBounds(p, lon, lat, a), { center: [lon, lat] });
     return;
   }

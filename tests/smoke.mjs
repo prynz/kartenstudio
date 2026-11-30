@@ -1345,6 +1345,39 @@ if (ONLINE)
 	});
 
 if (ONLINE)
+	await run('Neuer Editor: Meine Poster (mehrere Entwürfe)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+		/** @param {string} q @param {string} feld @param {string} knopf @param {string} liste */
+		const suche = async (q, feld, knopf, liste) => {
+			await page.fill(feld, q);
+			await page.click(knopf);
+			await page.waitForSelector(liste + ' button', { timeout: 30000 });
+			await page.click(liste + ' button');
+			await page.waitForFunction((t) => (document.getElementById('poster')?.textContent || '').includes(t), q.toUpperCase(), { timeout: 60000 });
+			await page.waitForTimeout(1500);
+		};
+		await suche('Bamberg', '#lq', '#lgo', '#lresults');
+		await page.click('#wzSteps button[data-step="ort"]');
+		await suche('Nürnberg', '#wq', '#wgo', '#wresults');
+		const n = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').map((/** @type {any} */ e) => e.name));
+		ok(n.length === 2 && n[0] === 'NÜRNBERG' && n[1] === 'BAMBERG', `Zwei Entwürfe gemerkt (${n.join(', ')})`);
+		await page.click('[data-meine]');
+		await page.waitForSelector('#meine:not([hidden]) .mp-karte');
+		ok((await page.$$('#meine .mp-karte')).length === 2 && (await page.$$('#meine .mp-karte.aktuell')).length === 1, 'Fenster „Meine Poster“ zeigt beide, das offene markiert');
+		await page.screenshot({ path: `${OUT}/neu-meine.png` });
+		const bamberg = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]')[1].id);
+		await page.click(`#meine [data-oeffnen="${bamberg}"]`);
+		await page.waitForFunction(() => (document.getElementById('poster')?.textContent || '').includes('BAMBERG'), null, { timeout: 60000 });
+		await page.waitForTimeout(1500);
+		const n2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').map((/** @type {any} */ e) => e.name));
+		ok(n2.length === 2 && n2[0] === 'BAMBERG', `Bamberg wieder geöffnet, weiter 2 Entwürfe (${n2.join(', ')})`);
+		await page.click('[data-meine]');
+		await page.click('#meine .mp-karte:not(.aktuell) [data-weg]');
+		ok((await page.$$('#meine .mp-karte')).length === 1, 'Entwurf löschen');
+		await page.click('#meine [data-r="bestellungen"]');
+		ok(/Noch keine Bestellungen/.test((await page.textContent('#meineInhalt')) || ''), 'Reiter Bestellungen (leer)');
+	});
+
+if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */
 		const suche = async (q) => {
