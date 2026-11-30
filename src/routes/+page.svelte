@@ -99,6 +99,30 @@
 		shirt: '<path d="M14 5c2 3 10 3 12 0l8 4 4 9-6 3-1-2v17H9V19l-1 2-6-3 4-9z"/>',
 		tasse: '<path d="M7 8h20v22c0 3-3 5-10 5S7 33 7 30z"/><path d="M27 13c7-1 7 11 0 10"/>'
 	};
+	// „So einfach geht's“: aufklappende Schritt-Karten (wechseln von selbst, solange sichtbar)
+	let howAktiv = $state(0);
+	let howSicht = $state(false);
+	const STIL_RUNDE = ['stadtplan', 'navy', 'vintage', 'nachtgold'];
+	/** Zu einem Abschnitt der Startseite gleiten */
+	function zuAbschnitt(sel: string) {
+		document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+	const SCHRITTE = [
+		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
+		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Stile ansehen', los: () => zuAbschnitt('.lp-stile') },
+		{ id: 'wand', titel: 'An der Wand ansehen', text: 'Maßstäblich im Raum – als Poster, im Rahmen, auf Alu oder Acryl. Auch auf deinem eigenen Wandfoto.', los_text: 'Beispiel öffnen', los: () => beispiel('n-siegritz-navy') },
+		{ id: 'kasse', titel: 'Bestellen', text: 'Druckfertige Datei sofort – Druck und Versand starten in Kürze.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
+	];
+	/** Überfahren mit der Maus öffnet die Karte (nur am PC mit breiter Ansicht) */
+	function howHover(i: number) {
+		if (matchMedia('(hover: hover) and (min-width: 961px)').matches) howAktiv = i;
+	}
+	/** Meldet, ob ein Element im Bild ist */
+	function sichtbar(el: HTMLElement, melde: (v: boolean) => void) {
+		const io = new IntersectionObserver(([e]) => melde(e.isIntersecting), { threshold: 0.35 });
+		io.observe(el);
+		return { destroy: () => io.disconnect() };
+	}
 	/** Zur Suche oben springen */
 	function zurSuche() {
 		document.getElementById('landing')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -693,7 +717,7 @@
 </div>
 </section>
 
-<section class="lp-sec">
+<section class="lp-sec" id="lpProdukte">
 <div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Alu oder Acrylglas.</p></div>
 <div class="lp-prod">
 {#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
@@ -713,12 +737,35 @@
 
 <section class="lp-sec lp-how">
 <div class="lp-head lp-head-mitte"><h2>So einfach geht's</h2><p>In vier Schritten vom Ortsnamen zum fertigen Wandbild.</p></div>
-<ol>
-<li><b>Ort eintippen</b><span>Dorf, Stadt, Adresse oder ein ganzes Land – das Poster steht sofort.</span></li>
-<li><b>Stil wählen</b><span>13 Kartenstile, Höhenlinien, Herz-Markierung und Widmung.</span></li>
-<li><b>Ansehen</b><span>Maßstäblich an der Wand – als Poster, im Rahmen, auf Alu oder Acryl.</span></li>
-<li><b>Bestellen</b><span>Druckdatei sofort, Druck und Versand starten in Kürze.</span></li>
-</ol>
+<div class="lp-how-reihe" class:laeuft={howSicht} use:sichtbar={(v) => (howSicht = v)}>
+{#each SCHRITTE as st, i (st.id)}
+<article class="lp-how-k" class:on={howAktiv === i} onmouseenter={() => howHover(i)}>
+<span class="lp-how-wz" aria-hidden="true">{i + 1}</span>
+<h3><button type="button" class="lp-how-kopf" aria-expanded={howAktiv === i} aria-controls={`lpHow${i}`} onclick={() => (howAktiv = i)}><span class="lp-how-nr">0{i + 1}</span><span class="lp-how-titel">{st.titel}</span></button></h3>
+<div class="lp-how-koerper" id={`lpHow${i}`}><div class="lp-how-innen">
+<p>{st.text}</p>
+<div class="lp-how-szene szene-{st.id}" aria-hidden="true">
+{#if st.id === 'suche'}
+<img class="sz-grund" src={asset('vorschau/live/stadtplan.webp' as any)} alt="" loading="lazy" />
+<div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp">Bamberg</span><i class="sz-cursor"></i></div>
+<ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul>
+{:else if st.id === 'stil'}
+<div class="sz-poster"><span class="sz-karte">{#each STIL_RUNDE as id, j (id)}<img src={asset(`vorschau/live/${id}.webp` as any)} alt="" loading="lazy" style:--j={j} />{/each}</span><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></div>
+<div class="sz-chips">{#each STIL_RUNDE as id, j (id)}<span style:--j={j}><img src={asset(`vorschau/live/${id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
+{:else if st.id === 'wand'}
+<div class="sz-wand"><span class="sz-rahmen"><img src={asset('beispiele/n-siegritz-navy.webp' as any)} alt="" loading="lazy" /></span><span class="sz-mass">30 × 40 cm</span><span class="sz-moebel"></span><span class="sz-vase"></span></div>
+{:else}
+<div class="sz-kasse"><div class="sz-posten"><img src={asset('beispiele/n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" /><span><b>Mit Holzrahmen</b><small>30 × 40 cm · Natur</small><em>ab {abNeu('gerahmt')}</em></span></div>
+<div class="sz-knopf">In den Warenkorb</div>
+<div class="sz-haken"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>PDF · 300 dpi</div></div>
+{/if}
+</div>
+</div></div>
+<button type="button" class="lp-how-los" tabindex={howAktiv === i ? 0 : -1} onclick={st.los}><span>{st.los_text}</span><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
+{#if howAktiv === i}<span class="lp-how-zeit" onanimationend={() => (howAktiv = (i + 1) % SCHRITTE.length)}></span>{/if}
+</article>
+{/each}
+</div>
 </section>
 
 <section class="lp-sec lp-faq">

@@ -506,7 +506,7 @@ header {
 }
 .lp .bsp,
 .lp-prod div,
-.lp-how li,
+.lp-how > ol > li,
 .lp-faq details {
 	border-radius: var(--r-lg) !important;
 	border: 1px solid var(--c-line) !important;
@@ -530,7 +530,7 @@ header {
 	font-style: normal;
 	font-weight: 600;
 }
-.lp-how li::before {
+.lp-how > ol > li::before {
 	background: var(--c-primary) !important;
 	color: #fff !important;
 	font-family: var(--f-display) !important;

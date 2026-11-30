@@ -307,7 +307,7 @@
 }
 
 /* So geht's */
-.lp-how ol {
+.lp-how > ol {
 	list-style: none;
 	counter-reset: s;
 	display: grid;
@@ -316,7 +316,7 @@
 	padding: 0;
 	margin: 0;
 }
-.lp-how li {
+.lp-how > ol > li {
 	counter-increment: s;
 	display: flex;
 	flex-direction: column;
@@ -324,7 +324,7 @@
 	padding-top: 14px;
 	border-top: 2px solid var(--lp-navy);
 }
-.lp-how li::before {
+.lp-how > ol > li::before {
 	content: counter(s);
 	font-family: SgXB, Inter, sans-serif;
 	font-size: 26px;
@@ -332,11 +332,11 @@
 	line-height: 1;
 	margin-bottom: 6px;
 }
-.lp-how b {
+.lp-how > ol b {
 	color: var(--lp-navy);
 	font-size: 16px;
 }
-.lp-how span {
+.lp-how > ol span {
 	color: var(--lp-muted);
 	font-size: 14px;
 }
@@ -468,7 +468,7 @@
 	.lp-motive {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.lp-how ol {
+	.lp-how > ol {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.lp-lead {
@@ -487,7 +487,7 @@
 	}
 	.lp-anl,
 	.lp-motive,
-	.lp-how ol {
+	.lp-how > ol {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.lp-search .btn {
