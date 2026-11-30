@@ -1364,3 +1364,21 @@ body.neu #rtFeat .oa-rt {
 	margin: 0;
 	font-size: var(--fs-sm);
 }
+
+/* Set-Rabatt im Warenkorb */
+.korb-preis {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 1px;
+}
+.korb-preis s {
+	font-weight: 400;
+	font-size: var(--fs-xs);
+	color: var(--c-muted);
+}
+.korb-preis small {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--c-accent-ink);
+}

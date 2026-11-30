@@ -191,3 +191,28 @@ export function gutscheinAbzug(einloesbar, rest) {
 
 /** Gutschein-Code prüfen (Format KS-XXXX-XXXX, ohne leicht verwechselbare Zeichen) @param {string} c */
 export const gutscheinFormat = (c) => /^KS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(String(c || ''));
+
+/* ---------- Set-Rabatt ----------
+   Poster, die zusammen als Set in den Warenkorb kommen (2er-Set mit Sternenhimmel, „Unsere Orte“),
+   tragen dieselbe Set-Kennung. Hat ein Set mindestens 2 Wandbilder, kostet jedes davon 10 % weniger.
+   Hier ändern = überall geändert (Website und Shop-Server rechnen mit denselben Funktionen). */
+export const SET_RABATT = 0.1;
+
+/** Preis mit Set-Rabatt (auf volle Cent) @param {number} preis */
+export const setPreis = (preis) => Math.round(preis * (1 - SET_RABATT) * 100) / 100;
+
+/** Rabatt als Text („−10 %“) */
+export const setRabattText = () => `−${Math.round(SET_RABATT * 100)} %`;
+
+/**
+ * Welche Posten bekommen den Set-Rabatt? (Set-Kennung mit mindestens 2 Wandbildern, keine Downloads/Gutscheine)
+ * @param {{ set?: string, produkt: { type: string } }[]} posten
+ * @returns {boolean[]}
+ */
+export function setRabattFuer(posten) {
+	const wandbild = (/** @type {{ set?: string, produkt: { type: string } }} */ p) => !!p.set && !istGutschein(p.produkt) && p.produkt.type !== 'download';
+	/** @type {Record<string, number>} */
+	const n = {};
+	for (const p of posten) if (wandbild(p)) n[/** @type {string} */ (p.set)] = (n[/** @type {string} */ (p.set)] || 0) + 1;
+	return posten.map((p) => wandbild(p) && n[/** @type {string} */ (p.set)] >= 2);
+}

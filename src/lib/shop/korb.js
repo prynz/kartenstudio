@@ -5,7 +5,7 @@
 import { app as appUntyped } from '../editor/app.js';
 import { istNeu } from '../editor/modus.js';
 import { KONFIG } from '../konfig.js';
-import { SORTIMENT, RAHMEN, LAENDER, GUTSCHEIN, euro, steuerHinweis, lieferText, postenPreis, istGutschein, gutscheinAbzug, gutscheinFormat } from './katalog.js';
+import { SORTIMENT, RAHMEN, LAENDER, GUTSCHEIN, euro, steuerHinweis, lieferText, postenPreis, istGutschein, gutscheinAbzug, gutscheinFormat, setPreis, setRabattFuer, setRabattText } from './katalog.js';
 import { initGutschein, gutscheinOeffnen, dankeGutscheine, karteLaden } from './gutschein.js';
 import { draftPayload } from '../editor/entwurf.js';
 import { product } from '../editor/mockup.js';
@@ -26,7 +26,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /**
  * @typedef {{ id: string, entwurf: any, produkt: { type: string, k: string, q: boolean, frame: string, mat: boolean },
- *   menge: number, titel: string, ort: string, bild: string, gruss?: {an?: string, von?: string, text?: string} }} Posten
+ *   menge: number, titel: string, ort: string, bild: string, set?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten
  */
 const GS_SCHLUESSEL = 'kartenstudio.gutschein.v1';
 /** Eingelöster Gutschein (im Warenkorb geprüft; maßgeblich rechnet der Server) @type {{code: string, rest: number}|null} */
@@ -117,8 +117,9 @@ export async function inDenKorb() {
 	const ort = String((app.DATA && app.DATA.place) || '');
 	const titel = String(S.title.text || '');
 	const id = () => Math.random().toString(36).slice(2, 10);
-	k.push({ id: id(), entwurf, produkt, menge: 1, titel, ort, bild });
-	if (zwei) k.push({ id: id(), entwurf: { ...entwurf, S: himmelZustand(S) }, produkt: { ...produkt }, menge: 1, titel: `${titel || ort} · Sternenhimmel`, ort, bild: himmelVorschau });
+	const set = zwei ? 'set-' + id() : undefined;
+	k.push({ id: id(), entwurf, produkt, menge: 1, titel, ort, bild, set });
+	if (zwei) k.push({ id: id(), entwurf: { ...entwurf, S: himmelZustand(S) }, produkt: { ...produkt }, menge: 1, titel: `${titel || ort} · Sternenhimmel`, ort, bild: himmelVorschau, set });
 	schreiben(k);
 	msg(zwei ? '2er-Set im Warenkorb ✓' : 'Im Warenkorb ✓', 'ok');
 	oeffnen();
@@ -143,14 +144,24 @@ function zaehler() {
 	if (z) z.textContent = String(n);
 }
 
-/** Summen für das gewählte Land (inkl. Abzug eines eingelösten Gutscheins) */
+/** Preise je Posten (mit Set-Rabatt) @param {Posten[]} k */
+function preise(k) {
+	const r = setRabattFuer(k);
+	return k.map((p, i) => {
+		const voll = postenPreis(p.produkt, land);
+		return { voll, preis: r[i] ? setPreis(voll) : voll, set: r[i] };
+	});
+}
+
+/** Summen für das gewählte Land (inkl. Set-Rabatt und Abzug eines eingelösten Gutscheins) */
 function summen() {
 	const k = lesen();
+	const pr = preise(k);
 	let zw = 0;
 	let gs = 0;
 	let physisch = false;
-	for (const p of k) {
-		const preis = postenPreis(p.produkt, land) * p.menge;
+	for (const [i, p] of k.entries()) {
+		const preis = pr[i].preis * p.menge;
 		zw += preis;
 		if (istGutschein(p.produkt)) gs += preis;
 		else if (p.produkt.type !== 'download') physisch = true;
@@ -169,12 +180,13 @@ function zeichnen() {
 		return;
 	}
 	/** @type {HTMLElement} */ (document.getElementById('korbFuss')).hidden = false;
+	const pr = preise(k);
 	box.innerHTML = k
-		.map((p) => {
-			const preis = postenPreis(p.produkt, land);
+		.map((p, i) => {
+			const preis = pr[i].preis;
 			const gs = istGutschein(p.produkt);
 			const bild = gs ? `<span class="korb-gs">${esc(p.produkt.k)} €</span>` : p.bild ? `<img src="${p.bild}" alt="">` : '';
-			return `<div class="korb-p" data-id="${p.id}"><span class="korb-bild">${bild}</span><span class="korb-text"><b>${esc(gs ? p.titel + (p.ort ? ' ' + p.ort : '') : p.titel || p.ort)}</b><small>${esc(beschreibung(p.produkt))}</small><span class="korb-menge"><button type="button" data-m="-1" aria-label="Weniger">−</button><output>${p.menge}</output><button type="button" data-m="1" aria-label="Mehr">+</button><button type="button" class="korb-weg" data-weg aria-label="Entfernen">Entfernen</button></span></span><span class="korb-preis">${euro(preis * p.menge)}</span></div>`;
+			return `<div class="korb-p" data-id="${p.id}"><span class="korb-bild">${bild}</span><span class="korb-text"><b>${esc(gs ? p.titel + (p.ort ? ' ' + p.ort : '') : p.titel || p.ort)}</b><small>${esc(beschreibung(p.produkt))}</small><span class="korb-menge"><button type="button" data-m="-1" aria-label="Weniger">−</button><output>${p.menge}</output><button type="button" data-m="1" aria-label="Mehr">+</button><button type="button" class="korb-weg" data-weg aria-label="Entfernen">Entfernen</button></span></span><span class="korb-preis">${pr[i].set ? `<s>${euro(pr[i].voll * p.menge)}</s>` : ''}${euro(preis * p.menge)}${pr[i].set ? `<small>Set ${setRabattText()}</small>` : ''}</span></div>`;
 		})
 		.join('');
 	const s = summen();
@@ -245,7 +257,7 @@ async function zurKasse() {
 		const r = await fetch(KONFIG.shopApi.replace(/\/$/, '') + '/api/kasse', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ land, agb: true, gutschein: einloesung ? einloesung.code : undefined, posten: lesen().map((p) => ({ entwurf: p.entwurf, produkt: p.produkt, menge: p.menge, titel: p.titel, gruss: p.gruss })) })
+			body: JSON.stringify({ land, agb: true, gutschein: einloesung ? einloesung.code : undefined, posten: lesen().map((p) => ({ entwurf: p.entwurf, produkt: p.produkt, menge: p.menge, titel: p.titel, gruss: p.gruss, set: p.set })) })
 		});
 		const j = await r.json();
 		if (!r.ok || !j.url) {

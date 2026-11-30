@@ -16,13 +16,13 @@
 //
 // TESTMODUS=1: keine echte Zahlung – die Kasse springt direkt auf „bezahlt“, Gelato bekommt nur
 // Entwürfe (orderType "draft", werden nicht gedruckt). So lässt sich alles ohne Kosten prüfen.
-import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzug, gutscheinFormat, gutscheinGueltigBis } from '../../../src/lib/shop/katalog.js';
+import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzug, gutscheinFormat, gutscheinGueltigBis, setPreis, setRabattFuer } from '../../../src/lib/shop/katalog.js';
 import { stripeKasse, stripeSignaturOk, stripeSitzung } from './stripe.js';
 import { gelatoBestellung, gelatoProdukt } from './gelato.js';
 import { speicher } from './speicher.js';
 
 /** @typedef {{ type: string, k: string, q?: boolean, frame?: string, mat?: boolean }} Produkt */
-/** @typedef {{ entwurf: any, produkt: Produkt, menge?: number, titel?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten */
+/** @typedef {{ entwurf: any, produkt: Produkt, menge?: number, titel?: string, set?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten */
 
 const json = (/** @type {any} */ d, status = 200, /** @type {Record<string,string>} */ h = {}) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
 const zufall = (n = 16) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -41,9 +41,13 @@ export function pruefeKorb(posten, land) {
 	let gutscheinWert = 0;
 	let physisch = false;
 	const kurz = (/** @type {any} */ v, /** @type {number} */ n) => String(v || '').slice(0, n);
-	const zeilen = posten.map((p) => {
+	// Set-Rabatt: Kennung nur aus harmlosen Zeichen, Regel aus dem Katalog
+	const sets = posten.map((p) => ({ set: p && typeof p.set === 'string' && /^[\w-]{1,24}$/.test(p.set) ? p.set : '', produkt: (p && p.produkt) || { type: '' } }));
+	const rabatt = setRabattFuer(sets);
+	const zeilen = posten.map((p, i) => {
 		const pr = p && p.produkt;
-		const preis = pr ? postenPreis(pr, land) : NaN;
+		const voll = pr ? postenPreis(pr, land) : NaN;
+		const preis = rabatt[i] ? setPreis(voll) : voll;
 		if (!pr || !Number.isFinite(preis)) throw new Error('Unbekanntes Produkt');
 		const menge = Math.max(1, Math.min(10, Math.round(+(p.menge || 1))));
 		summe += preis * menge;
@@ -55,8 +59,8 @@ export function pruefeKorb(posten, land) {
 		const roh = JSON.stringify(p.entwurf || null);
 		if (!p.entwurf || roh.length > 200000) throw new Error('Entwurf fehlt oder ist zu groß');
 		if (pr.type !== 'download') physisch = true;
-		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}`;
-		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat }, menge, preis, name, titel: kurz(p.titel, 60) };
+		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}${rabatt[i] ? ' · Set' : ''}`;
+		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat }, menge, preis, voll, set: sets[i].set, name, titel: kurz(p.titel, 60) };
 	});
 	const versand = physisch ? LAENDER[/** @type {keyof typeof LAENDER} */ (land)].versand : 0;
 	const r = (/** @type {number} */ x) => Math.round(x * 100) / 100;
