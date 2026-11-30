@@ -102,16 +102,27 @@
 	// „So einfach geht's“: aufklappende Schritt-Karten (wechseln von selbst, solange sichtbar)
 	let howAktiv = $state(0);
 	let howSicht = $state(false);
-	const STIL_RUNDE = ['stadtplan', 'navy', 'vintage', 'nachtgold'];
+	// Stil-Szene: Karte + Papier- und Schriftfarbe direkt aus dem jeweiligen Stil
+	const STIL_RUNDE = ['stadtplan', 'navy', 'vintage', 'nachtgold'].map((id) => {
+		const st = LIVE_STILE.find((x) => x.id === id) as any;
+		return { id, name: st?.name || id, papier: st?.farben?.bg || '#ffffff', tinte: st?.farben?.haupt || '#1b1b1b' };
+	});
 	/** Zu einem Abschnitt der Startseite gleiten */
 	function zuAbschnitt(sel: string) {
 		document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
+	// Wand-Szene: drei echte Produkte, maßstäblich zueinander, Preise aus dem Katalog
+	const preisVon = (k: string, g: string) => euro((SORTIMENT as any)[k]?.groessen?.[g] ?? 0);
+	const WAND = [
+		{ id: 'eiche', bild: 'n-bamberg-stadtplan', b: 30, h: 40, tipps: ['Holzrahmen Natur', 'Mit Passepartout'], preis: preisVon('gerahmt', '30x40') },
+		{ id: 'schwarz', bild: 'n-nuernberg-gold', b: 50, h: 70, tipps: ['Holzrahmen Schwarz', 'Mattes Premium-Papier'], preis: preisVon('gerahmt', '50x70') },
+		{ id: 'alu', bild: 'n-regensburg-schwarz', b: 40, h: 50, tipps: ['Alu-Dibond, matt', 'Mit Aufhängung'], preis: preisVon('alu', '40x50') }
+	];
 	const SCHRITTE = [
 		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
 		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Stile ansehen', los: () => zuAbschnitt('.lp-stile') },
 		{ id: 'wand', titel: 'An der Wand ansehen', text: 'Maßstäblich im Raum – als Poster, im Rahmen, auf Alu oder Acryl. Auch auf deinem eigenen Wandfoto.', los_text: 'Beispiel öffnen', los: () => beispiel('n-siegritz-navy') },
-		{ id: 'kasse', titel: 'Bestellen', text: 'Druckfertige Datei sofort – Druck und Versand starten in Kürze.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
+		{ id: 'kasse', titel: 'Bestellen', text: 'Als Druckdatei sofort herunterladen – oder als Wandbild bestellen, sobald Druck und Versand starten.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
 	];
 	/** Überfahren mit der Maus öffnet die Karte (nur am PC mit breiter Ansicht) */
 	function howHover(i: number) {
@@ -750,14 +761,25 @@
 <div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp">Bamberg</span><i class="sz-cursor"></i></div>
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul>
 {:else if st.id === 'stil'}
-<div class="sz-poster"><span class="sz-karte">{#each STIL_RUNDE as id, j (id)}<img src={asset(`vorschau/live/${id}.webp` as any)} alt="" loading="lazy" style:--j={j} />{/each}</span><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></div>
-<div class="sz-chips">{#each STIL_RUNDE as id, j (id)}<span style:--j={j}><img src={asset(`vorschau/live/${id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
+{#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
+<div class="sz-chips">{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
 {:else if st.id === 'wand'}
-<div class="sz-wand"><span class="sz-rahmen"><img src={asset('beispiele/n-siegritz-navy.webp' as any)} alt="" loading="lazy" /></span><span class="sz-mass">30 × 40 cm</span><span class="sz-moebel"></span><span class="sz-vase"></span></div>
+<div class="sz-wand">{#each WAND as v, j (v.id)}<div class="sz-var sz-{v.id}" style:--j={j} style:--h={`${((v.h / 70) * 64).toFixed(1)}%`} style:--a={`${v.b} / ${v.h}`}><div class="sz-rahmen2"><span class="sz-bild"><img src={asset(`beispiele/${v.bild}.webp` as any)} alt="" loading="lazy" /></span>{#each v.tipps as t, n (t)}<span class={`sz-tip sz-tip${n + 1}`} style:--n={n}><i></i><b>{t}</b></span>{/each}<span class="sz-masz"><b>{v.b} × {v.h} cm · {v.preis}</b></span></div></div>{/each}</div>
 {:else}
-<div class="sz-kasse"><div class="sz-posten"><img src={asset('beispiele/n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" /><span><b>Mit Holzrahmen</b><small>30 × 40 cm · Natur</small><em>ab {abNeu('gerahmt')}</em></span></div>
-<div class="sz-knopf">In den Warenkorb</div>
-<div class="sz-haken"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>PDF · 300 dpi</div></div>
+<img class="sz-grund" src={asset('vorschau/live/stadtplan.webp' as any)} alt="" loading="lazy" />
+<div class="sz-kasse2">
+<div class="sz-weg"><span>Druckdatei</span><span>Wandbild</span><i></i></div>
+<div class="sz-phase sz-ph-dl">
+<div class="sz-posten2"><span class="sz-mini"><img src={asset('beispiele/n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" /></span><span><b>Druckdatei</b><small>PDF · 300 dpi</small></span><em>{preisVon('download', '30x40')}</em></div>
+<div class="sz-knopf2 sz-laden"><span>Herunterladen</span><i></i></div>
+<div class="sz-ok"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sofort auf deinem Gerät</div>
+</div>
+<div class="sz-phase sz-ph-wand">
+<div class="sz-prod">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k, n (k)}<span class:sz-wahl={k === 'gerahmt'} style:--n={n}><svg viewBox="0 0 40 40" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
+<div class="sz-posten2"><span class="sz-mini sz-mini-rahmen"><img src={asset('beispiele/n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" /></span><span><b>Holzrahmen</b><small>30 × 40 · Natur</small></span><em>{preisVon('gerahmt', '30x40')}</em></div>
+<div class="sz-knopf2"><span>In den Warenkorb</span><b class="sz-korb"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><u>1</u></b></div>
+</div>
+</div>
 {/if}
 </div>
 </div></div>

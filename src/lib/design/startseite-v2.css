@@ -1031,32 +1031,82 @@
 
 /* 2 · Stil */
 .szene-stil {
-  background: color-mix(in srgb, var(--c-primary) 6%, var(--c-bg));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-4);
+  background: var(--c-bg);
 }
-.sz-poster {
+/* je Stil eine ganze Ebene: Karte füllt die Fläche, unten Verlauf in Papierfarbe + Titel in Schriftfarbe */
+.sz-ebene {
+  position: absolute;
+  inset: 0;
+  background: var(--papier);
+  opacity: 0;
+  animation: sz-wechsel 8s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 2s - 0.6s);
+}
+.sz-ebene:first-child {
+  opacity: 1;
+}
+.sz-ebene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.25);
+  animation: sz-schweben 9s var(--ease) infinite alternate;
+}
+.sz-ebene::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--papier) 88%, transparent) 55%,
+    var(--papier) 100%
+  );
+}
+.sz-titel {
+  position: absolute;
+  z-index: 1;
+  left: var(--s-4);
+  right: 64px;
+  bottom: var(--s-4);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  height: 74%;
-  aspect-ratio: 3 / 4;
-  padding: 9% 9% 0;
-  background: #fff;
-  box-shadow: var(--sh-2);
-  border-radius: 3px;
-  animation: sz-rein 0.5s var(--ease) both;
+  gap: 4px;
+  color: var(--tinte);
 }
-.sz-karte {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  background: #fff;
+.sz-titel i {
+  font: 600 10px / 1 var(--f-ui);
+  font-style: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
 }
-.sz-karte img,
+.sz-titel b {
+  font: 700 20px / 1.1 var(--f-ui);
+  letter-spacing: 0.26em;
+}
+.sz-titel small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+/* Überlappend: die nächste Ebene ist schon ganz da, bevor die vorige ausblendet – nie ein blasser Zwischenmoment */
+@keyframes sz-wechsel {
+  0%,
+  2% {
+    opacity: 0;
+  }
+  9%,
+  34% {
+    opacity: 1;
+  }
+  38%,
+  100% {
+    opacity: 0;
+  }
+}
 .sz-chips img {
   position: absolute;
   inset: 0;
@@ -1064,46 +1114,21 @@
   height: 100%;
   object-fit: cover;
 }
-.sz-karte img {
-  opacity: 0;
-  animation: sz-wechsel 8s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 2s - 0.6s);
-}
-.sz-karte img:first-child {
-  opacity: 1;
-}
-@keyframes sz-wechsel {
-  0%,
-  2% {
-    opacity: 0;
-    transform: scale(1.06);
-  }
-  8%,
-  25% {
-    opacity: 1;
-    transform: none;
-  }
-  31%,
-  100% {
-    opacity: 0;
-  }
-}
-.sz-poster b {
-  margin-top: 9%;
-  font: 700 13px / 1 var(--f-ui);
-  letter-spacing: 0.28em;
-  color: #1b1b1b;
-}
-.sz-poster small {
-  margin-top: 5px;
-  font-size: 8px;
-  letter-spacing: 0.08em;
-  color: #8a8a8a;
-}
 .sz-chips {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: var(--s-3);
+  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--sh-1);
 }
 .sz-chips span {
   position: relative;
@@ -1122,19 +1147,20 @@
 }
 @keyframes sz-ring {
   0%,
-  4% {
+  3% {
     box-shadow:
       0 0 0 2px var(--c-surface),
       var(--sh-1);
+    transform: none;
   }
-  8%,
+  9%,
   27% {
     box-shadow:
       0 0 0 2px var(--c-surface),
       0 0 0 4px var(--c-accent);
     transform: scale(1.1);
   }
-  31%,
+  33%,
   100% {
     box-shadow:
       0 0 0 2px var(--c-surface),
@@ -1143,165 +1169,450 @@
   }
 }
 
-/* 3 · Wand */
+/* 3 · Wand: drei echte Produkte im Wechsel, maßstäblich (70 cm = 64 % der Wandhöhe), mit Hinweisen */
 .sz-wand {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    #ebe3d8 0%,
-    #e3d9cb 78%,
-    #d6c8b5 78%,
-    #cdbda7 100%
-  );
+  background:
+    radial-gradient(
+      120% 80% at 20% 0%,
+      rgba(255, 255, 255, 0.7),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--c-bg) 70%, #e2d8ca) 0%,
+      color-mix(in srgb, var(--c-bg) 40%, #d8ccbb) 100%
+    );
 }
-.sz-rahmen {
+.sz-var {
   position: absolute;
-  left: 54%;
-  top: 14%;
-  height: 54%;
-  aspect-ratio: 3 / 4;
-  padding: 2.2%;
-  background: #fff;
-  border: 5px solid #b98d5f;
-  box-shadow:
-    0 14px 26px -12px rgba(60, 40, 20, 0.45),
-    0 2px 4px rgba(60, 40, 20, 0.15);
-  transform: translateX(-50%);
-  animation: sz-haengen 0.7s var(--ease) both;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 12%;
+  opacity: 0;
+  animation: sz-var 9s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 3s);
 }
-.sz-rahmen img {
-  display: block;
+.sz-var:first-child {
+  opacity: 1;
+}
+/* nacheinander: aus bei 28–32 %, die nächste kommt bei 33 % – nie zwei Rahmen übereinander */
+@keyframes sz-var {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  6%,
+  28% {
+    opacity: 1;
+    transform: none;
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(1.01);
+  }
+}
+.sz-rahmen2 {
+  position: relative;
+  height: var(--h);
+  aspect-ratio: var(--a);
+  box-shadow:
+    0 18px 28px -14px rgba(50, 35, 20, 0.5),
+    0 3px 6px rgba(50, 35, 20, 0.14);
+}
+.sz-rahmen2 > .sz-bild {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #fff;
+}
+.sz-rahmen2 img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
-@keyframes sz-haengen {
-  from {
+/* Materialien */
+.sz-eiche .sz-rahmen2 {
+  border: 6px solid #c39a68;
+  border-image: linear-gradient(
+      135deg,
+      #d6b07e,
+      #b2864f 45%,
+      #c99f6b 70%,
+      #a77a45
+    )
+    1;
+  background: #fff;
+}
+.sz-eiche .sz-rahmen2 > .sz-bild {
+  inset: 11%;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.sz-schwarz .sz-rahmen2 {
+  border: 6px solid #1f1f1f;
+  border-image: linear-gradient(135deg, #3a3a3a, #141414 50%, #2a2a2a) 1;
+}
+.sz-alu .sz-rahmen2 {
+  box-shadow:
+    5px 16px 22px -10px rgba(50, 35, 20, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.sz-alu .sz-rahmen2::after {
+  /* leichter Schimmer der Alu-Oberfläche */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    transparent 35%,
+    transparent 70%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  pointer-events: none;
+}
+/* Hinweise: Punkt am Rahmen + Etikett */
+.sz-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  animation: sz-tip 9s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 3s + 0.45s + var(--n) * 0.18s);
+}
+.sz-tip i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 28%, transparent);
+}
+.sz-tip b {
+  padding: 5px 9px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: var(--sh-1);
+  font: 600 11px / 1 var(--f-ui);
+  color: var(--c-ink);
+}
+/* Material: Punkt auf der rechten Kante, Etikett nach innen */
+.sz-tip1 {
+  top: 14%;
+  right: -5px;
+  flex-direction: row-reverse;
+}
+/* Ausstattung: Punkt auf der linken Kante, Etikett nach innen */
+.sz-tip2 {
+  top: 58%;
+  left: -5px;
+}
+@keyframes sz-tip {
+  0%,
+  2% {
     opacity: 0;
-    transform: translate(-50%, -14px) rotate(-2deg);
+    transform: scale(0.85);
+  }
+  6%,
+  27% {
+    opacity: 1;
+    transform: none;
+  }
+  31%,
+  100% {
+    opacity: 0;
   }
 }
-.sz-mass {
+/* Maßlinie unter dem Bild */
+.sz-masz {
   position: absolute;
-  right: 5%;
-  top: 8%;
-  white-space: nowrap;
-  padding: 5px 10px;
+  left: 0;
+  right: 0;
+  top: calc(100% + 12px);
+  height: 9px;
+  border: solid color-mix(in srgb, var(--c-ink) 55%, transparent);
+  border-width: 0 1px;
+  opacity: 0;
+  animation: sz-tip 9s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 3s + 0.8s);
+}
+.sz-masz::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 55%, transparent);
+}
+.sz-masz b {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  padding: 4px 9px;
   border-radius: var(--r-pill);
   background: var(--c-primary);
   color: #fff;
   font: 600 11px / 1 var(--f-ui);
-  box-shadow: var(--sh-1);
-  opacity: 0;
-  transform: scale(0.8);
-  animation: sz-plopp 0.4s var(--ease) 0.75s forwards;
-}
-@keyframes sz-plopp {
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.sz-moebel {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  top: 76%;
-  height: 9%;
-  border-radius: 3px;
-  background: #8b6a4a;
-  box-shadow: 0 8px 14px -8px rgba(40, 25, 10, 0.5);
-}
-.sz-vase {
-  position: absolute;
-  left: 22%;
-  top: 64%;
-  width: 6%;
-  aspect-ratio: 1 / 1.6;
-  border-radius: 40% 40% 30% 30%;
-  background: var(--c-accent);
-  opacity: 0.9;
+  white-space: nowrap;
 }
 
-/* 4 · Bestellen */
-.sz-kasse {
+/* 4 · Bestellen: zwei Wege im Wechsel (10 s) – Druckdatei (0–48 %) und Wandbild (50–98 %) */
+.szene-kasse {
+  background: var(--c-bg);
+}
+.szene-kasse .sz-grund {
+  opacity: 0.22;
+}
+.sz-kasse2 {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--s-3);
   padding: var(--s-4);
-  background: color-mix(in srgb, var(--c-accent) 8%, var(--c-bg));
-}
-.sz-posten {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  box-shadow: var(--sh-2);
-  animation: sz-rein 0.45s var(--ease) both;
-}
-.sz-posten img {
-  width: 40px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 0 0 3px #b98d5f;
-}
-.sz-posten span {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
+  align-items: stretch;
 }
-.sz-posten b {
-  font: 600 13px / 1.2 var(--f-ui);
-  color: var(--c-ink);
+/* Umschalter oben */
+.sz-weg {
+  position: relative;
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  box-shadow: var(--sh-1);
+  font: 600 11px / 1 var(--f-ui);
 }
-.sz-posten small {
-  font-size: 11px;
+.sz-weg span {
+  position: relative;
+  z-index: 1;
+  padding: 7px 12px;
+  text-align: center;
   color: var(--c-muted);
-  white-space: nowrap;
+  animation: sz-weg-a 10s var(--ease) infinite;
 }
-.sz-posten em {
-  margin-top: 4px;
-  font: 600 13px / 1 var(--f-ui);
-  font-style: normal;
-  color: var(--c-accent-ink);
-  white-space: nowrap;
+.sz-weg span + span {
+  animation-name: sz-weg-b;
 }
-.sz-knopf {
-  align-self: stretch;
-  padding: 12px;
+.sz-weg i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
   border-radius: var(--r-pill);
   background: var(--c-primary);
-  color: #fff;
-  text-align: center;
-  font: 600 13px / 1 var(--f-ui);
-  box-shadow: var(--sh-1);
-  animation: sz-druecken 0.5s var(--ease) 0.9s both;
+  animation: sz-weg-ind 10s var(--ease) infinite;
 }
-@keyframes sz-druecken {
-  0% {
+@keyframes sz-weg-ind {
+  0%,
+  47% {
     transform: none;
   }
-  40% {
-    transform: scale(0.95);
-    filter: brightness(1.15);
+  51%,
+  97% {
+    transform: translateX(100%);
   }
   100% {
     transform: none;
   }
 }
-.sz-haken {
-  align-self: center;
+@keyframes sz-weg-a {
+  0%,
+  47%,
+  100% {
+    color: #fff;
+  }
+  51%,
+  97% {
+    color: var(--c-muted);
+  }
+}
+@keyframes sz-weg-b {
+  0%,
+  47%,
+  100% {
+    color: var(--c-muted);
+  }
+  51%,
+  97% {
+    color: #fff;
+  }
+}
+/* die beiden Abläufe */
+.sz-phase {
+  position: absolute;
+  left: var(--s-4);
+  right: var(--s-4);
+  top: 64px;
+  bottom: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-3);
+  opacity: 0;
+}
+.sz-ph-dl {
+  animation: sz-ph-a 10s var(--ease) infinite;
+}
+.sz-ph-wand {
+  animation: sz-ph-b 10s var(--ease) infinite;
+}
+@keyframes sz-ph-a {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  4%,
+  44% {
+    opacity: 1;
+    transform: none;
+  }
+  49%,
+  100% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes sz-ph-b {
+  0%,
+  50% {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  54%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  99%,
+  100% {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+/* Posten-Zeile */
+.sz-posten2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--sh-2);
+}
+.sz-mini {
+  flex: none;
+  width: 36px;
+  height: 48px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--c-line);
+}
+.sz-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sz-mini-rahmen {
+  box-shadow: 0 0 0 3px #c39a68;
+}
+.sz-posten2 > span:not(.sz-mini) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.sz-posten2 b {
+  font: 600 12.5px / 1.2 var(--f-ui);
+  color: var(--c-ink);
+}
+.sz-posten2 small {
+  font-size: 10.5px;
+  color: var(--c-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sz-posten2 em {
+  font: 600 12.5px / 1 var(--f-ui);
+  font-style: normal;
+  color: var(--c-accent-ink);
+  white-space: nowrap;
+}
+/* Knopf */
+.sz-knopf2 {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: 38px;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: #fff;
+  font: 600 12px / 1 var(--f-ui);
+  box-shadow: var(--sh-1);
+}
+.sz-knopf2 span {
+  position: relative;
+  z-index: 1;
+}
+/* Download: Knopf wird gedrückt, Ladebalken füllt sich */
+.sz-laden {
+  animation: sz-druck-a 10s var(--ease) infinite;
+}
+.sz-laden i {
+  position: absolute;
+  inset: 0;
+  background: var(--c-primary-2);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: sz-ladebalken 10s var(--ease) infinite;
+}
+@keyframes sz-druck-a {
+  0%,
+  12% {
+    transform: none;
+  }
+  14% {
+    transform: scale(0.96);
+  }
+  17%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes sz-ladebalken {
+  0%,
+  15% {
+    transform: scaleX(0);
+  }
+  27%,
+  46% {
+    transform: scaleX(1);
+  }
+  49%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+.sz-ok {
+  align-self: center;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1309,17 +1620,142 @@
   border-radius: var(--r-pill);
   background: var(--c-surface);
   color: var(--c-primary);
-  font: 600 12px / 1 var(--f-ui);
+  font: 600 11px / 1 var(--f-ui);
+  white-space: nowrap;
   box-shadow: var(--sh-1);
   opacity: 0;
-  transform: translateY(6px);
-  animation: sz-rein 0.4s var(--ease) 1.3s forwards;
+  animation: sz-ok 10s var(--ease) infinite;
 }
-.sz-haken svg {
+.sz-ok svg {
   padding: 2px;
   border-radius: 50%;
   background: var(--c-primary);
   color: #fff;
+}
+@keyframes sz-ok {
+  0%,
+  27% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  31%,
+  46% {
+    opacity: 1;
+    transform: none;
+  }
+  49%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Wandbild: Produktwahl, dann Warenkorb */
+.sz-prod {
+  align-self: center;
+  display: flex;
+  gap: 8px;
+}
+.sz-prod span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-muted);
+  box-shadow: var(--sh-1);
+}
+.sz-prod span.sz-wahl {
+  animation: sz-wahl 10s var(--ease) infinite;
+}
+@keyframes sz-wahl {
+  0%,
+  58% {
+    background: var(--c-surface);
+    color: var(--c-muted);
+    transform: none;
+  }
+  62%,
+  96% {
+    background: var(--c-primary);
+    color: #fff;
+    transform: translateY(-3px);
+  }
+  100% {
+    background: var(--c-surface);
+    color: var(--c-muted);
+  }
+}
+.sz-ph-wand .sz-posten2 {
+  animation: sz-posten-b 10s var(--ease) infinite;
+}
+@keyframes sz-posten-b {
+  0%,
+  62% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  67%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sz-ph-wand .sz-knopf2 {
+  animation: sz-druck-b 10s var(--ease) infinite;
+}
+@keyframes sz-druck-b {
+  0%,
+  75% {
+    transform: none;
+  }
+  77% {
+    transform: scale(0.96);
+  }
+  80%,
+  100% {
+    transform: none;
+  }
+}
+.sz-korb {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+.sz-korb u {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font: 700 9px / 1 var(--f-ui);
+  text-decoration: none;
+  opacity: 0;
+  animation: sz-badge 10s var(--ease) infinite;
+}
+@keyframes sz-badge {
+  0%,
+  78% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  86%,
+  96% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 /* ---------- Schmale Bildschirme: senkrecht aufklappen ---------- */
@@ -1365,7 +1801,7 @@
   .lp-how-szene {
     position: relative;
     inset: auto;
-    height: 210px;
+    height: 260px;
     margin-top: var(--s-3);
   }
   .lp-how-k > .lp-how-los {
@@ -1404,7 +1840,10 @@
     clip-path: none;
   }
   .sz-liste li,
-  .sz-mass,
+  .sz-ph-dl,
+  .sz-ph-dl *,
+  .sz-var:first-child .sz-tip,
+  .sz-var:first-child .sz-masz,
   .sz-haken,
   .sz-chips span {
     opacity: 1;
