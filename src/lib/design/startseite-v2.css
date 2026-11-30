@@ -961,12 +961,14 @@
 .sz-tipp {
   color: var(--c-ink);
   white-space: nowrap;
-  clip-path: inset(0 100% 0 0);
+  line-height: 1.35;
+  /* Maske oben/unten mit Luft, sonst fehlen Unterlängen wie beim „g“ */
+  clip-path: inset(-30% 100% -30% 0);
   animation: sz-tippen 0.9s steps(7, end) 0.35s forwards;
 }
 @keyframes sz-tippen {
   to {
-    clip-path: inset(0 0 0 0);
+    clip-path: inset(-30% 0 -30% 0);
   }
 }
 .sz-cursor {
