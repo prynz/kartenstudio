@@ -13,6 +13,7 @@
 		<li><b>Höhenlinien:</b> Terrain Tiles (Mapzen / Amazon Web Services Open Data). In Europa: „Produced using Copernicus data and information funded by the European Union – EU-DEM layers.“ Weitere Quellen u. a. SRTM (NASA), GMTED (USGS), ETOPO1 (NOAA).</li>
 		<li><b>Sterne, Sternbilder, Milchstraße:</b> <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> von Olaf Frohn (BSD-3-Clause), Sternpositionen aus dem Hipparcos-Katalog (ESA).</li>
 		<li><b>Ortssuche:</b> <a href="https://photon.komoot.io">Photon</a> (komoot), Daten © OpenStreetMap-Mitwirkende.</li>
+		<li><b>Städteliste der Orts-Seiten</b> (Namen, Lage, Einwohnerzahlen): <a href="https://www.geonames.org">GeoNames</a>, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>; ergänzt mit Daten © OpenStreetMap-Mitwirkende.</li>
 	</ul>
 
 	<h2>Schriften</h2>
