@@ -686,6 +686,64 @@
 	color: var(--c-accent);
 }
 
+/* ---------- So einfach geht's ---------- */
+.lp .lp-how ol {
+	gap: var(--s-4);
+	counter-reset: s;
+}
+.lp .lp-how li {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--s-2);
+	padding: var(--s-5) var(--s-5) var(--s-6) !important;
+	border-top: 1px solid var(--c-line) !important;
+	transition:
+		transform var(--t-2) var(--ease),
+		box-shadow var(--t-2) var(--ease);
+}
+.lp .lp-how li:hover {
+	transform: translateY(-3px);
+	box-shadow: var(--sh-2);
+}
+.lp .lp-how li::before {
+	content: counter(s);
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin: 0 0 var(--s-2);
+	border-radius: 50%;
+	font: 700 18px / 1 var(--f-ui) !important;
+	box-shadow: 0 0 0 5px color-mix(in srgb, var(--c-primary) 10%, transparent);
+}
+.lp .lp-how li:last-child::before {
+	background: var(--c-accent) !important;
+	box-shadow: 0 0 0 5px color-mix(in srgb, var(--c-accent) 16%, transparent);
+}
+.lp .lp-how b {
+	font: 600 var(--fs-lg) / 1.25 var(--f-ui);
+	color: var(--c-ink);
+}
+.lp .lp-how span {
+	font-size: var(--fs-sm);
+	line-height: 1.5;
+	color: var(--c-muted);
+}
+@media (max-width: 720px) {
+	.lp .lp-how li {
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr);
+		column-gap: var(--s-4);
+		row-gap: var(--s-1);
+		padding: var(--s-4) var(--s-4) !important;
+	}
+	.lp .lp-how li::before {
+		grid-row: span 2;
+		margin: 0;
+	}
+}
+
 /* ---------- Bewegung reduzieren ---------- */
 @media (prefers-reduced-motion: reduce) {
 	.lp-k,

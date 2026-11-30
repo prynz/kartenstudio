@@ -712,7 +712,7 @@
 </section>
 
 <section class="lp-sec lp-how">
-<div class="lp-head"><h2>So einfach geht's</h2></div>
+<div class="lp-head lp-head-mitte"><h2>So einfach geht's</h2><p>In vier Schritten vom Ortsnamen zum fertigen Wandbild.</p></div>
 <ol>
 <li><b>Ort eintippen</b><span>Dorf, Stadt, Adresse oder ein ganzes Land – das Poster steht sofort.</span></li>
 <li><b>Stil wählen</b><span>13 Kartenstile, Höhenlinien, Herz-Markierung und Widmung.</span></li>
