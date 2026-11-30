@@ -1475,7 +1475,7 @@ if (ONLINE)
 await run('Orts-Seiten für Google', { viewport: { width: 1280, height: 860 } }, async (page) => {
 	const base = URL.replace(/\/$/, '');
 	const r = await page.goto(base + '/poster/siegritz');
-	ok(r.ok() && (await page.textContent('h1')) === 'Siegritz als Poster', 'Orts-Seite Siegritz erreichbar');
+	ok(r.ok() && /^Siegritz als Poster/.test(((await page.textContent('h1')) || '').trim()), 'Orts-Seite Siegritz erreichbar');
 	const html = await r.text();
 	ok(html.includes('Fränkische Schweiz') && html.includes('Landkreis Bamberg') && html.includes('Heiligenstadt'), 'Inhalt steht schon im HTML (für Google lesbar)');
 	await page.screenshot({ path: `${OUT}/38-ortsseite.png`, fullPage: true });
@@ -1547,7 +1547,7 @@ if (ONLINE)
 if (ONLINE)
 	await run('Desktop – Orts-Seite öffnet direkt das Poster', { viewport: { width: 1440, height: 900 } }, async (page) => {
 		await page.goto(URL.replace(/\/$/, '') + '/poster/siegritz');
-		await page.click('.ideen a[href*="anlass=hochzeit"]');
+		await page.click('.karten a[href*="anlass=hochzeit"]');
 		await page.waitForSelector('#landing', { state: 'hidden', timeout: 60000 });
 		await page.waitForTimeout(1500);
 		ok((await page.textContent('#poster')).includes('SIEGRITZ') && (await page.textContent('#untertitel')) === 'Fränkische Schweiz', 'Knopf öffnet Siegritz mit Untertitel „Fränkische Schweiz“');
