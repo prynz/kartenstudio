@@ -879,25 +879,112 @@
 .lp-how-k.on .lp-how-los:active {
   transform: scale(0.98);
 }
+.lp-how-k.on .lp-how-los {
+  overflow: hidden;
+  isolation: isolate;
+}
+.lp-how-los::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 4px;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--c-accent-ink), var(--c-accent));
+  transform: scale(0);
+  transition: transform 0.55s var(--ease);
+}
+.lp-how-k.on .lp-how-los::before {
+  transform: scale(1);
+}
+.lp-how-los > span,
+.lp-how-los > i {
+  position: relative;
+}
+/* Klick: Welle vom Klickpunkt, Knopf federt, Pfeil fliegt hinaus und kommt zurück */
+.lp-how-los.klick {
+  animation: sz-feder 0.45s var(--ease);
+}
+.lp-how-los.klick::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: var(--rx, 50%);
+  top: var(--ry, 50%);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  animation: sz-welle 0.65s ease-out forwards;
+}
+.lp-how-los.klick i svg {
+  animation: sz-pfeil 0.55s var(--ease);
+}
+@keyframes sz-feder {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: scale(0.94);
+  }
+  70% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes sz-welle {
+  from {
+    opacity: 0.9;
+    transform: scale(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(32);
+  }
+}
+@keyframes sz-pfeil {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  45% {
+    transform: translate(14px, -14px);
+    opacity: 0;
+  }
+  46% {
+    transform: translate(-14px, 14px);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
 /* Hover nur, wo es eine Maus gibt: Knopf hebt sich, Pfeil rutscht nach rechts */
 @media (hover: hover) {
+  /* Überfahren: der Koralle-Kreis dehnt sich über den ganzen Knopf */
   .lp-how-k.on .lp-how-los:hover {
-    background: var(--c-primary-2);
-    box-shadow: var(--sh-2);
     transform: translateY(-2px);
+    box-shadow: 0 12px 26px -10px
+      color-mix(in srgb, var(--c-accent) 70%, transparent);
+  }
+  .lp-how-k.on .lp-how-los:hover::before {
+    transform: scale(9);
   }
   .lp-how-k.on .lp-how-los:hover i {
-    transform: translateX(4px) rotate(45deg);
+    transform: translateX(3px) rotate(45deg);
   }
   .lp-how-k.on .lp-how-los:active {
     transform: translateY(0) scale(0.98);
   }
   .lp-how-k:not(.on) {
     cursor: pointer;
-  }
-  .lp-how-k.on .lp-how-szene:hover {
-    transform: scale(1.015);
-    box-shadow: var(--sh-2);
   }
 }
 .lp-how-los:focus-visible i {
@@ -966,15 +1053,123 @@
   padding: var(--s-4);
   gap: var(--s-2);
 }
-.sz-grund {
+/* Karte hinter der Suche: erst blass und unscharf, nach dem Antippen zoomt sie scharf hinein */
+.sz-karte1 {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.35;
-  transform: scale(1.15);
-  animation: sz-schweben 9s var(--ease) infinite alternate;
+  opacity: 0.3;
+  filter: blur(2px) saturate(0.6);
+  transform-origin: 50% 45%;
+  animation: sz-zoom 1.2s var(--ease) 2.35s forwards;
+}
+@keyframes sz-zoom {
+  to {
+    opacity: 1;
+    filter: none;
+    transform: scale(1.5);
+  }
+}
+.sz-suchbox {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  animation: sz-suche-weg 0.45s var(--ease) 2.3s forwards;
+}
+@keyframes sz-suche-weg {
+  to {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.97);
+  }
+}
+/* der erste Vorschlag wird „angetippt“ */
+.sz-liste li:first-child {
+  animation:
+    sz-rein 0.35s var(--ease) 1.35s forwards,
+    sz-antippen 0.35s var(--ease) 1.95s forwards;
+}
+@keyframes sz-antippen {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.96);
+    background: color-mix(in srgb, var(--c-primary) 18%, transparent);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+  }
+}
+/* Pin fällt auf die Stadt */
+.sz-pin {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 45%;
+  color: var(--c-accent);
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.25));
+  animation: sz-pin 0.6s cubic-bezier(0.3, 1.45, 0.5, 1) 3.2s forwards;
+}
+.sz-pin svg {
+  display: block;
+}
+.sz-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 18px;
+  height: 6px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  animation: sz-boden 1.6s ease-out 3.8s infinite;
+  opacity: 0;
+}
+@keyframes sz-pin {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -260%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%);
+  }
+}
+@keyframes sz-boden {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+.sz-ortsname {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + 18px);
+  top: calc(45% - 34px);
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  box-shadow: var(--sh-2);
+  font: 700 12px / 1 var(--f-ui);
+  letter-spacing: 0.02em;
+  color: var(--c-ink);
+  opacity: 0;
+  animation: sz-rein 0.35s var(--ease) 3.65s forwards;
 }
 @keyframes sz-schweben {
   to {
@@ -1266,26 +1461,42 @@
   box-shadow:
     0 18px 28px -14px rgba(50, 35, 20, 0.5),
     0 3px 6px rgba(50, 35, 20, 0.14);
-  animation: sz-rahmen3 12s var(--ease) infinite;
+  animation: sz-rahmen3 20s var(--ease) infinite;
 }
 @keyframes sz-rahmen3 {
   0%,
-  28% {
+  17% {
     border-color: #c39a68;
+    border-width: 7px;
     height: calc(var(--skala) * 0.715);
   }
-  33%,
-  61% {
+  20%,
+  37% {
     border-color: #1d1d1d;
+    border-width: 7px;
     height: var(--skala);
   }
-  66%,
-  94% {
+  40%,
+  57% {
     border-color: #f6f4ef;
+    border-width: 7px;
     height: calc(var(--skala) * 0.817);
+  }
+  60%,
+  77% {
+    border-color: #c9cdd2;
+    border-width: 0;
+    height: calc(var(--skala) * 0.817);
+  }
+  80%,
+  97% {
+    border-color: transparent;
+    border-width: 0;
+    height: calc(var(--skala) * 0.715);
   }
   100% {
     border-color: #c39a68;
+    border-width: 7px;
     height: calc(var(--skala) * 0.715);
   }
 }
@@ -1297,10 +1508,27 @@
   border-radius: 1px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   pointer-events: none;
+  opacity: 0;
+  animation: sz-kante 20s var(--ease) infinite;
+}
+@keyframes sz-kante {
+  0%,
+  37% {
+    opacity: 0;
+  }
+  40%,
+  57% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
 }
 .sz-poster3 {
   position: absolute;
   inset: 8% 9%;
+  animation: sz-pp 20s var(--ease) infinite;
   overflow: hidden;
   container-type: size;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
@@ -1312,21 +1540,92 @@
   flex-direction: column;
   background: var(--papier);
   opacity: 0;
-  animation: sz-ps 12s var(--ease) infinite;
+  animation: sz-ps 20s var(--ease) infinite;
   animation-delay: calc(var(--j) * 4s);
 }
 .sz-ps:first-child {
   opacity: 1;
 }
+@keyframes sz-pp {
+  0%,
+  57% {
+    inset: 8% 9%;
+  }
+  60%,
+  97% {
+    inset: 0;
+  }
+  100% {
+    inset: 8% 9%;
+  }
+}
+/* Alu: matter Metallschimmer · Acryl: glänzender Lichtreflex */
+.sz-glanz-alu,
+.sz-glanz-acryl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.sz-glanz-alu {
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    transparent 35%,
+    transparent 65%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  animation: sz-glanz-alu 20s var(--ease) infinite;
+}
+.sz-glanz-acryl {
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.14) 24%,
+    transparent 25%,
+    transparent 72%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  animation: sz-glanz-acryl 20s var(--ease) infinite;
+}
+@keyframes sz-glanz-alu {
+  0%,
+  57% {
+    opacity: 0;
+  }
+  61%,
+  77% {
+    opacity: 1;
+  }
+  81%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sz-glanz-acryl {
+  0%,
+  77% {
+    opacity: 0;
+  }
+  81%,
+  97% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes sz-ps {
   0% {
     opacity: 0;
   }
-  4%,
-  31% {
+  3%,
+  18% {
     opacity: 1;
   }
-  36%,
+  21%,
   100% {
     opacity: 0;
   }
@@ -1430,11 +1729,31 @@
   font-style: normal;
   color: var(--c-ink);
   opacity: 0;
-  animation: sz-wert 12s var(--ease) infinite;
+  animation: sz-wert 20s var(--ease) infinite;
   animation-delay: calc(var(--j) * 4s);
 }
 .sz-werte > em:first-child {
   opacity: 1;
+}
+.sz-call > .sz-werte {
+  display: grid;
+}
+.sz-wb {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0;
+  animation: sz-wert 20s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s);
+}
+.sz-wb:first-child {
+  opacity: 1;
+}
+.sz-wb em {
+  font: 600 12px / 1.2 var(--f-ui);
+  font-style: normal;
+  color: var(--c-ink);
 }
 .sz-werte > em.fest {
   opacity: 1;
@@ -1445,12 +1764,12 @@
     opacity: 0;
     transform: translateY(4px);
   }
-  4%,
-  29% {
+  3%,
+  17% {
     opacity: 1;
     transform: none;
   }
-  33%,
+  20%,
   100% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1494,9 +1813,90 @@
 .szene-kasse {
   background: var(--c-bg);
 }
-.szene-kasse .sz-grund {
-  opacity: 0.22;
+/* Druckdatei: Druckbogen mit Schnittmarken auf Raster */
+.sz-bg-druck {
+  position: absolute;
+  inset: 0;
+  background-color: var(--c-bg);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--c-ink) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--c-ink) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 18px 18px;
+  animation: sz-bg-a 13s var(--ease) infinite;
 }
+.sz-bogen {
+  position: absolute;
+  inset: 16% 14% 10%;
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+.sz-bogen::after {
+  --m: color-mix(in srgb, var(--c-ink) 45%, transparent);
+  content: "";
+  position: absolute;
+  inset: -12px;
+  background:
+    linear-gradient(var(--m), var(--m)) left 12px top 0 / 1px 8px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 0 top 12px / 8px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 12px top 0 / 1px 8px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 0 top 12px / 8px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 12px bottom 0 / 1px 8px no-repeat,
+    linear-gradient(var(--m), var(--m)) left 0 bottom 12px / 8px 1px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 12px bottom 0 / 1px 8px no-repeat,
+    linear-gradient(var(--m), var(--m)) right 0 bottom 12px / 8px 1px no-repeat;
+}
+/* Wandbild: warme Wand */
+.sz-bg-wand {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 80% at 20% 0%,
+      rgba(255, 255, 255, 0.7),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--c-bg) 70%, #e2d8ca) 0%,
+      color-mix(in srgb, var(--c-bg) 40%, #d8ccbb) 100%
+    );
+  opacity: 0;
+  animation: sz-bg-b 13s var(--ease) infinite;
+}
+@keyframes sz-bg-a {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  51%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes sz-bg-b {
+  0%,
+  46% {
+    opacity: 0;
+  }
+  51%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 .sz-kasse2 {
   position: absolute;
   inset: 0;
@@ -1946,6 +2346,11 @@
   .lp-how-los i {
     width: 34px;
     height: 34px;
+  }
+  .lp-how-los::before {
+    width: 34px;
+    height: 34px;
+    margin-top: -17px;
   }
   .lp-how-k > .lp-how-zeit {
     display: none;

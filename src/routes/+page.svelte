@@ -115,10 +115,26 @@
 	const preisVon = (k: string, g: string) => euro((SORTIMENT as any)[k]?.groessen?.[g] ?? 0);
 	// Wand-Szene: EIN Rahmen verwandelt sich – Rahmenfarbe, Größe, Kartenstil und Preis im selben Takt
 	const WAND = [
-		{ rahmen: 'Holz · Natur', stil: 'vintage', b: 30, h: 40, preis: preisVon('gerahmt', '30x40') },
-		{ rahmen: 'Holz · Schwarz', stil: 'stadtplan', b: 50, h: 70, preis: preisVon('gerahmt', '50x70') },
-		{ rahmen: 'Holz · Weiß', stil: 'nachtgold', b: 40, h: 50, preis: preisVon('gerahmt', '40x50') }
-	].map((w) => ({ ...w, ...STIL_RUNDE.find((x) => x.id === w.stil) }));
+		{ art: 'natur', stil: 'vintage', b: 30, h: 40, c1: ['Rahmen', 'Holz · Natur'], c2: ['Passepartout', 'optional'], preis: preisVon('gerahmt', '30x40') },
+		{ art: 'schwarz', stil: 'stadtplan', b: 50, h: 70, c1: ['Rahmen', 'Holz · Schwarz'], c2: ['Passepartout', 'optional'], preis: preisVon('gerahmt', '50x70') },
+		{ art: 'weiss', stil: 'navy', b: 40, h: 50, c1: ['Rahmen', 'Holz · Weiß'], c2: ['Passepartout', 'optional'], preis: preisVon('gerahmt', '40x50') },
+		{ art: 'alu', stil: 'stadtplan', b: 40, h: 50, c1: ['Alu-Dibond', 'matt, rahmenlos'], c2: ['Aufhängung', 'inklusive'], preis: preisVon('alu', '40x50') },
+		{ art: 'acryl', stil: 'nachtgold', b: 30, h: 40, c1: ['Acrylglas', 'brillant'], c2: ['Wandhalterung', 'inklusive'], preis: preisVon('acryl', '30x40') }
+	].map((w) => ({ ...w, ...STIL_RUNDE.find((x) => x.id === w.stil), id: w.art }));
+	/** Hauptknopf in einer offenen Karte: Welle vom Klickpunkt, Feder-Effekt, Pfeil fliegt – dann die Aktion */
+	function losKlick(e: MouseEvent, los: () => void) {
+		const b = e.currentTarget as HTMLElement;
+		const r = b.getBoundingClientRect();
+		const tastatur = !e.detail;
+		b.style.setProperty('--rx', `${tastatur ? r.width / 2 : e.clientX - r.left}px`);
+		b.style.setProperty('--ry', `${tastatur ? r.height / 2 : e.clientY - r.top}px`);
+		b.classList.remove('klick');
+		void b.offsetWidth; // Animation neu starten
+		b.classList.add('klick');
+		setTimeout(() => b.classList.remove('klick'), 750);
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) los();
+		else setTimeout(los, 300);
+	}
 	const SCHRITTE = [
 		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
 		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Stile ansehen', los: () => zuAbschnitt('.lp-stile') },
@@ -759,21 +775,22 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={() => howAktiv === i && st.los()}>
 {#if st.id === 'suche'}
-<img class="sz-grund" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
-<div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp" aria-label="Bamberg">{#each [...'Bamberg'] as c, n (n)}<span style:--n={n}>{c}</span>{/each}</span><i class="sz-cursor"></i></div>
-<ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul>
+<img class="sz-karte1" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
+<span class="sz-pin"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 22s-7.5-6.6-7.5-12a7.5 7.5 0 0 1 15 0c0 5.4-7.5 12-7.5 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.8" fill="#fff"/></svg></span><span class="sz-ortsname">Bamberg</span>
+<div class="sz-suchbox"><div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp" aria-label="Bamberg">{#each [...'Bamberg'] as c, n (n)}<span style:--n={n}>{c}</span>{/each}</span><i class="sz-cursor"></i></div>
+<ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul></div>
 {:else if st.id === 'stil'}
 {#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
 <div class="sz-chips">{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
 {:else if st.id === 'wand'}
 <div class="sz-wand"><div class="sz-buehne"><div class="sz-rahmen3">
-<div class="sz-poster3">{#each WAND as w, j (w.stil)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}</div>
-<span class="sz-call" style:--x="calc(100% + 3.5px)" style:--y="12%" style:--l="26px" style:--n={0}><i></i><u></u><span><small>Rahmen</small><span class="sz-werte">{#each WAND as w, j (w.stil)}<em style:--j={j}>{w.rahmen}</em>{/each}</span></span></span>
-<span class="sz-call" style:--x="95.5%" style:--y="72%" style:--l="40px" style:--n={1}><i></i><u></u><span><small>Passepartout</small><span class="sz-werte"><em class="fest">Optional</em></span></span></span>
-<span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.stil)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
+<div class="sz-poster3">{#each WAND as w, j (w.id)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}<span class="sz-glanz-alu"></span><span class="sz-glanz-acryl"></span></div>
+<span class="sz-call" style:--x="calc(100% + 3.5px)" style:--y="12%" style:--l="26px" style:--n={0}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c1[0]}</small><em>{w.c1[1]}</em></span>{/each}</span></span>
+<span class="sz-call" style:--x="95.5%" style:--y="72%" style:--l="40px" style:--n={1}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c2[0]}</small><em>{w.c2[1]}</em></span>{/each}</span></span>
+<span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.id)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
 </div></div></div>
 {:else}
-<img class="sz-grund" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
+<span class="sz-bg-druck"><span class="sz-bogen"></span></span><span class="sz-bg-wand"></span>
 <div class="sz-kasse2">
 <div class="sz-weg"><span>Druckdatei</span><span>Wandbild</span><i></i></div>
 <div class="sz-phase sz-ph-dl">
@@ -790,7 +807,7 @@
 {/if}
 </div>
 </div></div>
-<button type="button" class="lp-how-los" tabindex={howAktiv === i ? 0 : -1} onclick={() => (howAktiv === i ? st.los() : (howAktiv = i))}><span>{st.los_text}</span><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
+<button type="button" class="lp-how-los" tabindex={howAktiv === i ? 0 : -1} onclick={(e) => (howAktiv === i ? losKlick(e, st.los) : (howAktiv = i))}><span>{st.los_text}</span><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M9 7h8v8"/></svg></i></button>
 {#if howAktiv === i}<span class="lp-how-zeit" onanimationend={() => (howAktiv = (i + 1) % SCHRITTE.length)}></span>{/if}
 </article>
 {/each}
