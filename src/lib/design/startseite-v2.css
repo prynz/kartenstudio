@@ -916,7 +916,7 @@
   transform-origin: left;
   transform: scaleX(0);
   opacity: 0.55;
-  animation: lp-how-zeit 6s linear forwards;
+  animation: lp-how-zeit 9s linear forwards;
   animation-play-state: paused;
 }
 .lp-how-reihe.laeuft:not(:hover):not(:focus-within) .lp-how-zeit {
@@ -1099,8 +1099,8 @@
   inset: 0;
   background: var(--papier);
   opacity: 0;
-  animation: sz-wechsel 8s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 2s - 0.6s);
+  animation: sz-wechsel 10s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 2.5s - 0.6s);
 }
 .sz-ebene:first-child {
   opacity: 1;
@@ -1202,8 +1202,8 @@
   opacity: 0;
   animation:
     sz-rein 0.35s var(--ease) forwards,
-    sz-ring 8s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 0.08s + 0.2s), calc(var(--j) * 2s - 0.6s);
+    sz-ring 10s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 0.08s + 0.2s), calc(var(--j) * 2.5s - 0.6s);
 }
 @keyframes sz-ring {
   0%,
@@ -1250,10 +1250,10 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding-bottom: 10%;
+  padding: 12% 0 8%;
   opacity: 0;
-  animation: sz-var 9s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 3s);
+  animation: sz-var 12s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s);
 }
 .sz-var:first-child {
   opacity: 1;
@@ -1275,9 +1275,65 @@
     transform: translateY(-6px) scale(1.01);
   }
 }
+.sz-rahmenwahl {
+  position: absolute;
+  z-index: 3;
+  top: var(--s-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: var(--sh-1);
+  white-space: nowrap;
+}
+.sz-rahmenwahl span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--r-pill);
+  font: 600 10.5px / 1 var(--f-ui);
+  color: var(--c-muted);
+}
+.sz-rahmenwahl i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--farbe);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+/* die gerade gezeigte Ausführung leuchtet auf (gleicher 12-s-Takt wie die Rahmen) */
+.sz-rahmenwahl span[style*="--v"] {
+  animation: sz-rw 12s var(--ease) infinite;
+  animation-delay: calc(var(--v) * 4s);
+}
+@keyframes sz-rw {
+  0%,
+  2% {
+    background: transparent;
+    color: var(--c-muted);
+  }
+  6%,
+  28% {
+    background: var(--c-primary);
+    color: #fff;
+  }
+  32%,
+  100% {
+    background: transparent;
+    color: var(--c-muted);
+  }
+}
 .sz-rahmen2 {
   position: relative;
-  /* maßstäblich: 70 cm Bildhöhe = --wand-skala der Wandhöhe */
+  /* etwas nach links, damit die Hinweise rechts an der Wand Platz haben */
+  margin-right: 84px;
+  /* Größen zueinander angedeutet (gemildert): 70 cm Bildhöhe = --wand-skala der Wandhöhe */
   height: calc(var(--hk) * var(--wand-skala, 76%));
   aspect-ratio: var(--a);
   box-shadow:
@@ -1313,7 +1369,7 @@
   background: #fff;
 }
 .sz-eiche .sz-rahmen2 > .sz-bild {
-  inset: 11%;
+  inset: 7%;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .sz-schwarz .sz-rahmen2 {
@@ -1348,8 +1404,8 @@
   gap: 6px;
   white-space: nowrap;
   opacity: 0;
-  animation: sz-tip 9s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 3s + 0.45s + var(--n) * 0.18s);
+  animation: sz-tip 12s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s + 0.45s + var(--n) * 0.18s);
 }
 .sz-tip i {
   flex: none;
@@ -1366,19 +1422,19 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   box-shadow: var(--sh-1);
-  font: 600 11px / 1 var(--f-ui);
+  font: 600 11px / 1.25 var(--f-ui);
   color: var(--c-ink);
+  white-space: normal;
+  max-width: 7.5em;
 }
-/* Material: Punkt auf der rechten Kante, Etikett nach innen */
+/* Hinweise sitzen außen an der Wand und zeigen auf die Rahmenkante – das Poster bleibt frei */
 .sz-tip1 {
   top: 14%;
-  right: -5px;
-  flex-direction: row-reverse;
+  left: calc(100% - 5px);
 }
-/* Ausstattung: Punkt auf der linken Kante, Etikett nach innen */
 .sz-tip2 {
-  top: 58%;
-  left: -5px;
+  top: 54%;
+  left: calc(100% - 5px);
 }
 @keyframes sz-tip {
   0%,
@@ -1406,8 +1462,8 @@
   border: solid color-mix(in srgb, var(--c-ink) 55%, transparent);
   border-width: 0 1px;
   opacity: 0;
-  animation: sz-tip 9s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 3s + 0.8s);
+  animation: sz-tip 12s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s + 0.8s);
 }
 .sz-masz::before {
   content: "";
@@ -1430,7 +1486,7 @@
   white-space: nowrap;
 }
 
-/* 4 · Bestellen: zwei Wege im Wechsel (10 s) – Druckdatei (0–48 %) und Wandbild (50–98 %) */
+/* 4 · Bestellen: zwei Wege im Wechsel (13 s) – Druckdatei (0–48 %) und Wandbild (50–98 %) */
 .szene-kasse {
   background: var(--c-bg);
 }
@@ -1463,7 +1519,7 @@
   padding: 7px 12px;
   text-align: center;
   color: var(--c-muted);
-  animation: sz-weg-a 10s var(--ease) infinite;
+  animation: sz-weg-a 13s var(--ease) infinite;
 }
 .sz-weg span + span {
   animation-name: sz-weg-b;
@@ -1476,7 +1532,7 @@
   width: calc(50% - 3px);
   border-radius: var(--r-pill);
   background: var(--c-primary);
-  animation: sz-weg-ind 10s var(--ease) infinite;
+  animation: sz-weg-ind 13s var(--ease) infinite;
 }
 @keyframes sz-weg-ind {
   0%,
@@ -1527,10 +1583,10 @@
   opacity: 0;
 }
 .sz-ph-dl {
-  animation: sz-ph-a 10s var(--ease) infinite;
+  animation: sz-ph-a 13s var(--ease) infinite;
 }
 .sz-ph-wand {
-  animation: sz-ph-b 10s var(--ease) infinite;
+  animation: sz-ph-b 13s var(--ease) infinite;
 }
 @keyframes sz-ph-a {
   0% {
@@ -1638,7 +1694,7 @@
 }
 /* Download: Knopf wird gedrückt, Ladebalken füllt sich */
 .sz-laden {
-  animation: sz-druck-a 10s var(--ease) infinite;
+  animation: sz-druck-a 13s var(--ease) infinite;
 }
 .sz-laden i {
   position: absolute;
@@ -1646,7 +1702,7 @@
   background: var(--c-primary-2);
   transform-origin: left;
   transform: scaleX(0);
-  animation: sz-ladebalken 10s var(--ease) infinite;
+  animation: sz-ladebalken 13s var(--ease) infinite;
 }
 @keyframes sz-druck-a {
   0%,
@@ -1688,7 +1744,7 @@
   white-space: nowrap;
   box-shadow: var(--sh-1);
   opacity: 0;
-  animation: sz-ok 10s var(--ease) infinite;
+  animation: sz-ok 13s var(--ease) infinite;
 }
 .sz-ok svg {
   padding: 2px;
@@ -1729,7 +1785,7 @@
   box-shadow: var(--sh-1);
 }
 .sz-prod span.sz-wahl {
-  animation: sz-wahl 10s var(--ease) infinite;
+  animation: sz-wahl 13s var(--ease) infinite;
 }
 @keyframes sz-wahl {
   0%,
@@ -1750,7 +1806,7 @@
   }
 }
 .sz-ph-wand .sz-posten2 {
-  animation: sz-posten-b 10s var(--ease) infinite;
+  animation: sz-posten-b 13s var(--ease) infinite;
 }
 @keyframes sz-posten-b {
   0%,
@@ -1765,7 +1821,7 @@
   }
 }
 .sz-ph-wand .sz-knopf2 {
-  animation: sz-druck-b 10s var(--ease) infinite;
+  animation: sz-druck-b 13s var(--ease) infinite;
 }
 @keyframes sz-druck-b {
   0%,
@@ -1800,7 +1856,7 @@
   font: 700 9px / 1 var(--f-ui);
   text-decoration: none;
   opacity: 0;
-  animation: sz-badge 10s var(--ease) infinite;
+  animation: sz-badge 13s var(--ease) infinite;
 }
 @keyframes sz-badge {
   0%,
@@ -1866,7 +1922,7 @@
     position: relative;
     inset: auto;
     height: 260px;
-    --wand-skala: 60%;
+    --wand-skala: 66%;
     margin-top: var(--s-3);
   }
   .lp-how-k > .lp-how-los {
@@ -1889,6 +1945,18 @@
   }
   .lp-how-k > .lp-how-zeit {
     display: none;
+  }
+}
+
+/* Handy: breite Szene – Hinweise links und rechts außen, Rahmen mittig */
+@media (max-width: 960px) {
+  .sz-rahmen2 {
+    margin-right: 0;
+  }
+  .sz-tip2 {
+    left: auto;
+    right: calc(100% - 5px);
+    flex-direction: row-reverse;
   }
 }
 
