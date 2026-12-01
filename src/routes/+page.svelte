@@ -113,18 +113,12 @@
 	}
 	// Wand-Szene: drei echte Produkte, maßstäblich zueinander, Preise aus dem Katalog
 	const preisVon = (k: string, g: string) => euro((SORTIMENT as any)[k]?.groessen?.[g] ?? 0);
+	// Wand-Szene: EIN Rahmen verwandelt sich – Rahmenfarbe, Größe, Kartenstil und Preis im selben Takt
 	const WAND = [
-		{ id: 'eiche', bild: 'n-bamberg-stadtplan', b: 30, h: 40, tipps: ['Holzrahmen Natur', 'Mit Passepartout'], preis: preisVon('gerahmt', '30x40') },
-		{ id: 'schwarz', bild: 'n-nuernberg-gold', b: 50, h: 70, tipps: ['Holzrahmen Schwarz', 'Mattes Premium-Papier'], preis: preisVon('gerahmt', '50x70') },
-		{ id: 'alu', bild: 'n-regensburg-schwarz', b: 40, h: 50, tipps: ['Alu-Dibond, matt', 'Mit Aufhängung'], preis: preisVon('alu', '40x50') }
-	];
-	// Rahmen-Leiste in der Wand-Szene: v = Platz im Wechsel (Weiß gibt es auch, wird aber nicht gezeigt)
-	const RAHMEN_WAHL = [
-		{ id: 'eiche', name: 'Natur', farbe: '#c39a68', v: 0 },
-		{ id: 'schwarz', name: 'Schwarz', farbe: '#1f1f1f', v: 1 },
-		{ id: 'weiss', name: 'Weiß', farbe: '#ffffff', v: undefined },
-		{ id: 'alu', name: 'Alu', farbe: '#c9ccd0', v: 2 }
-	];
+		{ rahmen: 'Holz · Natur', stil: 'vintage', b: 30, h: 40, preis: preisVon('gerahmt', '30x40') },
+		{ rahmen: 'Holz · Schwarz', stil: 'stadtplan', b: 50, h: 70, preis: preisVon('gerahmt', '50x70') },
+		{ rahmen: 'Holz · Weiß', stil: 'nachtgold', b: 40, h: 50, preis: preisVon('gerahmt', '40x50') }
+	].map((w) => ({ ...w, ...STIL_RUNDE.find((x) => x.id === w.stil) }));
 	const SCHRITTE = [
 		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
 		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Stile ansehen', los: () => zuAbschnitt('.lp-stile') },
@@ -772,7 +766,12 @@
 {#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
 <div class="sz-chips">{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
 {:else if st.id === 'wand'}
-<div class="sz-wand"><div class="sz-rahmenwahl">{#each RAHMEN_WAHL as r (r.id)}<span style:--farbe={r.farbe} style:--v={r.v}><i></i>{r.name}</span>{/each}</div>{#each WAND as v, j (v.id)}<div class="sz-var sz-{v.id}" style:--j={j} style:--hk={Math.pow(v.h / 70, 0.6).toFixed(3)} style:--a={`${v.b} / ${v.h}`}><div class="sz-rahmen2"><span class="sz-bild"><img src={asset(`startseite/poster-${v.bild}.webp` as any)} alt="" loading="lazy" decoding="async" /></span>{#each v.tipps as t, n (t)}<span class={`sz-tip sz-tip${n + 1}`} style:--n={n}><i></i><b>{t}</b></span>{/each}<span class="sz-masz"><b>{v.b} × {v.h} cm · {v.preis}</b></span></div></div>{/each}</div>
+<div class="sz-wand"><div class="sz-buehne"><div class="sz-rahmen3">
+<div class="sz-poster3">{#each WAND as w, j (w.stil)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}</div>
+<span class="sz-call" style:--x="calc(100% + 3.5px)" style:--y="12%" style:--l="26px" style:--n={0}><i></i><u></u><span><small>Rahmen</small><span class="sz-werte">{#each WAND as w, j (w.stil)}<em style:--j={j}>{w.rahmen}</em>{/each}</span></span></span>
+<span class="sz-call" style:--x="95.5%" style:--y="72%" style:--l="40px" style:--n={1}><i></i><u></u><span><small>Passepartout</small><span class="sz-werte"><em class="fest">Optional</em></span></span></span>
+<span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.stil)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
+</div></div></div>
 {:else}
 <img class="sz-grund" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
 <div class="sz-kasse2">

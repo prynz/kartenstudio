@@ -1229,7 +1229,9 @@
   }
 }
 
-/* 3 · Wand: drei echte Produkte im Wechsel, maßstäblich (70 cm = 64 % der Wandhöhe), mit Hinweisen */
+/* 3 · Wand: EIN Rahmen verwandelt sich (12-s-Takt, alle 4 s): Holz Natur 30×40 → Schwarz 50×70 → Weiß 40×50.
+   Poster = scharfe Karte + echte Schrift (wächst mit dem Rahmen), Untertitel nur als Linie angedeutet.
+   Erklärungen: blinkender Punkt + feine Linie + Beschriftung (keine Blasen). */
 .sz-wand {
   position: absolute;
   inset: 0;
@@ -1245,225 +1247,224 @@
       color-mix(in srgb, var(--c-bg) 40%, #d8ccbb) 100%
     );
 }
-.sz-var {
+.sz-buehne {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 12% 0 8%;
-  opacity: 0;
-  animation: sz-var 12s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 4s);
+  padding: 4% 0 14%;
 }
-.sz-var:first-child {
-  opacity: 1;
-}
-/* nacheinander: aus bei 28–32 %, die nächste kommt bei 33 % – nie zwei Rahmen übereinander */
-@keyframes sz-var {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  6%,
-  28% {
-    opacity: 1;
-    transform: none;
-  }
-  32%,
-  100% {
-    opacity: 0;
-    transform: translateY(-6px) scale(1.01);
-  }
-}
-.sz-rahmenwahl {
-  position: absolute;
-  z-index: 3;
-  top: var(--s-3);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: var(--sh-1);
-  white-space: nowrap;
-}
-.sz-rahmenwahl span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: var(--r-pill);
-  font: 600 10.5px / 1 var(--f-ui);
-  color: var(--c-muted);
-}
-.sz-rahmenwahl i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--farbe);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
-}
-/* die gerade gezeigte Ausführung leuchtet auf (gleicher 12-s-Takt wie die Rahmen) */
-.sz-rahmenwahl span[style*="--v"] {
-  animation: sz-rw 12s var(--ease) infinite;
-  animation-delay: calc(var(--v) * 4s);
-}
-@keyframes sz-rw {
-  0%,
-  2% {
-    background: transparent;
-    color: var(--c-muted);
-  }
-  6%,
-  28% {
-    background: var(--c-primary);
-    color: #fff;
-  }
-  32%,
-  100% {
-    background: transparent;
-    color: var(--c-muted);
-  }
-}
-.sz-rahmen2 {
+.sz-rahmen3 {
+  --skala: var(--wand-skala, 70%);
   position: relative;
-  /* etwas nach links, damit die Hinweise rechts an der Wand Platz haben */
-  margin-right: 84px;
-  /* Größen zueinander angedeutet (gemildert): 70 cm Bildhöhe = --wand-skala der Wandhöhe */
-  height: calc(var(--hk) * var(--wand-skala, 76%));
-  aspect-ratio: var(--a);
+  box-sizing: border-box;
+  height: calc(var(--skala) * 0.715);
+  aspect-ratio: 3 / 4;
+  margin-right: 118px; /* Platz rechts für die Erklärungen */
+  border: 7px solid #c39a68;
+  background: #fbfaf7; /* Passepartout */
   box-shadow:
     0 18px 28px -14px rgba(50, 35, 20, 0.5),
     0 3px 6px rgba(50, 35, 20, 0.14);
+  animation: sz-rahmen3 12s var(--ease) infinite;
 }
-.sz-rahmen2 > .sz-bild {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: #fff;
+@keyframes sz-rahmen3 {
+  0%,
+  28% {
+    border-color: #c39a68;
+    height: calc(var(--skala) * 0.715);
+  }
+  33%,
+  61% {
+    border-color: #1d1d1d;
+    height: var(--skala);
+  }
+  66%,
+  94% {
+    border-color: #f6f4ef;
+    height: calc(var(--skala) * 0.817);
+  }
+  100% {
+    border-color: #c39a68;
+    height: calc(var(--skala) * 0.715);
+  }
 }
-.sz-rahmen2 img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transform: scale(
-    1.02
-  ); /* Fotokante des Posters nicht als hellen Rand zeigen */
-}
-/* Materialien */
-.sz-eiche .sz-rahmen2 {
-  border: 6px solid #c39a68;
-  border-image: linear-gradient(
-      135deg,
-      #d6b07e,
-      #b2864f 45%,
-      #c99f6b 70%,
-      #a77a45
-    )
-    1;
-  background: #fff;
-}
-.sz-eiche .sz-rahmen2 > .sz-bild {
-  inset: 7%;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
-}
-.sz-schwarz .sz-rahmen2 {
-  border: 6px solid #1f1f1f;
-  border-image: linear-gradient(135deg, #3a3a3a, #141414 50%, #2a2a2a) 1;
-}
-.sz-alu .sz-rahmen2 {
-  box-shadow:
-    5px 16px 22px -10px rgba(50, 35, 20, 0.45),
-    0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.sz-alu .sz-rahmen2::after {
-  /* leichter Schimmer der Alu-Oberfläche */
+/* weißer Rahmen braucht eine feine Kante, sonst verschwindet er auf der hellen Wand */
+.sz-rahmen3::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    transparent 35%,
-    transparent 70%,
-    rgba(255, 255, 255, 0.12) 100%
-  );
+  inset: -7px;
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   pointer-events: none;
 }
-/* Hinweise: Punkt am Rahmen + Etikett */
-.sz-tip {
+.sz-poster3 {
   position: absolute;
-  z-index: 2;
+  inset: 8% 9%;
+  overflow: hidden;
+  container-type: size;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+.sz-ps {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  flex-direction: column;
+  background: var(--papier);
   opacity: 0;
-  animation: sz-tip 12s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 4s + 0.45s + var(--n) * 0.18s);
+  animation: sz-ps 12s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s);
 }
-.sz-tip i {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 28%, transparent);
+.sz-ps:first-child {
+  opacity: 1;
 }
-.sz-tip b {
-  padding: 5px 9px;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: var(--sh-1);
-  font: 600 11px / 1.25 var(--f-ui);
-  color: var(--c-ink);
-  white-space: normal;
-  max-width: 7.5em;
-}
-/* Hinweise sitzen außen an der Wand und zeigen auf die Rahmenkante – das Poster bleibt frei */
-.sz-tip1 {
-  top: 14%;
-  left: calc(100% - 5px);
-}
-.sz-tip2 {
-  top: 54%;
-  left: calc(100% - 5px);
-}
-@keyframes sz-tip {
-  0%,
-  2% {
+@keyframes sz-ps {
+  0% {
     opacity: 0;
-    transform: scale(0.85);
   }
-  6%,
-  27% {
+  4%,
+  31% {
     opacity: 1;
-    transform: none;
   }
-  31%,
+  36%,
   100% {
     opacity: 0;
   }
 }
-/* Maßlinie unter dem Bild */
+.sz-ps img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sz-ps b {
+  padding: 6cqh 0 0;
+  text-align: center;
+  font: 700 10.5cqw / 1 var(--f-ui);
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: var(--tinte);
+}
+/* Untertitel/Koordinaten nur angedeutet */
+.sz-ps i {
+  display: block;
+  width: 34%;
+  height: max(1.5px, 1.1cqw);
+  margin: 3cqh auto 6cqh;
+  border-radius: 2px;
+  background: var(--tinte);
+  opacity: 0.3;
+}
+/* Erklärung: blinkender Punkt + Linie + Beschriftung */
+.sz-call {
+  position: absolute;
+  z-index: 2;
+  top: var(--y);
+  left: var(--x);
+  display: flex;
+  align-items: center;
+}
+.sz-call > i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 2px #fff;
+  animation: sz-puls 1.8s ease-out infinite;
+}
+@keyframes sz-puls {
+  0% {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 2px color-mix(in srgb, var(--c-accent) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 11px transparent;
+  }
+}
+.sz-call > u {
+  flex: none;
+  display: block;
+  width: var(--l);
+  height: 1px;
+  background: color-mix(in srgb, var(--c-ink) 45%, transparent);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: sz-linie 0.45s var(--ease) forwards;
+  animation-delay: calc(0.45s + var(--n) * 0.2s);
+}
+@keyframes sz-linie {
+  to {
+    transform: none;
+  }
+}
+.sz-call > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 7px;
+  white-space: nowrap;
+  opacity: 0;
+  animation: sz-rein 0.35s var(--ease) forwards;
+  animation-delay: calc(0.8s + var(--n) * 0.2s);
+}
+.sz-call small {
+  font: 600 9px / 1 var(--f-ui);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+/* wechselnde Werte liegen übereinander und blenden im Takt */
+.sz-werte {
+  display: grid;
+}
+.sz-werte > em {
+  grid-area: 1 / 1;
+  font: 600 12px / 1.2 var(--f-ui);
+  font-style: normal;
+  color: var(--c-ink);
+  opacity: 0;
+  animation: sz-wert 12s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s);
+}
+.sz-werte > em:first-child {
+  opacity: 1;
+}
+.sz-werte > em.fest {
+  opacity: 1;
+  animation: none;
+}
+@keyframes sz-wert {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  4%,
+  29% {
+    opacity: 1;
+    transform: none;
+  }
+  33%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* Maßlinie unter dem Rahmen */
 .sz-masz {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 12px);
+  left: -7px;
+  right: -7px;
+  top: calc(100% + 14px);
   height: 9px;
-  border: solid color-mix(in srgb, var(--c-ink) 55%, transparent);
+  border: solid color-mix(in srgb, var(--c-ink) 50%, transparent);
   border-width: 0 1px;
-  opacity: 0;
-  animation: sz-tip 12s var(--ease) infinite;
-  animation-delay: calc(var(--j) * 4s + 0.8s);
 }
 .sz-masz::before {
   content: "";
@@ -1471,19 +1472,22 @@
   left: 0;
   right: 0;
   top: 4px;
-  border-top: 1px solid color-mix(in srgb, var(--c-ink) 55%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 50%, transparent);
 }
-.sz-masz b {
+.sz-masz .sz-werte {
   position: absolute;
   left: 50%;
-  top: 14px;
+  top: 15px;
   transform: translateX(-50%);
+  white-space: nowrap;
+}
+.sz-masz .sz-werte > em {
+  justify-self: center;
   padding: 4px 9px;
   border-radius: var(--r-pill);
   background: var(--c-primary);
   color: #fff;
-  font: 600 11px / 1 var(--f-ui);
-  white-space: nowrap;
+  font-size: 11px;
 }
 
 /* 4 · Bestellen: zwei Wege im Wechsel (13 s) – Druckdatei (0–48 %) und Wandbild (50–98 %) */
@@ -1948,18 +1952,6 @@
   }
 }
 
-/* Handy: breite Szene – Hinweise links und rechts außen, Rahmen mittig */
-@media (max-width: 960px) {
-  .sz-rahmen2 {
-    margin-right: 0;
-  }
-  .sz-tip2 {
-    left: auto;
-    right: calc(100% - 5px);
-    flex-direction: row-reverse;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lp-how-k,
   .lp-how-k *,
@@ -1979,8 +1971,8 @@
   .sz-liste li,
   .sz-ph-dl,
   .sz-ph-dl *,
-  .sz-var:first-child .sz-tip,
-  .sz-var:first-child .sz-masz,
+  .sz-call > u,
+  .sz-call > span,
   .sz-haken,
   .sz-chips span {
     opacity: 1;
