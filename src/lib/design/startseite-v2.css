@@ -1813,45 +1813,378 @@
 .szene-kasse {
   background: var(--c-bg);
 }
-/* Druckdatei: Druckbogen mit Schnittmarken auf Raster */
+/* Druckdatei: tiefes Waldgrün mit warmem Schimmer */
 .sz-bg-druck {
   position: absolute;
   inset: 0;
-  background-color: var(--c-bg);
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--c-ink) 6%, transparent) 1px,
-      transparent 1px
+  background:
+    radial-gradient(
+      70% 55% at 78% 12%,
+      color-mix(in srgb, var(--c-accent) 38%, transparent),
+      transparent 70%
     ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--c-ink) 6%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 18px 18px;
+    radial-gradient(
+      70% 60% at 8% 100%,
+      color-mix(in srgb, var(--c-primary-2) 90%, transparent),
+      transparent 70%
+    ),
+    var(--c-primary);
   animation: sz-bg-a 13s var(--ease) infinite;
 }
-.sz-bogen {
-  position: absolute;
-  inset: 16% 14% 10%;
-  background: #fff;
-  box-shadow: var(--sh-1);
+/* ---------- Download-Ablauf (13-s-Takt, Phase 0–48 %) ---------- */
+.sz-ph-dl {
+  top: 58px;
+  gap: var(--s-4);
+  align-items: center;
 }
-.sz-bogen::after {
-  --m: color-mix(in srgb, var(--c-ink) 45%, transparent);
+.sz-dl-buehne {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 1 · Poster wird druckfertig gerechnet (Scan-Linie), dann fliegt es in den Knopf */
+.sz-dl-poster {
+  position: relative;
+  height: 100%;
+  max-height: 260px;
+  aspect-ratio: 3 / 4;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow:
+    0 22px 40px -18px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform-origin: 50% 100%;
+  animation: sz-dl-poster 13s var(--ease) infinite;
+}
+.sz-dl-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+  animation: sz-dl-scharf 13s var(--ease) infinite;
+}
+.sz-scan {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  height: 3px;
+  top: 0;
+  border-radius: 3px;
+  background: var(--c-accent);
+  box-shadow:
+    0 0 12px 3px color-mix(in srgb, var(--c-accent) 70%, transparent),
+    0 -26px 30px -6px color-mix(in srgb, var(--c-accent) 22%, transparent);
+  opacity: 0;
+  animation: sz-scan 13s linear infinite;
+}
+.sz-dl-tag {
+  position: absolute;
+  right: -10px;
+  bottom: 12%;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+  color: #fff;
+  font: 700 11px / 1 var(--f-ui);
+  letter-spacing: 0.02em;
+  box-shadow: var(--sh-2);
+  opacity: 0;
+  animation: sz-dl-tag 13s var(--ease) infinite;
+}
+@keyframes sz-dl-poster {
+  0%,
+  2% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  5%,
+  27% {
+    opacity: 1;
+    transform: none;
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: translateY(46%) scale(0.18);
+  }
+}
+@keyframes sz-dl-scharf {
+  0%,
+  6% {
+    filter: blur(3px) saturate(0.4);
+  }
+  16%,
+  100% {
+    filter: none;
+  }
+}
+@keyframes sz-scan {
+  0%,
+  5% {
+    top: 0;
+    opacity: 0;
+  }
+  6% {
+    top: 0;
+    opacity: 1;
+  }
+  15% {
+    top: 100%;
+    opacity: 1;
+  }
+  17%,
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes sz-dl-tag {
+  0%,
+  16% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  18%,
+  27% {
+    opacity: 1;
+    transform: none;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+/* 2 · Knopf wird zum Kreis mit Fortschrittsring, dann Haken */
+.sz-dl-knopf {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: min(230px, 100%);
+  height: 46px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-primary);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  animation: sz-dl-knopf 13s var(--ease) infinite;
+}
+.sz-dl-knopf {
+  /* eine Spalte genau so breit wie der Knopf – sonst sitzen Ring und Haken neben dem Kreis */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sz-dl-knopf > * {
+  grid-area: 1 / 1;
+  justify-self: center;
+  align-self: center;
+}
+.sz-dl-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 13px / 1 var(--f-ui);
+  white-space: nowrap;
+  animation: sz-dl-text 13s var(--ease) infinite;
+}
+.sz-dl-ring {
+  width: 46px;
+  height: 46px;
+  transform: rotate(-90deg);
+  opacity: 0;
+  animation: sz-dl-ring-an 13s var(--ease) infinite;
+}
+.sz-dl-ring circle {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 126;
+  stroke-dashoffset: 126;
+  animation: sz-dl-ring 13s linear infinite;
+}
+.sz-dl-pfeil {
+  opacity: 0;
+  animation: sz-dl-pfeil 13s var(--ease) infinite;
+}
+.sz-dl-haken {
+  color: #fff;
+  opacity: 0;
+  transform: scale(0);
+  animation: sz-dl-haken 13s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+}
+.sz-dl-knopf::after {
   content: "";
   position: absolute;
-  inset: -12px;
-  background:
-    linear-gradient(var(--m), var(--m)) left 12px top 0 / 1px 8px no-repeat,
-    linear-gradient(var(--m), var(--m)) left 0 top 12px / 8px 1px no-repeat,
-    linear-gradient(var(--m), var(--m)) right 12px top 0 / 1px 8px no-repeat,
-    linear-gradient(var(--m), var(--m)) right 0 top 12px / 8px 1px no-repeat,
-    linear-gradient(var(--m), var(--m)) left 12px bottom 0 / 1px 8px no-repeat,
-    linear-gradient(var(--m), var(--m)) left 0 bottom 12px / 8px 1px no-repeat,
-    linear-gradient(var(--m), var(--m)) right 12px bottom 0 / 1px 8px no-repeat,
-    linear-gradient(var(--m), var(--m)) right 0 bottom 12px / 8px 1px no-repeat;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 2px solid var(--c-accent);
+  opacity: 0;
+  animation: sz-dl-puls 13s ease-out infinite;
 }
+@keyframes sz-dl-knopf {
+  0%,
+  19% {
+    width: min(230px, 100%);
+    background: #fff;
+    transform: none;
+  }
+  20% {
+    width: min(230px, 100%);
+    background: #fff;
+    transform: scale(0.95);
+  }
+  23%,
+  30% {
+    width: 46px;
+    background: #fff;
+    transform: none;
+  }
+  32%,
+  100% {
+    width: 46px;
+    background: var(--c-accent);
+    transform: none;
+  }
+}
+@keyframes sz-dl-text {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sz-dl-ring-an {
+  0%,
+  22% {
+    opacity: 0;
+  }
+  23%,
+  31% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sz-dl-ring {
+  0%,
+  23% {
+    stroke-dashoffset: 126;
+  }
+  30%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sz-dl-pfeil {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  24%,
+  29% {
+    opacity: 1;
+    transform: none;
+  }
+  26.5% {
+    opacity: 1;
+    transform: translateY(3px);
+  }
+  31%,
+  100% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes sz-dl-haken {
+  0%,
+  31% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  34%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sz-dl-puls {
+  0%,
+  32% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  33% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+/* 3 · an der Stelle des Posters erscheint die fertige Datei */
+.sz-dl-datei {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, #fff 94%, transparent);
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -40%) scale(0.9);
+  animation: sz-dl-datei 13s cubic-bezier(0.3, 1.3, 0.5, 1) infinite;
+}
+.sz-dl-datei svg {
+  flex: none;
+}
+.sz-dl-datei span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sz-dl-datei b {
+  font: 700 13px / 1.1 var(--f-ui);
+  color: var(--c-ink);
+}
+.sz-dl-datei small {
+  font: 600 11px / 1 var(--f-ui);
+  color: var(--c-primary);
+}
+@keyframes sz-dl-datei {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.9);
+  }
+  36%,
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Wandbild: warme Wand */
 .sz-bg-wand {
   position: absolute;
@@ -2375,7 +2708,7 @@
   }
   .sz-liste li,
   .sz-ph-dl,
-  .sz-ph-dl *,
+  .sz-dl-poster,
   .sz-call > u,
   .sz-call > span,
   .sz-haken,

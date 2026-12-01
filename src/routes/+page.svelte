@@ -790,13 +790,13 @@
 <span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.id)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
 </div></div></div>
 {:else}
-<span class="sz-bg-druck"><span class="sz-bogen"></span></span><span class="sz-bg-wand"></span>
+<span class="sz-bg-druck"></span><span class="sz-bg-wand"></span>
 <div class="sz-kasse2">
 <div class="sz-weg"><span>Druckdatei</span><span>Wandbild</span><i></i></div>
 <div class="sz-phase sz-ph-dl">
-<div class="sz-posten2"><span class="sz-mini"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Druckdatei</b><small>PDF · 300 dpi</small></span><em>{preisVon('download', '30x40')}</em></div>
-<div class="sz-knopf2 sz-laden"><span>Herunterladen</span><i></i></div>
-<div class="sz-ok"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Sofort auf deinem Gerät</div>
+<div class="sz-dl-buehne"><div class="sz-dl-poster"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /><span class="sz-scan"></span><span class="sz-dl-tag">PDF · 300 dpi</span></div>
+<div class="sz-dl-datei"><svg viewBox="0 0 32 40" width="30" height="38"><path d="M3 2h18l8 8v28H3z" fill="var(--c-accent)"/><path d="M21 2v8h8" fill="var(--c-accent-ink)"/><text x="16" y="29" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Inter, sans-serif">PDF</text></svg><span><b>Bamberg_30x40.pdf</b><small>✓ Sofort auf deinem Gerät · {preisVon('download', '30x40')}</small></span></div></div>
+<div class="sz-dl-knopf"><span class="sz-dl-text"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Herunterladen</span><svg class="sz-dl-ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/></svg><svg class="sz-dl-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v12M7 12l5 5 5-5"/></svg><svg class="sz-dl-haken" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
 </div>
 <div class="sz-phase sz-ph-wand">
 <div class="sz-prod">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k, n (k)}<span class:sz-wahl={k === 'gerahmt'} style:--n={n}><svg viewBox="0 0 40 40" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
