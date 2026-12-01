@@ -141,6 +141,93 @@
 		{ id: 'wand', titel: 'An der Wand ansehen', text: 'Maßstäblich im Raum – als Poster, im Rahmen, auf Alu oder Acryl. Auch auf deinem eigenen Wandfoto.', los_text: 'Beispiel öffnen', los: () => beispiel('n-siegritz-navy') },
 		{ id: 'kasse', titel: 'Bestellen', text: 'Als Druckdatei sofort herunterladen – oder als Wandbild bestellen, sobald Druck und Versand starten.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
 	];
+	// Szenen zum Mitmachen: Stil-Kreise (02), Material-Punkte (03) und der Umschalter (04) steuern die
+	// laufende Animation. Alle Animationen einer Szene teilen einen Takt (CSS, gleiche Dauer) – wir
+	// springen per Web Animations API an die passende Stelle und halten dort an, solange die Maus darauf ist.
+	const TAKT: Record<string, number> = { stil: 10000, wand: 20000, kasse: 13000 };
+	const EASE = 'cubic-bezier(.2,.8,.2,1)';
+	const taktAnis = (sz: Element, d: number) =>
+		sz.getAnimations({ subtree: true }).filter((a) => {
+			const t = a.effect?.getTiming();
+			return t?.duration === d && t.iterations === Infinity && a instanceof CSSAnimation;
+		});
+	/** Alle Takt-Animationen auf Zeitpunkt t (ms im Takt) setzen; der Vorlauf deckt jede Verzögerung ab */
+	function taktZeit(anis: Animation[], t: number, d: number, halten: boolean) {
+		for (const a of anis) {
+			if (halten) a.pause();
+			else if (a.playState === 'paused') a.play();
+			a.currentTime = 4 * d + t;
+		}
+	}
+	const wandDip = new WeakMap<Element, { ziel: number }>();
+	let szUhr: ReturnType<typeof setTimeout> | undefined;
+	function szeneWahl(e: PointerEvent, id: string) {
+		const el = (e.target as Element).closest<HTMLElement>('[data-wahl]');
+		const sz = e.currentTarget as HTMLElement;
+		const d = TAKT[id];
+		if (!el || !d || !sz.closest('.lp-how-k.on')) return;
+		const n = Number(el.dataset.wahl);
+		const anis = taktAnis(sz, d);
+		if (!anis.length) return; // „Bewegung reduzieren“: nichts zu steuern
+		clearTimeout(szUhr);
+		// Finger: Auswahl kurz halten, dann läuft die Szene von dort weiter
+		if (e.pointerType !== 'mouse') szUhr = setTimeout(() => taktAnis(sz, d).forEach((a) => a.play()), 3500);
+		for (const x of sz.querySelectorAll('[data-wahl].gewaehlt')) x.classList.remove('gewaehlt');
+		if (id === 'stil') {
+			// sichtbare Ebene merken, springen, dann weich überblenden statt hart umschalten
+			const eb = [...sz.querySelectorAll<HTMLElement>('.sz-ebene')];
+			let k = -1;
+			for (let m = eb.length - 1; m >= 0; m--) if (+getComputedStyle(eb[m]).opacity > 0.5) { k = m; break; }
+			taktZeit(anis, n * 2500 + 1550, d, true);
+			el.classList.add('gewaehlt');
+			const o = { duration: 420, easing: EASE };
+			if (k > n) eb[k].animate([{ opacity: 1 }, { opacity: 0 }], o);
+			else if (k >= 0 && k < n) {
+				eb[n].animate([{ opacity: 0 }, { opacity: 1 }], o);
+				eb[k].animate([{ opacity: 1 }, { opacity: 1 }], o);
+			}
+		} else if (id === 'wand') {
+			el.classList.add('gewaehlt');
+			if (sz.dataset.gezeigt === String(n) && anis[0].playState === 'paused') return;
+			sz.dataset.gezeigt = String(n);
+			// Bühne kurz aus- und wieder einblenden, dazwischen auf die gewählte Ausführung springen
+			const b = sz.querySelector<HTMLElement>('.sz-buehne');
+			if (!b) return;
+			const lauf = wandDip.get(b);
+			if (lauf) { lauf.ziel = n; return; }
+			const st = { ziel: n };
+			wandDip.set(b, st);
+			const aus = b.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.985)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+			aus.onfinish = () => {
+				taktZeit(taktAnis(sz, d), st.ziel * 4000 + 2000, d, true);
+				aus.cancel();
+				b.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
+				wandDip.delete(b);
+			};
+		} else if (id === 'kasse') {
+			// zum anderen Weg wechseln: alte Phase ausblenden, Takt kurz vor den Wechsel stellen – Umschalter
+			// und Hintergrund gleiten dann von selbst hinüber
+			const t = (Number(anis[0].currentTime) || 0) % d;
+			const jetzt = t < 0.48 * d ? 0 : 1;
+			if (jetzt === n) return;
+			const raus = sz.querySelector<HTMLElement>(jetzt ? '.sz-ph-wand' : '.sz-ph-dl');
+			const f = raus?.animate([{ opacity: getComputedStyle(raus).opacity }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+			taktZeit(anis, (n ? 0.46 : 0.96) * d, d, false);
+			setTimeout(() => f?.cancel(), 700);
+		}
+	}
+	/** Maus verlässt die Auswahl: Szene läuft ab der gewählten Stelle weiter */
+	function szeneFrei(e: PointerEvent) {
+		if (e.pointerType !== 'mouse') return;
+		const gr = (e.target as Element).closest('[data-gruppe]');
+		if (!gr || gr.contains(e.relatedTarget as Node)) return;
+		const sz = e.currentTarget as HTMLElement;
+		delete sz.dataset.gezeigt;
+		for (const x of sz.querySelectorAll('[data-wahl].gewaehlt')) x.classList.remove('gewaehlt');
+		for (const a of sz.getAnimations({ subtree: true })) if (a.playState === 'paused' && a instanceof CSSAnimation) a.play();
+	}
+	/** Tipp/Klick auf eine Auswahl in der Szene löst nicht die Karten-Aktion aus */
+	const szeneTipp = (e: MouseEvent, id: string) => !!TAKT[id] && !!(e.target as Element).closest('[data-wahl]');
 	/** Überfahren mit der Maus öffnet die Karte (nur am PC mit breiter Ansicht) */
 	function howHover(i: number) {
 		if (matchMedia('(hover: hover) and (min-width: 961px)').matches) howAktiv = i;
@@ -773,7 +860,7 @@
 <div class="lp-how-koerper" id={`lpHow${i}`}><div class="lp-how-innen">
 <p>{st.text}</p>
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={() => howAktiv === i && st.los()}>
+<div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={(e) => howAktiv === i && !szeneTipp(e, st.id) && st.los()} onpointerover={(e) => szeneWahl(e, st.id)} onpointerout={szeneFrei}>
 {#if st.id === 'suche'}
 <img class="sz-karte1" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
 <span class="sz-pin"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 22s-7.5-6.6-7.5-12a7.5 7.5 0 0 1 15 0c0 5.4-7.5 12-7.5 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.8" fill="#fff"/></svg></span><span class="sz-ortsname">Bamberg</span>
@@ -781,27 +868,28 @@
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul></div>
 {:else if st.id === 'stil'}
 {#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
-<div class="sz-chips">{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
+<div class="sz-chips" data-gruppe>{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j} data-wahl={j} title={st2.name}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
 {:else if st.id === 'wand'}
 <div class="sz-wand"><div class="sz-buehne"><div class="sz-rahmen3">
 <div class="sz-poster3">{#each WAND as w, j (w.id)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}<span class="sz-glanz-alu"></span><span class="sz-glanz-acryl"></span></div>
 <span class="sz-call" style:--x="calc(100% + 3.5px)" style:--y="12%" style:--l="26px" style:--n={0}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c1[0]}</small><em>{w.c1[1]}</em></span>{/each}</span></span>
 <span class="sz-call" style:--x="95.5%" style:--y="72%" style:--l="40px" style:--n={1}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c2[0]}</small><em>{w.c2[1]}</em></span>{/each}</span></span>
 <span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.id)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
-</div></div></div>
+</div></div><div class="sz-arten" data-gruppe>{#each WAND as w, j (w.id)}<span class="sz-art-{w.art}" style:--j={j} data-wahl={j} title={w.c1[1]}></span>{/each}</div></div>
 {:else}
 <span class="sz-bg-druck"></span><span class="sz-bg-wand"></span>
 <div class="sz-kasse2">
-<div class="sz-weg"><span>Druckdatei</span><span>Wandbild</span><i></i></div>
+<div class="sz-weg"><span data-wahl="0">Druckdatei</span><span data-wahl="1">Wandbild</span><i></i></div>
 <div class="sz-phase sz-ph-dl">
 <div class="sz-dl-buehne"><div class="sz-dl-poster"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /><span class="sz-scan"></span><span class="sz-dl-tag">PDF · 300 dpi</span></div>
 <div class="sz-dl-datei"><svg viewBox="0 0 32 40" width="30" height="38"><path d="M3 2h18l8 8v28H3z" fill="var(--c-accent)"/><path d="M21 2v8h8" fill="var(--c-accent-ink)"/><text x="16" y="29" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Inter, sans-serif">PDF</text></svg><span><b>Bamberg_30x40.pdf</b><small>✓ Sofort auf deinem Gerät · {preisVon('download', '30x40')}</small></span></div></div>
 <div class="sz-dl-knopf"><span class="sz-dl-text"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Herunterladen</span><svg class="sz-dl-ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/></svg><svg class="sz-dl-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v12M7 12l5 5 5-5"/></svg><svg class="sz-dl-haken" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
 </div>
 <div class="sz-phase sz-ph-wand">
-<div class="sz-prod">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k, n (k)}<span class:sz-wahl={k === 'gerahmt'} style:--n={n}><svg viewBox="0 0 40 40" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
-<div class="sz-posten2"><span class="sz-mini sz-mini-rahmen"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Holzrahmen</b><small>30 × 40 · Natur</small></span><em>{preisVon('gerahmt', '30x40')}</em></div>
-<div class="sz-knopf2"><span>In den Warenkorb</span><b class="sz-korb"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><u>1</u></b></div>
+<div class="sz-dl-buehne sz-wb-buehne"><div class="sz-wb-poster"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /><span class="sz-wb-tag">Holzrahmen · 30 × 40</span></div>
+<div class="sz-wb-arten">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k (k)}<span class="sz-wb-art-{k}"><svg viewBox="0 0 40 40" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
+<div class="sz-wb-karte"><span class="sz-wb-mini"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Holzrahmen · Natur</b><small>30 × 40 cm · {preisVon('gerahmt', '30x40')}</small></span></div></div>
+<div class="sz-wb-knopf"><span class="sz-wb-t1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>In den Warenkorb</span><span class="sz-wb-t2"><b class="sz-korb"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><u>1</u></b>Im Warenkorb</span></div>
 </div>
 </div>
 {/if}

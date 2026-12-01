@@ -883,26 +883,33 @@
   overflow: hidden;
   isolation: isolate;
 }
+/* Füllung für den Hover: Koralle-Verlauf liegt über dem ganzen Knopf und wird per clip-path
+   vom Pfeil-Kreis aus aufgezogen (Kreis immer groß genug, um den ganzen Knopf zu decken) */
 .lp-how-los::before {
   content: "";
   position: absolute;
   z-index: -1;
-  right: 4px;
-  top: 50%;
-  width: 38px;
-  height: 38px;
-  margin-top: -19px;
-  border-radius: 50%;
-  background: linear-gradient(90deg, var(--c-accent-ink), var(--c-accent));
-  transform: scale(0);
-  transition: transform 0.55s var(--ease);
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, var(--c-accent-ink), var(--c-accent));
+  clip-path: circle(0 at calc(100% - 23px) 50%);
+  transition: clip-path 0.6s var(--ease);
 }
 .lp-how-k.on .lp-how-los::before {
-  transform: scale(1);
+  clip-path: circle(19px at calc(100% - 23px) 50%);
 }
 .lp-how-los > span,
 .lp-how-los > i {
   position: relative;
+}
+.lp-how-los > span {
+  transition:
+    max-width 0.45s var(--ease),
+    opacity 0.3s var(--ease),
+    transform 0.45s var(--ease);
+}
+.lp-how-los > i svg {
+  transition: transform 0.45s var(--ease);
 }
 /* Klick: Welle vom Klickpunkt, Knopf federt, Pfeil fliegt hinaus und kommt zurück */
 .lp-how-los.klick {
@@ -968,17 +975,26 @@
 }
 /* Hover nur, wo es eine Maus gibt: Knopf hebt sich, Pfeil rutscht nach rechts */
 @media (hover: hover) {
-  /* Überfahren: der Koralle-Kreis dehnt sich über den ganzen Knopf */
+  /* Überfahren: Koralle fließt vom Pfeil aus über den ganzen Knopf, Text rückt nach,
+     Pfeil dreht sich von schräg nach vorn – Knopf hebt sich leicht */
   .lp-how-k.on .lp-how-los:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 26px -10px
-      color-mix(in srgb, var(--c-accent) 70%, transparent);
+    box-shadow: 0 14px 28px -12px
+      color-mix(in srgb, var(--c-accent) 75%, transparent);
   }
   .lp-how-k.on .lp-how-los:hover::before {
-    transform: scale(9);
+    clip-path: circle(140% at calc(100% - 23px) 50%);
+  }
+  .lp-how-k.on .lp-how-los:hover > span {
+    transform: translateX(4px);
   }
   .lp-how-k.on .lp-how-los:hover i {
-    transform: translateX(3px) rotate(45deg);
+    background: color-mix(in srgb, #fff 22%, transparent);
+    border-color: color-mix(in srgb, #fff 35%, transparent);
+    transform: translateX(2px) rotate(0deg);
+  }
+  .lp-how-k.on .lp-how-los:hover i svg {
+    transform: rotate(45deg);
   }
   .lp-how-k.on .lp-how-los:active {
     transform: translateY(0) scale(0.98);
@@ -1430,6 +1446,7 @@
 .sz-wand {
   position: absolute;
   inset: 0;
+  container-type: size;
   background:
     radial-gradient(
       120% 80% at 20% 0%,
@@ -1450,12 +1467,13 @@
   padding: 4% 0 14%;
 }
 .sz-rahmen3 {
-  --skala: var(--wand-skala, 70%);
+  /* Höhe nach der Szene, aber nie so breit, dass rechts die Erklärungen abgeschnitten werden */
+  --skala: min(var(--wand-skala, 64%), calc((100cqw - 176px) / 0.75));
   position: relative;
   box-sizing: border-box;
   height: calc(var(--skala) * 0.715);
   aspect-ratio: 3 / 4;
-  margin-right: 118px; /* Platz rechts für die Erklärungen */
+  margin: 0 136px 0 26px; /* rechts Platz für die Erklärungen, links für die Material-Punkte */
   border: 7px solid #c39a68;
   background: #fbfaf7; /* Passepartout */
   box-shadow:
@@ -1773,6 +1791,108 @@
   100% {
     opacity: 0;
     transform: translateY(-4px);
+  }
+}
+/* Material-Punkte links: zeigen die laufende Ausführung und lassen sich mit der Maus wählen */
+.sz-arten {
+  position: absolute;
+  z-index: 3;
+  left: var(--s-3);
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 7px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 55%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--sh-1);
+  transform: translateY(-50%);
+}
+.sz-arten span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--c-surface),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+  animation: sz-art 20s var(--ease) infinite;
+  animation-delay: calc(var(--j) * 4s);
+}
+.sz-art-natur {
+  background: linear-gradient(135deg, #d8b382, #a9784a);
+}
+.sz-art-schwarz {
+  background: #1d1d1d;
+}
+.sz-art-weiss {
+  background: #f6f4ef;
+}
+.sz-art-alu {
+  background: linear-gradient(135deg, #eef0f2, #a7adb4);
+}
+.sz-art-acryl {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0 35%, transparent 36%),
+    linear-gradient(135deg, #cfe3ef, #8fb3c9);
+}
+@keyframes sz-art {
+  0%,
+  1% {
+    box-shadow:
+      0 0 0 2px var(--c-surface),
+      0 1px 3px rgba(0, 0, 0, 0.25);
+    transform: none;
+  }
+  3%,
+  17% {
+    box-shadow:
+      0 0 0 2px var(--c-surface),
+      0 0 0 4px var(--c-accent);
+    transform: scale(1.12);
+  }
+  20%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--c-surface),
+      0 1px 3px rgba(0, 0, 0, 0.25);
+    transform: none;
+  }
+}
+/* sehr schmale Szene: Material-Punkte weglassen, damit Rahmen und Erklärungen Platz haben */
+/* schmal: Preis-Etikett links am Rahmen ausrichten (ragt sonst links aus der Szene bzw. über die Punkte) */
+@container (max-width: 420px) {
+  .sz-wand .sz-masz .sz-werte {
+    left: 0;
+    transform: none;
+  }
+}
+@container (max-width: 270px) {
+  .sz-arten {
+    display: none;
+  }
+  .sz-rahmen3 {
+    --skala: min(var(--wand-skala, 64%), calc((100cqw - 128px) / 0.75));
+    margin-left: 0;
+  }
+}
+/* Auswahlpunkte in den Szenen: mit Maus klickbar erkennbar */
+@media (hover: hover) {
+  .lp-how-k.on [data-wahl] {
+    cursor: pointer;
+  }
+  .lp-how-k.on .sz-chips span,
+  .lp-how-k.on .sz-arten span {
+    transition: filter 0.2s var(--ease);
+  }
+  .lp-how-k.on .sz-chips span:hover,
+  .lp-how-k.on .sz-arten span:hover {
+    filter: brightness(1.06);
+  }
+  .lp-how-k.on .sz-weg span:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 /* Maßlinie unter dem Rahmen */
@@ -2358,225 +2478,281 @@
     transform: translateX(14px);
   }
 }
-/* Posten-Zeile */
-.sz-posten2 {
-  display: flex;
+/* ---------- Wandbild-Ablauf (13-s-Takt, Phase 50–98 %) ----------
+   Poster hängt an der Wand → „Gerahmt“ wird gewählt, Holzrahmen + Passepartout wachsen →
+   Knopf „In den Warenkorb“ → Poster fliegt hinein → Zähler 1 → Posten-Karte */
+.sz-ph-wand {
+  top: 58px;
+  gap: var(--s-4);
   align-items: center;
-  gap: var(--s-3);
-  padding: 10px;
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  box-shadow: var(--sh-2);
 }
-.sz-mini {
-  flex: none;
-  width: 36px;
-  height: 48px;
-  border-radius: 2px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 0 0 0 1px var(--c-line);
+/* weicher Lichtkegel auf der Wand hinter dem Bild */
+.sz-wb-buehne::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 90%;
+  height: 120%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.75),
+    transparent
+  );
+  pointer-events: none;
 }
-.sz-mini img {
+.sz-wb-poster {
+  position: relative;
+  height: 100%;
+  max-height: 240px;
+  aspect-ratio: 3 / 4;
+  background: #fbfaf7;
+  border-radius: 1px;
+  transform-origin: 50% 100%;
+  animation:
+    sz-wb-poster 13s var(--ease) infinite,
+    sz-wb-rahmen 13s var(--ease) infinite;
+}
+.sz-wb-poster img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+  animation: sz-wb-pp 13s var(--ease) infinite;
 }
-.sz-mini-rahmen {
-  box-shadow: 0 0 0 3px #c39a68;
-}
-.sz-posten2 > span:not(.sz-mini) {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-.sz-posten2 b {
-  font: 600 12.5px / 1.2 var(--f-ui);
-  color: var(--c-ink);
-}
-.sz-posten2 small {
-  font-size: 10.5px;
-  color: var(--c-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sz-posten2 em {
-  font: 600 12.5px / 1 var(--f-ui);
-  font-style: normal;
-  color: var(--c-accent-ink);
-  white-space: nowrap;
-}
-/* Knopf */
-.sz-knopf2 {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-2);
-  height: 38px;
-  border-radius: var(--r-pill);
-  background: var(--c-primary);
-  color: #fff;
-  font: 600 12px / 1 var(--f-ui);
-  box-shadow: var(--sh-1);
-}
-.sz-knopf2 span {
-  position: relative;
-  z-index: 1;
-}
-/* Download: Knopf wird gedrückt, Ladebalken füllt sich */
-.sz-laden {
-  animation: sz-druck-a 13s var(--ease) infinite;
-}
-.sz-laden i {
-  position: absolute;
-  inset: 0;
-  background: var(--c-primary-2);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: sz-ladebalken 13s var(--ease) infinite;
-}
-@keyframes sz-druck-a {
+@keyframes sz-wb-poster {
   0%,
-  12% {
-    transform: none;
-  }
-  14% {
-    transform: scale(0.96);
-  }
-  17%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes sz-ladebalken {
-  0%,
-  15% {
-    transform: scaleX(0);
-  }
-  27%,
-  46% {
-    transform: scaleX(1);
-  }
-  49%,
-  100% {
-    transform: scaleX(0);
-  }
-}
-.sz-ok {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-  color: var(--c-primary);
-  font: 600 11px / 1 var(--f-ui);
-  white-space: nowrap;
-  box-shadow: var(--sh-1);
-  opacity: 0;
-  animation: sz-ok 13s var(--ease) infinite;
-}
-.sz-ok svg {
-  padding: 2px;
-  border-radius: 50%;
-  background: var(--c-primary);
-  color: #fff;
-}
-@keyframes sz-ok {
-  0%,
-  27% {
+  52% {
     opacity: 0;
-    transform: translateY(6px) scale(0.9);
+    transform: translateY(-10px);
   }
-  31%,
-  46% {
-    opacity: 1;
-    transform: none;
-  }
-  49%,
-  100% {
-    opacity: 0;
-  }
-}
-/* Wandbild: Produktwahl, dann Warenkorb */
-.sz-prod {
-  align-self: center;
-  display: flex;
-  gap: 8px;
-}
-.sz-prod span {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  color: var(--c-muted);
-  box-shadow: var(--sh-1);
-}
-.sz-prod span.sz-wahl {
-  animation: sz-wahl 13s var(--ease) infinite;
-}
-@keyframes sz-wahl {
-  0%,
-  58% {
-    background: var(--c-surface);
-    color: var(--c-muted);
-    transform: none;
-  }
-  62%,
-  96% {
-    background: var(--c-primary);
-    color: #fff;
-    transform: translateY(-3px);
-  }
-  100% {
-    background: var(--c-surface);
-    color: var(--c-muted);
-  }
-}
-.sz-ph-wand .sz-posten2 {
-  animation: sz-posten-b 13s var(--ease) infinite;
-}
-@keyframes sz-posten-b {
-  0%,
-  62% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  67%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-.sz-ph-wand .sz-knopf2 {
-  animation: sz-druck-b 13s var(--ease) infinite;
-}
-@keyframes sz-druck-b {
-  0%,
+  56%,
   75% {
+    opacity: 1;
     transform: none;
-  }
-  77% {
-    transform: scale(0.96);
   }
   80%,
   100% {
+    opacity: 0;
+    transform: translateY(58%) scale(0.16);
+  }
+}
+/* Rahmen als Schatten-Kante: wächst nach außen, ohne das Bild zu verschieben */
+@keyframes sz-wb-rahmen {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 0 #c39a68,
+      0 16px 26px -14px rgba(50, 35, 20, 0.45);
+  }
+  64%,
+  100% {
+    box-shadow:
+      0 0 0 6px #c39a68,
+      0 20px 30px -14px rgba(50, 35, 20, 0.55);
+  }
+}
+/* Passepartout: das Motiv rückt nach innen */
+@keyframes sz-wb-pp {
+  0%,
+  61% {
+    transform: none;
+  }
+  65%,
+  100% {
+    transform: scale(0.82);
+  }
+}
+.sz-wb-tag {
+  position: absolute;
+  right: -14px;
+  bottom: 12%;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: #fff;
+  font: 700 11px / 1 var(--f-ui);
+  white-space: nowrap;
+  box-shadow: var(--sh-2);
+  opacity: 0;
+  animation: sz-wb-tag 13s var(--ease) infinite;
+}
+@keyframes sz-wb-tag {
+  0%,
+  64% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  66%,
+  73% {
+    opacity: 1;
+    transform: none;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+/* Produktwahl als Milchglas-Leiste rechts (wie die Stil-Kreise in Schritt 2) */
+.sz-wb-arten {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 60%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--sh-1);
+  transform: translateY(-50%);
+  animation: sz-wb-arten 13s var(--ease) infinite;
+}
+.sz-wb-arten span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--c-muted);
+}
+.sz-wb-art-poster {
+  animation: sz-wb-an-a 13s var(--ease) infinite;
+}
+.sz-wb-art-gerahmt {
+  animation: sz-wb-an-b 13s var(--ease) infinite;
+}
+@keyframes sz-wb-arten {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translate(8px, -50%);
+  }
+  57%,
+  74% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translate(8px, -50%);
+  }
+}
+@keyframes sz-wb-an-a {
+  0%,
+  56% {
+    background: transparent;
+    color: var(--c-muted);
+  }
+  57%,
+  59% {
+    background: var(--c-primary);
+    color: #fff;
+  }
+  61%,
+  100% {
+    background: transparent;
+    color: var(--c-muted);
+  }
+}
+@keyframes sz-wb-an-b {
+  0%,
+  59% {
+    background: transparent;
+    color: var(--c-muted);
+    transform: none;
+  }
+  61%,
+  100% {
+    background: var(--c-primary);
+    color: #fff;
+    transform: scale(1.08);
+  }
+}
+/* Knopf: weiß → angetippt → grün „Im Warenkorb“ mit hüpfendem Zähler */
+.sz-wb-knopf {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(230px, 100%);
+  height: 46px;
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--c-primary);
+  box-shadow: 0 10px 24px -12px rgba(50, 35, 20, 0.45);
+  font: 700 13px / 1 var(--f-ui);
+  animation: sz-wb-knopf 13s var(--ease) infinite;
+}
+.sz-wb-knopf > span {
+  grid-area: 1 / 1;
+  justify-self: center;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.sz-wb-t1 {
+  animation: sz-wb-t1 13s var(--ease) infinite;
+}
+.sz-wb-t2 {
+  opacity: 0;
+  animation: sz-wb-t2 13s var(--ease) infinite;
+}
+@keyframes sz-wb-knopf {
+  0%,
+  74% {
+    background: #fff;
+    color: var(--c-primary);
+    transform: none;
+  }
+  75.5% {
+    background: #fff;
+    color: var(--c-primary);
+    transform: scale(0.95);
+  }
+  78%,
+  100% {
+    background: var(--c-primary);
+    color: #fff;
+    transform: none;
+  }
+}
+@keyframes sz-wb-t1 {
+  0%,
+  76% {
+    opacity: 1;
+    transform: none;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes sz-wb-t2 {
+  0%,
+  78% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  80%,
+  100% {
+    opacity: 1;
     transform: none;
   }
 }
 .sz-korb {
   position: relative;
-  z-index: 1;
   display: inline-flex;
+  margin-right: 6px;
 }
 .sz-korb u {
   position: absolute;
@@ -2593,25 +2769,75 @@
   font: 700 9px / 1 var(--f-ui);
   text-decoration: none;
   opacity: 0;
-  animation: sz-badge 13s var(--ease) infinite;
+  animation: sz-badge 13s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
 }
 @keyframes sz-badge {
   0%,
-  78% {
+  80% {
     opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.3);
   }
-  82% {
-    opacity: 1;
-    transform: scale(1.3);
-  }
-  86%,
-  96% {
+  83%,
+  100% {
     opacity: 1;
     transform: none;
   }
-  100% {
+}
+/* Posten-Karte erscheint dort, wo das Bild hing */
+.sz-wb-karte {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: 0 18px 36px -16px rgba(50, 35, 20, 0.5);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -40%) scale(0.9);
+  animation: sz-wb-karte 13s cubic-bezier(0.3, 1.3, 0.5, 1) infinite;
+}
+.sz-wb-mini {
+  flex: none;
+  width: 34px;
+  height: 45px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #fbfaf7;
+  box-shadow: 0 0 0 3px #c39a68;
+}
+.sz-wb-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sz-wb-karte > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sz-wb-karte b {
+  font: 700 13px / 1.1 var(--f-ui);
+  color: var(--c-ink);
+}
+.sz-wb-karte small {
+  font: 600 11px / 1 var(--f-ui);
+  color: var(--c-accent-ink);
+}
+@keyframes sz-wb-karte {
+  0%,
+  80% {
     opacity: 0;
+    transform: translate(-50%, -40%) scale(0.9);
+  }
+  84%,
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
   }
 }
 
@@ -2680,10 +2906,8 @@
     width: 34px;
     height: 34px;
   }
-  .lp-how-los::before {
-    width: 34px;
-    height: 34px;
-    margin-top: -17px;
+  .lp-how-k.on .lp-how-los::before {
+    clip-path: circle(17px at calc(100% - 21px) 50%);
   }
   .lp-how-k > .lp-how-zeit {
     display: none;
