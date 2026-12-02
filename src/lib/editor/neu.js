@@ -369,6 +369,10 @@ export function liveSync() {
 	// Untergrund in der Papierfarbe des Stils – sonst blitzt am Rand der Kartenfläche ein heller Strich durch
 	const fb = liveStil(app.S.karte && app.S.karte.stil).farben;
 	st.background = fb ? fb.bg : '#ffffff';
+	// Rand in Papierfarbe, der ≈ 3 Bildschirm-Pixel unter das Poster reicht: Poster-Fenster und
+	// Kartenebene liegen auf Bruchteil-Pixeln und werden unterschiedlich gerundet – ohne diesen Rand
+	// bleibt nach einem Formatwechsel eine Pixelreihe frei und der helle Hintergrund scheint als Linie durch
+	st.boxShadow = `0 0 0 ${(3 / k).toFixed(2)}px ${fb ? fb.bg : '#ffffff'}`;
 	st.width = REF + 'px';
 	st.height = h.toFixed(1) + 'px';
 	st.left = (g.mx * s).toFixed(2) + 'px';
