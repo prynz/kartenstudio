@@ -783,14 +783,8 @@
 <div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
-<button type="button" class="lp-mehr" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele ansehen</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
 </div>
-<dl class="lp-stats">
-<div><dt>{LIVE_STILE.length}</dt><dd>Kartenstile</dd></div>
-<div><dt>{Math.floor(ANZAHL_ORTE / 10) * 10}+</dt><dd>Orte als Vorlage</dd></div>
-<div><dt>300</dt><dd>dpi Druckqualität</dd></div>
-</dl>
 </div>
 <div class="lp-buehne">
 <span class="lp-tiefe lp-t1" aria-hidden="true"><img src={asset('startseite/poster-n-nuernberg-gold.webp' as any)} alt="" width="300" height="420" /></span>
@@ -799,13 +793,12 @@
 <div class="lp-live-karte">{#each STIL_RUNDE as s, j (s.id)}<img class:an={heroStil === j} src={asset(`startseite/stil-${s.id}.webp` as any)} alt="" width="500" height="625" loading={j ? 'lazy' : 'eager'} decoding="async" />{/each}<span class="lp-live-herz"><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></div>
 <div class="lp-live-text" style:--n={heroName.length}>{#key heroName}<b>{heroName}</b>{/key}<small>{heroTitel.trim() ? 'Dein Ort · 30 × 40 cm' : '49°54′ N · 10°53′ O'}</small></div>
 <span class="lp-live-glanz" aria-hidden="true"></span>
-</div>
 <span class="lp-chip lp-chip-herz" aria-hidden="true"><em><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></em>Hier hat alles angefangen</span>
 <span class="lp-chip lp-chip-preis" aria-hidden="true"><small>30 × 40 cm · gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
 <span class="lp-funkel lp-f1" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
 <span class="lp-funkel lp-f3" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
 </div>
-<button type="button" class="lp-weiter" onclick={() => zuAbschnitt('.lp-stile')} aria-label="Weiter nach unten"><span></span></button>
+</div>
 </section>
 
 <section class="lp-laufband" aria-label="Vorteile">
