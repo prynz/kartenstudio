@@ -53,14 +53,9 @@
 	// Hero: großes Live-Poster – Titel = was man ins Suchfeld tippt, Stil wechselt von selbst
 	let heroStil = $state(0);
 	let heroTitel = $state('');
-	let heroPause = 0;
 	const heroName = $derived(heroTitel.trim() ? heroTitel.trim().toUpperCase().slice(0, 22) : 'BAMBERG');
 	function heroTippen(e: Event) {
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
-	}
-	function heroStilWahl(j: number) {
-		heroStil = j;
-		heroPause = Date.now() + 9000; // nach eigener Wahl eine Weile nicht weiterdrehen
 	}
 	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
 	// Kartenstile als Chips in zwei Reihen (wie Sammlungen in der Vorlage)
@@ -285,7 +280,7 @@
 		const stilUhr = matchMedia('(prefers-reduced-motion: reduce)').matches
 			? 0
 			: setInterval(() => {
-					if (document.hidden || Date.now() < heroPause || landingEl?.classList.contains('hidden')) return;
+					if (document.hidden || landingEl?.classList.contains('hidden')) return;
 					heroStil = (heroStil + 1) % STIL_RUNDE.length;
 				}, 3400);
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
@@ -783,7 +778,6 @@
 <section class="lp-hero lp-hero3">
 <div class="lp-h3-deko" aria-hidden="true"><i class="lp-blob lp-blob1"></i><i class="lp-blob lp-blob2"></i><span class="lp-netz"></span></div>
 <div class="lp-h-txt">
-<span class="lp-eyebrow"><i></i>Personalisierte Kartenposter</span>
 <h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
 <p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
 <div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
@@ -806,8 +800,6 @@
 <div class="lp-live-text" style:--n={heroName.length}>{#key heroName}<b>{heroName}</b>{/key}<small>{heroTitel.trim() ? 'Dein Ort · 30 × 40 cm' : '49°54′ N · 10°53′ O'}</small></div>
 <span class="lp-live-glanz" aria-hidden="true"></span>
 </div>
-<span class="lp-chip lp-chip-live" aria-hidden="true"><i></i>Live-Vorschau</span>
-<div class="lp-chip lp-chip-stil" role="group" aria-label="Kartenstil ausprobieren">{#each STIL_RUNDE as s, j (s.id)}<button type="button" class:an={heroStil === j} aria-pressed={heroStil === j} aria-label={`Stil ${s.name}`} onclick={() => heroStilWahl(j)} onpointerenter={(e) => e.pointerType === 'mouse' && heroStilWahl(j)}><img src={asset(`vorschau/live/${s.id}.webp` as any)} alt="" width="40" height="40" /></button>{/each}<span>{#key heroStil}<b>{STIL_RUNDE[heroStil].name}</b>{/key}</span></div>
 <span class="lp-chip lp-chip-herz" aria-hidden="true"><em><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></em>Hier hat alles angefangen</span>
 <span class="lp-chip lp-chip-preis" aria-hidden="true"><small>30 × 40 cm · gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
 <span class="lp-funkel lp-f1" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
@@ -865,7 +857,6 @@
 
 <section class="lp-sec lp-gs" data-nur-neu>
 <div class="lp-gs-text">
-<span class="lp-eyebrow"><i></i>Geschenkgutschein</span>
 <h2>Den Lieblingsort nicht kennen? <em>Gutschein verschenken.</em></h2>
 <p>Ab {GUTSCHEIN.werte[0]} € – gestaltet wird von der beschenkten Person selbst. Den Code und eine schöne Karte zum Ausdrucken gibt es sofort nach dem Kauf.</p>
 <button type="button" class="btn primary" onclick={() => gutschein()}>Gutschein verschenken</button>
