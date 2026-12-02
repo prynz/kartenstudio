@@ -269,14 +269,15 @@
   overflow: hidden;
   background: var(--papier);
   /* beim Besuch: die Karte breitet sich vom Herz-Punkt aus aus */
-  animation: lp-karte-auf 1.2s var(--ease) 0.55s both;
+  /* backwards: nach dem Aufgehen bleibt KEIN Beschnitt stehen (75 % schnitt die Ecke unten rechts an) */
+  animation: lp-karte-auf 1.2s var(--ease) 0.55s backwards;
 }
 @keyframes lp-karte-auf {
   from {
     clip-path: circle(0 at 47% 43%);
   }
   to {
-    clip-path: circle(75% at 47% 43%);
+    clip-path: circle(110% at 47% 43%);
   }
 }
 .lp-live-karte img {
@@ -554,13 +555,19 @@
 }
 
 /* ---------- Laufband: grünes Band quer über den Übergang, läuft mit dem Scroll-Tempo ---------- */
-.lp > section.lp-laufband {
+/* Hülle schneidet das breitere, gedrehte Band seitlich ab (overflow-x: clip erzeugt – anders als
+   hidden – keinen Scrollbereich), sonst ließ sich die Startseite ein Stück seitwärts schieben */
+.lp > .lp-lb-huelle {
   position: relative;
   z-index: 2;
-  max-width: none;
+  margin: calc(clamp(30px, 4vw, 60px) * -1) 0 clamp(var(--s-6), 6vw, var(--s-8));
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.lp-lb-huelle > .lp-laufband {
+  position: relative;
   width: 108%;
-  margin: calc(clamp(30px, 4vw, 60px) * -1) 0
-    clamp(var(--s-6), 6vw, var(--s-8)) -4%;
+  margin-left: -4%;
   padding: 0;
   overflow: hidden;
   background: var(--c-primary);

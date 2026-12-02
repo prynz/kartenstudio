@@ -52,6 +52,8 @@
 	// Hero: zwei echte Beispielposter als gestapelte Karten
 	// Hero: großes Live-Poster – Titel = was man ins Suchfeld tippt, Stil wechselt von selbst
 	let heroStil = $state(0);
+	// Bilder der Stil-Runde erst kurz vor ihrem Auftritt laden (spart ≈ 400 KB beim Seitenaufruf)
+	let heroBis = $state(1);
 	let heroTitel = $state('');
 	const heroName = $derived(heroTitel.trim() ? heroTitel.trim().toUpperCase().slice(0, 22) : 'BAMBERG');
 	function heroTippen(e: Event) {
@@ -280,8 +282,10 @@
 		const stilUhr = matchMedia('(prefers-reduced-motion: reduce)').matches
 			? 0
 			: setInterval(() => {
-					if (document.hidden || landingEl?.classList.contains('hidden')) return;
+					// nur wechseln, wenn der Hero zu sehen ist (spart Arbeit weiter unten auf der Seite)
+					if (document.hidden || !landingEl || landingEl.classList.contains('hidden') || landingEl.scrollTop > innerHeight) return;
 					heroStil = (heroStil + 1) % STIL_RUNDE.length;
+					heroBis = Math.max(heroBis, Math.min(heroStil + 1, STIL_RUNDE.length - 1));
 				}, 3400);
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
 		document.body.classList.toggle('neu', istNeu());
@@ -790,7 +794,7 @@
 <span class="lp-tiefe lp-t1" aria-hidden="true"><img src={asset('startseite/poster-n-nuernberg-gold.webp' as any)} alt="" width="300" height="420" /></span>
 <span class="lp-tiefe lp-t2" aria-hidden="true"><img src={asset('startseite/poster-n-regensburg-schwarz.webp' as any)} alt="" width="300" height="420" /></span>
 <div class="lp-live" style:--papier={STIL_RUNDE[heroStil].papier} style:--tinte={STIL_RUNDE[heroStil].tinte}>
-<div class="lp-live-karte">{#each STIL_RUNDE as s, j (s.id)}<img class:an={heroStil === j} src={asset(`startseite/stil-${s.id}.webp` as any)} alt="" width="500" height="625" loading={j ? 'lazy' : 'eager'} decoding="async" />{/each}<span class="lp-live-herz"><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></div>
+<div class="lp-live-karte">{#each STIL_RUNDE as s, j (s.id)}{#if j <= heroBis}<img class:an={heroStil === j} src={asset(`startseite/stil-${s.id}.webp` as any)} alt="" width="500" height="625" decoding="async" />{/if}{/each}<span class="lp-live-herz"><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></div>
 <div class="lp-live-text" style:--n={heroName.length}>{#key heroName}<b>{heroName}</b>{/key}<small>{heroTitel.trim() ? 'Dein Ort · 30 × 40 cm' : '49°54′ N · 10°53′ O'}</small></div>
 <span class="lp-live-glanz" aria-hidden="true"></span>
 <span class="lp-chip lp-chip-herz" aria-hidden="true"><em><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></em>Hier hat alles angefangen</span>
@@ -801,9 +805,9 @@
 </div>
 </section>
 
-<section class="lp-laufband" aria-label="Vorteile">
+<div class="lp-lb-huelle"><section class="lp-laufband" aria-label="Vorteile">
 <div class="lp-lb-spur">{#each [0, 1] as d (d)}<div class="lp-lb-satz" aria-hidden={d === 1}>{#each LAUFBAND as t (t)}<span>{t}</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>{/each}</div>{/each}</div>
-</section>
+</section></div>
 
 <section class="lp-sec lp-stile" data-nur-neu>
 <div class="lp-head lp-head-mitte"><h2>Kartenstile</h2><p>Wähle einen Stil – nach der Suche ist dein Ort gleich darin gestaltet.</p></div>

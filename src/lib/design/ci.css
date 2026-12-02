@@ -1438,3 +1438,18 @@ body.neu #rtFeat .oa-rt {
 	outline: 2px solid var(--c-primary);
 	outline-offset: 2px;
 }
+
+/* Handy im Editor: Kopfzeile hat seit „Meine Poster“ zu viele Teile → Markenname ausblenden,
+   nur das Logo bleibt (sonst ragte „Fertig“ bei 390 px rechts aus dem Bild) */
+@media (max-width: 480px) {
+	body.wiz-on header .brand {
+		font-size: 0;
+		gap: 0;
+	}
+}
+
+/* „Beta“-Etikett: alter Navy-Grauton lag knapp unter dem AA-Kontrast */
+.brand small {
+	color: var(--c-muted);
+	border-color: var(--c-line-2);
+}
