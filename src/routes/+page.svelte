@@ -197,11 +197,11 @@
 			if (lauf) { lauf.ziel = n; return; }
 			const st = { ziel: n };
 			wandDip.set(b, st);
-			const aus = b.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.985)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+			const aus = b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' });
 			aus.onfinish = () => {
 				taktZeit(taktAnis(sz, d), st.ziel * 4000 + 2000, d, true);
 				aus.cancel();
-				b.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
+				b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: EASE });
 				wandDip.delete(b);
 			};
 		} else if (id === 'kasse') {

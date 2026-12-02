@@ -874,7 +874,7 @@
   background: var(--c-accent);
   border-color: var(--c-accent);
   color: #fff;
-  transform: rotate(45deg);
+  transform: translateX(0) rotate(45deg);
 }
 .lp-how-k.on .lp-how-los:active {
   transform: scale(0.98);
@@ -882,6 +882,9 @@
 .lp-how-k.on .lp-how-los {
   overflow: hidden;
   isolation: isolate;
+  /* bleibt dauerhaft auf eigener Ebene – sonst rastet der Knopf nach der Hover-Bewegung
+     auf ganze Pixel ein und „ruckelt“ sichtbar nach */
+  will-change: transform;
 }
 /* Füllung für den Hover: Koralle-Verlauf liegt über dem ganzen Knopf und wird per clip-path
    vom Pfeil-Kreis aus aufgezogen (Kreis immer groß genug, um den ganzen Knopf zu decken) */
@@ -907,9 +910,6 @@
     max-width 0.45s var(--ease),
     opacity 0.3s var(--ease),
     transform 0.45s var(--ease);
-}
-.lp-how-los > i svg {
-  transition: transform 0.45s var(--ease);
 }
 /* Klick: Welle vom Klickpunkt, Knopf federt, Pfeil fliegt hinaus und kommt zurück */
 .lp-how-los.klick {
@@ -991,10 +991,7 @@
   .lp-how-k.on .lp-how-los:hover i {
     background: color-mix(in srgb, #fff 22%, transparent);
     border-color: color-mix(in srgb, #fff 35%, transparent);
-    transform: translateX(2px) rotate(0deg);
-  }
-  .lp-how-k.on .lp-how-los:hover i svg {
-    transform: rotate(45deg);
+    transform: translateX(2px) rotate(45deg);
   }
   .lp-how-k.on .lp-how-los:active {
     transform: translateY(0) scale(0.98);
@@ -1308,6 +1305,7 @@
 .sz-ebene {
   position: absolute;
   inset: 0;
+  will-change: opacity;
   background: var(--papier);
   opacity: 0;
   animation: sz-wechsel 10s var(--ease) infinite;
@@ -1462,6 +1460,8 @@
 .sz-buehne {
   position: absolute;
   inset: 0;
+  /* dauerhaft eigene Ebene: nach dem Überblenden rasten Texte/Linien sonst auf ganze Pixel ein */
+  will-change: opacity;
   display: grid;
   place-items: center;
   padding: 4% 0 14%;
