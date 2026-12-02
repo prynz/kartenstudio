@@ -1890,10 +1890,6 @@
   .lp-how-k.on .sz-arten span:hover {
     filter: brightness(1.06);
   }
-  .lp-how-k.on .sz-weg span:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 /* Maßlinie unter dem Rahmen */
 .sz-masz {
