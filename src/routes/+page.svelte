@@ -15,6 +15,7 @@
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
 	import { istNeu } from '#lib/editor/modus.js';
+	import { startseiteBewegung, gleiten } from '#lib/startseite/bewegung.ts';
 	import { resolve, asset } from '$app/paths';
 	import { PREISE, FESTPREISE, fmt } from '#lib/shop/preise.js';
 
@@ -49,11 +50,19 @@
 	const abNeu = (k: string) => euro(Math.min(...Object.values((SORTIMENT as any)[k]?.groessen || { x: 0 }) as number[]));
 	// Fächer auf der Startseite: echte Beispiel-Poster (Mitte = 4. Bild)
 	// Hero: zwei echte Beispielposter als gestapelte Karten
-	const HERO = ['n-siegritz-navy', 'n-forchheim-hochzeit'].map((id) => {
-		const B = (BEISPIELE_NEU as any[]).find((x) => x.id === id);
-		const st = LIVE_STILE.find((x) => x.id === B?.stil);
-		return { id, titel: B?.titel || '', stilName: st ? `Stil ${st.name}` : '' };
-	});
+	// Hero: großes Live-Poster – Titel = was man ins Suchfeld tippt, Stil wechselt von selbst
+	let heroStil = $state(0);
+	let heroTitel = $state('');
+	let heroPause = 0;
+	const heroName = $derived(heroTitel.trim() ? heroTitel.trim().toUpperCase().slice(0, 22) : 'BAMBERG');
+	function heroTippen(e: Event) {
+		heroTitel = (e.currentTarget as HTMLInputElement).value;
+	}
+	function heroStilWahl(j: number) {
+		heroStil = j;
+		heroPause = Date.now() + 9000; // nach eigener Wahl eine Weile nicht weiterdrehen
+	}
+	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
 	// Kartenstile als Chips in zwei Reihen (wie Sammlungen in der Vorlage)
 	const STILE = LIVE_STILE.filter((x: any) => !x.luftbild);
 	const STILE_A = STILE.slice(0, Math.ceil(STILE.length / 2));
@@ -109,7 +118,8 @@
 	});
 	/** Zu einem Abschnitt der Startseite gleiten */
 	function zuAbschnitt(sel: string) {
-		document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		const el = document.querySelector<HTMLElement>(sel);
+		if (el) gleiten(el, -16);
 	}
 	// Wand-Szene: drei echte Produkte, maßstäblich zueinander, Preise aus dem Katalog
 	const preisVon = (k: string, g: string) => euro((SORTIMENT as any)[k]?.groessen?.[g] ?? 0);
@@ -240,7 +250,7 @@
 	}
 	/** Zur Suche oben springen */
 	function zurSuche() {
-		document.getElementById('landing')?.scrollTo({ top: 0, behavior: 'smooth' });
+		gleiten(0);
 		setTimeout(() => document.getElementById('lq')?.focus({ preventScroll: true }), 350);
 	}
 	/** Anlass vormerken (wie die Knöpfe oben) und zur Suche */
@@ -270,6 +280,14 @@
 	onMount(() => {
 		updateHinweis();
 		messungStarten();
+		const landingEl = document.getElementById('landing');
+		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
+		const stilUhr = matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 0
+			: setInterval(() => {
+					if (document.hidden || Date.now() < heroPause || landingEl?.classList.contains('hidden')) return;
+					heroStil = (heroStil + 1) % STIL_RUNDE.length;
+				}, 3400);
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
 		document.body.classList.toggle('neu', istNeu());
 		let bereit = false;
@@ -318,6 +336,8 @@
 			else addEventListener('load', spaeter, { once: true });
 		}
 		return () => {
+			bewegungAus();
+			clearInterval(stilUhr);
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
 			removeEventListener('click', klick, true);
 		};
@@ -760,15 +780,16 @@
 <div id="marq"></div>
 
 <div class="landing lp" id="landing">
-<section class="lp-hero lp-hero2">
+<section class="lp-hero lp-hero3">
+<div class="lp-h3-deko" aria-hidden="true"><i class="lp-blob lp-blob1"></i><i class="lp-blob lp-blob2"></i><span class="lp-netz"></span></div>
 <div class="lp-h-txt">
 <span class="lp-eyebrow"><i></i>Personalisierte Kartenposter</span>
-<h1>Dein Lieblingsort <em>als Kunstwerk.</em></h1>
-<p class="lp-lead">Ort eintippen – dein Poster steht sofort. Stil wählen, Herz setzen, Widmung schreiben und direkt an deiner Wand ansehen.</p>
-<div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen"><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults"></div></div>
+<h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
+<p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
+<div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
-<button type="button" class="lp-mehr" onclick={() => document.getElementById('lpDesigns')?.scrollIntoView({ behavior: 'smooth' })}>Beispiele ansehen</button>
+<button type="button" class="lp-mehr" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele ansehen</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
 </div>
 <dl class="lp-stats">
@@ -777,24 +798,26 @@
 <div><dt>300</dt><dd>dpi Druckqualität</dd></div>
 </dl>
 </div>
-<div class="lp-h-bild">
-<svg class="lp-funkel lp-f1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
-<svg class="lp-funkel lp-f2" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
-<svg class="lp-funkel lp-f3" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>
-<div class="lp-stempel" aria-hidden="true">
-<svg viewBox="0 0 120 120"><defs><path id="lpKreis" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#lpKreis">PERSONALISIERTE KARTENPOSTER · DEIN ORT · </textPath></text></svg>
-<span><svg viewBox="-20 -20 40 38" width="26" height="26"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span>
+<div class="lp-buehne">
+<span class="lp-tiefe lp-t1" aria-hidden="true"><img src={asset('startseite/poster-n-nuernberg-gold.webp' as any)} alt="" width="300" height="420" /></span>
+<span class="lp-tiefe lp-t2" aria-hidden="true"><img src={asset('startseite/poster-n-regensburg-schwarz.webp' as any)} alt="" width="300" height="420" /></span>
+<div class="lp-live" style:--papier={STIL_RUNDE[heroStil].papier} style:--tinte={STIL_RUNDE[heroStil].tinte}>
+<div class="lp-live-karte">{#each STIL_RUNDE as s, j (s.id)}<img class:an={heroStil === j} src={asset(`startseite/stil-${s.id}.webp` as any)} alt="" width="500" height="625" loading={j ? 'lazy' : 'eager'} decoding="async" />{/each}<span class="lp-live-herz"><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></div>
+<div class="lp-live-text" style:--n={heroName.length}>{#key heroName}<b>{heroName}</b>{/key}<small>{heroTitel.trim() ? 'Dein Ort · 30 × 40 cm' : '49°54′ N · 10°53′ O'}</small></div>
+<span class="lp-live-glanz" aria-hidden="true"></span>
 </div>
-{#each HERO as B, i (B.id)}<button type="button" class="lp-k lp-k{i}" onclick={() => beispiel(B.id)} aria-label={`Beispiel öffnen: ${B.titel}`}><span class="lp-k-bild"><img src={asset(`startseite/poster-${B.id}.webp` as any)} alt="" width="240" height="340" loading="eager" /></span><span class="lp-k-info"><b>{B.titel}</b><small>{B.stilName}</small><span class="lp-k-fuss"><em>ab {abNeu('poster')}</em><i>Gestalten ›</i></span></span></button>{/each}
+<span class="lp-chip lp-chip-live" aria-hidden="true"><i></i>Live-Vorschau</span>
+<div class="lp-chip lp-chip-stil" role="group" aria-label="Kartenstil ausprobieren">{#each STIL_RUNDE as s, j (s.id)}<button type="button" class:an={heroStil === j} aria-pressed={heroStil === j} aria-label={`Stil ${s.name}`} onclick={() => heroStilWahl(j)} onpointerenter={(e) => e.pointerType === 'mouse' && heroStilWahl(j)}><img src={asset(`vorschau/live/${s.id}.webp` as any)} alt="" width="40" height="40" /></button>{/each}<span>{#key heroStil}<b>{STIL_RUNDE[heroStil].name}</b>{/key}</span></div>
+<span class="lp-chip lp-chip-herz" aria-hidden="true"><em><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></em>Hier hat alles angefangen</span>
+<span class="lp-chip lp-chip-preis" aria-hidden="true"><small>30 × 40 cm · gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
+<span class="lp-funkel lp-f1" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
+<span class="lp-funkel lp-f3" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
 </div>
+<button type="button" class="lp-weiter" onclick={() => zuAbschnitt('.lp-stile')} aria-label="Weiter nach unten"><span></span></button>
 </section>
 
-<section class="lp-band lp-band2" aria-label="Vorteile">
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><b>Jeder Ort der Welt</b></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.6-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><b>{LIVE_STILE.length} Kartenstile</b></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 15l2.5-3 2 2 2.5-3.5"/></svg><b>Vorschau an deiner Wand</b></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3.5h12V9"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v6.5H7z"/></svg><b>Druck bis 300 dpi</b></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg><b>Persönlich gestaltet</b></div>
+<section class="lp-laufband" aria-label="Vorteile">
+<div class="lp-lb-spur">{#each [0, 1] as d (d)}<div class="lp-lb-satz" aria-hidden={d === 1}>{#each LAUFBAND as t (t)}<span>{t}</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>{/each}</div>{/each}</div>
 </section>
 
 <section class="lp-sec lp-stile" data-nur-neu>

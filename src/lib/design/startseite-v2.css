@@ -5,36 +5,169 @@
    Wird nach ci.css geladen. Nur Tokens aus tokens.css verwenden.
    ========================================================================== */
 
-/* ---------- Hero ---------- */
-.lp .lp-hero.lp-hero2 {
+/* ---------- Hero v3: Bühne mit Live-Poster + Parallax ----------
+   CSS-Variablen aus bewegung.ts: --p (0 → 1, Scroll durch den Hero), --nx/--ny (Maus, −1 … 1).
+   Einstiegs-Animationen laufen über die Einzel-Eigenschaften translate/scale/opacity,
+   die Parallax über transform – so stören sie sich nicht. */
+.lp .lp-hero.lp-hero3 {
+  --p: 0;
+  --nx: 0;
+  --ny: 0;
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: center;
+  gap: clamp(var(--s-5), 4vw, var(--s-8));
+  min-height: min(calc(100svh - 64px), 880px);
+  padding-top: clamp(var(--s-5), 5vh, var(--s-7));
+  padding-bottom: clamp(var(--s-7), 9vh, 120px);
   text-align: left;
-  gap: clamp(var(--s-5), 5vw, var(--s-8));
-  padding-top: clamp(var(--s-6), 6vh, var(--s-8));
-  padding-bottom: var(--s-7);
 }
-.lp-h-txt {
+/* Hintergrund über die ganze Breite: weiche Farbflecken + Höhenlinien hinter dem Poster */
+.lp-h3-deko {
+  position: absolute;
+  z-index: -1;
+  top: -80px;
+  bottom: -60px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  overflow: hidden;
+}
+.lp-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  will-change: transform;
+}
+.lp-blob1 {
+  width: 46vw;
+  height: 46vw;
+  right: -8vw;
+  top: -12vw;
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+  transform: translate3d(calc(var(--nx) * -24px), calc(var(--p) * 160px), 0);
+}
+.lp-blob2 {
+  width: 38vw;
+  height: 38vw;
+  left: -10vw;
+  bottom: -14vw;
+  background: color-mix(in srgb, var(--c-primary) 13%, transparent);
+  transform: translate3d(calc(var(--nx) * 18px), calc(var(--p) * 60px), 0);
+}
+.lp-netz {
+  position: absolute;
+  right: 4vw;
+  top: 50%;
+  width: min(62vw, 980px);
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  background: repeating-radial-gradient(
+    circle at 50% 50%,
+    transparent 0 38px,
+    color-mix(in srgb, var(--c-primary) 9%, transparent) 38px 39px
+  );
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 100%);
+  mask: radial-gradient(closest-side, #000 25%, transparent 100%);
+  transform: translate3d(calc(var(--nx) * -10px), calc(var(--p) * 90px), 0)
+    scale(calc(1 + var(--p) * 0.15));
+}
+
+/* Text: Zeilen gleiten aus einer Maske, beim Scrollen hebt sich alles und blendet aus */
+.lp-hero3 .lp-h-txt {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
+  transform: translate3d(0, calc(var(--p) * -70px), 0);
+  opacity: calc(1 - max(0, var(--p) - 0.25) * 1.6);
+  will-change: transform, opacity;
 }
-.lp .lp-hero2 h1 {
-  max-width: 11ch;
-  margin: 0 0 var(--s-4);
+/* offene Vorschlagsliste: Hero über das Band, Text nicht ausblenden */
+.lp .lp-hero.lp-hero3:has(#lresults:not(.hidden)) {
+  z-index: 5;
 }
-.lp .lp-hero2 .lp-lead {
+.lp-hero3:has(#lresults:not(.hidden)) .lp-h-txt {
+  opacity: 1;
+  transform: none;
+}
+.lp-hero3 .lp-eyebrow {
+  animation: lp-auf 0.7s var(--ease) both;
+}
+.lp .lp-hero3 h1 {
+  margin: var(--s-3) 0 var(--s-4);
+  font-size: clamp(44px, 5.6vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+.lp-zeile {
+  display: block;
+  overflow: hidden;
+  /* Platz für Unterlängen und den kursiven Überhang */
+  padding: 0 0.12em 0.1em 0;
+  margin-bottom: -0.06em;
+}
+.lp-zeile > * {
+  display: inline-block;
+  animation: lp-zeile 1s var(--ease) both;
+  animation-delay: calc(0.08s + var(--z) * 0.12s);
+}
+.lp-hero3 h1 em {
+  color: var(--c-primary);
+}
+.lp .lp-hero3 .lp-lead {
   margin: 0 0 var(--s-5);
-  max-width: 32em;
+  max-width: 31em;
+  font-size: clamp(16px, 1.15vw, 19px);
+  animation: lp-auf 0.8s var(--ease) 0.3s both;
 }
-.lp .lp-hero2 .lp-search {
-  width: min(520px, 100%);
+.lp .lp-hero3 .lp-search {
+  width: min(560px, 100%);
   margin: 0;
+  padding: 7px;
+  animation: lp-auf 0.8s var(--ease) 0.4s both;
+  transition:
+    box-shadow 0.3s var(--ease),
+    border-color 0.3s var(--ease),
+    translate 0.3s var(--ease);
 }
-.lp .lp-hero2 .lp-hero-sub {
+.lp .lp-hero3 .lp-search input {
+  height: 52px;
+  font-size: 17px;
+}
+.lp .lp-hero3 .lp-search .btn {
+  height: 50px;
+  padding: 0 24px;
+  font-size: 15px;
+}
+/* Suche im Fokus: Koralle-Schein + hebt sich leicht – hier passiert gleich das Wichtigste */
+.lp .lp-hero3 .lp-search:focus-within {
+  border-color: color-mix(in srgb, var(--c-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--c-accent) 16%, transparent),
+    0 22px 50px -18px color-mix(in srgb, var(--c-primary) 40%, transparent);
+  translate: 0 -2px;
+}
+.lp .lp-hero3 .lp-hero-sub {
   justify-content: flex-start;
+  animation: lp-auf 0.8s var(--ease) 0.5s both;
+}
+.lp-hero3 .lp-stats {
+  animation: lp-auf 0.8s var(--ease) 0.6s both;
+}
+@keyframes lp-zeile {
+  from {
+    transform: translateY(108%) rotate(2deg);
+  }
+}
+@keyframes lp-auf {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
 }
 .lp-mehr {
   all: unset;
@@ -81,196 +214,549 @@
   color: var(--c-muted);
 }
 
-/* Bild-Seite: zwei Poster als Karten, Stempel, Funkeln */
-.lp-h-bild {
+/* ---------- Bühne ---------- */
+.lp-buehne {
   position: relative;
-  height: clamp(440px, 44vw, 580px);
+  height: clamp(500px, 46vw, 680px);
+  perspective: 1400px;
 }
-.lp-k {
-  all: unset;
-  box-sizing: border-box;
+/* das Live-Poster im Rahmen */
+.lp-live {
+  --breite: clamp(260px, 24vw, 370px);
   position: absolute;
-  width: clamp(210px, 21vw, 280px);
-  padding: 10px 10px 12px;
-  border-radius: var(--r-lg);
-  background: var(--c-primary);
-  color: #fff;
-  cursor: pointer;
-  box-shadow: var(--sh-3);
-  transition:
-    transform var(--t-2) var(--ease),
-    box-shadow var(--t-2) var(--ease);
-  animation: lp-k-in 0.8s var(--ease) both;
-}
-.lp-k0 {
-  left: 6%;
-  top: 15%;
   z-index: 2;
-  transform: rotate(-5deg);
+  left: 50%;
+  top: 50%;
+  width: var(--breite);
+  margin: calc(var(--breite) * -0.69) 0 0 calc(var(--breite) * -0.5);
+  box-sizing: border-box;
+  padding: calc(var(--breite) * 0.07) calc(var(--breite) * 0.07) 0;
+  border: calc(var(--breite) * 0.03) solid var(--c-ink);
+  border-radius: 3px;
+  background: var(--papier);
+  container-type: inline-size;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.08),
+    0 30px 60px -20px rgba(27, 42, 35, 0.45),
+    0 70px 120px -40px rgba(27, 42, 35, 0.35);
+  transform: translate3d(0, calc(var(--p) * -40px), 0)
+    rotateX(calc(var(--ny) * -6deg + var(--p) * 18deg))
+    rotateY(calc(var(--nx) * 9deg)) scale(calc(1 - var(--p) * 0.1));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition:
+    background-color 0.8s var(--ease),
+    border-color 0.8s var(--ease);
+  animation: lp-poster-in 1.1s var(--ease) 0.15s both;
 }
-.lp-k1 {
-  right: 2%;
-  top: 2%;
-  z-index: 1;
-  transform: rotate(6deg);
-  animation-delay: 0.1s;
-}
-.lp-k:hover,
-.lp-k:focus-visible {
-  z-index: 4;
-  transform: rotate(0deg) translateY(-10px) scale(1.02);
-  box-shadow: 0 34px 80px rgba(27, 42, 35, 0.3);
-}
-.lp-k:focus-visible {
-  outline: 3px solid var(--c-accent);
-  outline-offset: 4px;
-}
-.lp-k-bild {
-  display: block;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--c-surface);
-}
-.lp-k-bild img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.lp-k-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 4px 0;
-}
-.lp-k-info b {
-  font: 600 17px / 1.2 var(--f-display);
-  font-variant-numeric: lining-nums;
-}
-.lp-k-info small {
-  font-size: var(--fs-xs);
-  opacity: 0.72;
-}
-.lp-k-fuss {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 10px;
-}
-.lp-k-fuss em {
-  font: 700 var(--fs-md) var(--f-ui);
-  font-style: normal;
-  color: #fff;
-}
-.lp-k-fuss i {
-  font: 600 var(--fs-xs) var(--f-ui);
-  font-style: normal;
-  padding: 6px 12px;
-  border-radius: var(--r-pill);
-  background: #fff;
-  color: var(--c-primary);
-}
-@keyframes lp-k-in {
+@keyframes lp-poster-in {
   from {
     opacity: 0;
-    transform: translateY(40px) rotate(0deg) scale(0.94);
+    translate: 0 70px;
+    scale: 0.92;
   }
 }
-/* rotierender Stempel */
-.lp-stempel {
-  position: absolute;
-  left: -2%;
-  top: 2%;
-  z-index: 3;
-  width: 118px;
-  height: 118px;
-  border-radius: 50%;
-  background: var(--c-surface);
-  box-shadow: var(--sh-2);
-  display: grid;
-  place-items: center;
+.lp-live-karte {
+  position: relative;
+  aspect-ratio: 4 / 4.6;
+  overflow: hidden;
+  background: var(--papier);
 }
-.lp-stempel > svg {
+.lp-live-karte img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  animation: lp-drehen 24s linear infinite;
+  object-fit: cover;
+  opacity: 0;
+  scale: 1.06;
+  transition:
+    opacity 0.9s var(--ease),
+    scale 1.6s var(--ease);
 }
-.lp-stempel text {
-  font: 600 10.4px var(--f-ui);
-  letter-spacing: 2.4px;
-  fill: var(--c-ink);
+.lp-live-karte img.an {
+  opacity: 1;
+  scale: 1;
 }
-.lp-stempel span svg {
-  display: block;
-}
-.lp-stempel span {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+/* Herz auf der Karte: fällt einmal hinein und pulsiert */
+.lp-live-herz {
+  position: absolute;
+  left: 47%;
+  top: 43%;
   display: grid;
   place-items: center;
-  background: var(--c-primary);
-  color: var(--c-accent);
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: #fff;
+  box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.4);
+  animation:
+    lp-herz-fall 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 1.2s both,
+    lp-herz-puls 2.4s ease-out 2s infinite;
 }
-@keyframes lp-drehen {
-  to {
-    transform: rotate(360deg);
+@keyframes lp-herz-fall {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+    scale: 0.6;
   }
 }
-/* Funkeln */
-.lp-funkel {
+@keyframes lp-herz-puls {
+  0% {
+    box-shadow:
+      0 6px 14px -4px rgba(0, 0, 0, 0.4),
+      0 0 0 0 color-mix(in srgb, var(--c-accent) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 6px 14px -4px rgba(0, 0, 0, 0.4),
+      0 0 0 16px transparent;
+  }
+}
+.lp-live-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 6cqw 0 7cqw;
+  color: var(--tinte);
+  transition: color 0.8s var(--ease);
+}
+.lp-live-text b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* lange Namen werden kleiner, kurze bleiben groß */
+  font: 700 clamp(4.5cqw, calc(120cqw / (var(--n) + 5)), 10cqw) / 1.1
+    var(--f-ui);
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  animation: lp-titel 0.45s var(--ease) both;
+}
+@keyframes lp-titel {
+  from {
+    opacity: 0;
+    translate: 0 30%;
+    filter: blur(4px);
+  }
+}
+.lp-live-text small {
+  font: 500 3.2cqw / 1 var(--f-ui);
+  letter-spacing: 0.14em;
+  opacity: 0.7;
+}
+/* Lichtreflex auf dem Glas, wandert mit der Maus */
+.lp-live-glanz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 60%
+  );
+  transform: translateX(calc(var(--nx) * 22% - 10%));
+  mix-blend-mode: soft-light;
+}
+/* Poster dahinter: Tiefe, bewegen sich bei Maus/Scroll stärker */
+.lp-tiefe {
+  position: absolute;
+  z-index: 1;
+  width: clamp(170px, 15vw, 230px);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 30px 50px -24px rgba(27, 42, 35, 0.45);
+  will-change: transform;
+  animation: lp-tiefe-in 1.2s var(--ease) both;
+}
+.lp-tiefe img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lp-t1 {
+  left: 4%;
+  top: 9%;
+  transform: translate3d(
+      calc(var(--nx) * -22px),
+      calc(var(--p) * -150px + var(--ny) * -12px),
+      0
+    )
+    rotate(-10deg);
+  animation-delay: 0.35s;
+}
+.lp-t2 {
+  right: 0;
+  bottom: 4%;
+  transform: translate3d(
+      calc(var(--nx) * -30px),
+      calc(var(--p) * -240px + var(--ny) * -16px),
+      0
+    )
+    rotate(9deg);
+  animation-delay: 0.45s;
+}
+@keyframes lp-tiefe-in {
+  from {
+    opacity: 0;
+    translate: 0 50px;
+  }
+}
+/* schwebende Bedien-Chips */
+.lp-chip {
   position: absolute;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--c-surface) 60%, transparent),
+    0 18px 40px -18px rgba(27, 42, 35, 0.4);
+  font: 600 13px / 1.2 var(--f-ui);
+  color: var(--c-ink);
+  white-space: nowrap;
+  will-change: transform;
+  animation:
+    lp-chip-in 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both,
+    lp-schweben 6s ease-in-out infinite;
+}
+@keyframes lp-chip-in {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes lp-schweben {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+.lp-chip-live {
+  left: 31%;
+  top: 4%;
+  transform: translate3d(
+    calc(var(--nx) * 26px),
+    calc(var(--p) * -200px + var(--ny) * 14px),
+    0
+  );
+  animation-delay: 1s, 1s;
+}
+.lp-chip-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: lp-herz-puls 1.8s ease-out infinite;
+}
+.lp-chip-herz {
+  right: 0;
+  top: 24%;
+  transform: translate3d(
+    calc(var(--nx) * 30px),
+    calc(var(--p) * -110px + var(--ny) * 18px),
+    0
+  );
+  animation-delay: 1.5s, 2s;
+}
+.lp-chip-herz em {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+}
+.lp-chip-preis {
+  right: 4%;
+  bottom: 9%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 18px;
+  border-radius: var(--r-lg);
+  transform: translate3d(
+    calc(var(--nx) * 20px),
+    calc(var(--p) * -60px + var(--ny) * 10px),
+    0
+  );
+  animation-delay: 1.3s, 3s;
+}
+.lp-chip-preis small {
+  font: 500 11px var(--f-ui);
+  color: var(--c-muted);
+}
+.lp-chip-preis b {
+  font: 600 20px / 1 var(--f-display);
+  font-variant-numeric: lining-nums;
+  color: var(--c-primary);
+}
+/* Stil ausprobieren: echte Knöpfe */
+.lp-chip-stil {
+  left: 0;
+  bottom: 5%;
+  gap: 6px;
+  padding: 6px 14px 6px 6px;
+  transform: translate3d(
+    calc(var(--nx) * 16px),
+    calc(var(--p) * -170px + var(--ny) * 10px),
+    0
+  );
+  /* klickbar → schwebt nicht, damit man die Kreise sicher trifft */
+  animation: lp-chip-in 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) 0.8s both;
+}
+.lp-chip-stil button {
+  all: unset;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px var(--c-surface);
+  transition:
+    box-shadow 0.3s var(--ease),
+    scale 0.3s var(--ease);
+}
+.lp-chip-stil button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-chip-stil button.an {
+  box-shadow:
+    0 0 0 2px var(--c-surface),
+    0 0 0 4px var(--c-accent);
+  scale: 1.08;
+}
+.lp-chip-stil button:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .lp-chip-stil button:hover {
+    scale: 1.12;
+  }
+}
+.lp-chip-stil > span {
+  display: grid;
+  min-width: 112px;
+  margin-left: 6px;
+}
+.lp-chip-stil > span b {
+  grid-area: 1 / 1;
+  font-weight: 600;
+  animation: lp-titel 0.35s var(--ease) both;
+}
+.lp-buehne .lp-funkel {
+  position: absolute;
+  z-index: 3;
+  display: block;
   fill: var(--c-ink);
   animation: lp-funkeln 3.2s var(--ease) infinite;
 }
-.lp-f1 {
-  width: 34px;
-  right: 38%;
-  top: -2%;
+.lp-buehne .lp-funkel svg {
+  display: block;
+  width: 100%;
+}
+.lp-buehne .lp-f1 {
+  width: 30px;
+  right: 22%;
+  top: 2%;
   fill: var(--c-accent);
 }
-.lp-f2 {
-  width: 26px;
-  left: 2%;
+.lp-buehne .lp-f3 {
+  width: 20px;
+  left: 18%;
   bottom: 6%;
-  animation-delay: 1.1s;
-}
-.lp-f3 {
-  width: 18px;
-  right: 0;
-  bottom: 26%;
-  fill: var(--c-accent);
-  animation-delay: 2s;
+  animation-delay: 1.6s;
 }
 @keyframes lp-funkeln {
   0%,
   100% {
-    transform: scale(1) rotate(0deg);
+    scale: 1;
+    rotate: 0deg;
   }
   50% {
-    transform: scale(0.72) rotate(20deg);
+    scale: 0.7;
+    rotate: 20deg;
   }
 }
+/* Hinweis „weiter nach unten“ */
+.lp-weiter {
+  all: unset;
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  width: 26px;
+  height: 40px;
+  margin-left: -13px;
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--c-ink) 35%, transparent);
+  border-radius: 14px;
+  cursor: pointer;
+  opacity: calc(1 - var(--p) * 4);
+  animation: lp-auf 0.8s var(--ease) 1.2s both;
+}
+.lp-weiter span {
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--c-ink);
+  animation: lp-rad 1.8s var(--ease) infinite;
+}
+.lp-weiter:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 4px;
+}
+@keyframes lp-rad {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* ---------- Laufband: grünes Band quer über den Übergang, läuft mit dem Scroll-Tempo ---------- */
+.lp > section.lp-laufband {
+  position: relative;
+  z-index: 2;
+  max-width: none;
+  width: 108%;
+  margin: calc(clamp(30px, 4vw, 60px) * -1) 0
+    clamp(var(--s-6), 6vw, var(--s-8)) -4%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--c-primary);
+  color: var(--c-bg);
+  rotate: -1.6deg;
+  box-shadow: 0 24px 50px -24px rgba(27, 42, 35, 0.55);
+}
+.lp-lb-spur {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.lp-lb-satz {
+  display: flex;
+  align-items: center;
+}
+.lp-lb-satz span {
+  padding: 18px 26px;
+  font: 500 clamp(18px, 1.6vw, 26px) / 1 var(--f-display);
+  font-style: italic;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+.lp-lb-satz svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: var(--c-accent);
+}
+
+/* ---------- Abschnitte gleiten beim ersten Erscheinen herein ---------- */
+.lp > .lp-rein {
+  opacity: 0;
+  transform: translate3d(0, 40px, 0);
+  transition:
+    opacity 0.9s var(--ease),
+    transform 1.1s var(--ease);
+}
+.lp > .lp-rein.lp-da {
+  opacity: 1;
+  transform: none;
+}
+/* weiches Scrollen (Lenis) übernimmt – natives „smooth“ würde doppelt bremsen */
+.landing.lp.lp-weich {
+  scroll-behavior: auto;
+}
+
+/* ---------- Tablet/Handy ---------- */
 @media (max-width: 860px) {
-  .lp .lp-hero.lp-hero2 {
+  .lp .lp-hero.lp-hero3 {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-5);
+    min-height: 0;
+    gap: var(--s-4);
+    padding-bottom: clamp(60px, 14vw, 90px);
   }
-  .lp-h-bild {
-    height: clamp(360px, 92vw, 460px);
+  .lp .lp-hero3 h1 {
+    font-size: clamp(40px, 11vw, 60px);
   }
-  .lp-k {
-    width: clamp(170px, 44vw, 230px);
+  .lp-buehne {
+    height: clamp(390px, 102vw, 480px);
   }
-  .lp-stempel {
-    width: 96px;
-    height: 96px;
+  .lp-live {
+    --breite: clamp(200px, 54vw, 280px);
   }
-  .lp-stempel span {
-    width: 42px;
-    height: 42px;
+  .lp-tiefe {
+    width: clamp(120px, 33vw, 170px);
+  }
+  .lp-chip {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .lp-chip-stil {
+    bottom: 1%;
+    left: 0;
+    padding: 5px 12px 5px 5px;
+  }
+  .lp-chip-stil button {
+    width: 30px;
+    height: 30px;
+  }
+  .lp-chip-stil > span {
+    min-width: 96px;
+  }
+  .lp-chip-herz {
+    top: auto;
+    bottom: 15%;
+    right: 0;
+  }
+  /* Handy: Chips scrollen nicht mit (würden sonst übers Poster wandern) */
+  .lp-buehne .lp-chip {
+    transform: none;
+  }
+  .lp-chip-live {
+    top: 3%;
+    left: 0;
+  }
+  .lp-chip-preis {
+    top: 2%;
+    right: 0;
+    bottom: auto;
+  }
+  .lp-buehne .lp-f1 {
+    right: 40%;
+  }
+  .lp-weiter {
+    display: none;
   }
 }
 @media (max-width: 560px) {
@@ -280,61 +766,23 @@
   .lp-stats div + div {
     padding-left: var(--s-4);
   }
-  .lp-k-fuss i {
-    display: none;
+  .lp .lp-hero3 .lp-search .btn {
+    padding: 0 16px;
+  }
+  .lp .lp-hero3 .lp-search input {
+    height: 46px;
+    font-size: 16px;
+  }
+  .lp .lp-hero3 .lp-search .btn {
+    height: 46px;
   }
 }
-
-/* ---------- Vorteile-Leiste (wie eine Logo-Leiste, ohne fremde Logos) ---------- */
-.lp .lp-band.lp-band2 {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--s-4) var(--s-6);
-  padding: var(--s-5) 0;
-  border-top: 1px solid var(--c-line);
-  border-bottom: 1px solid var(--c-line);
-}
-.lp .lp-band2 div {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  color: var(--c-muted);
-}
-.lp .lp-band2 svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.lp .lp-band2 b {
-  font: 600 var(--fs-lg) var(--f-display);
-  font-variant-numeric: lining-nums;
-  color: var(--c-muted);
-}
-@media (max-width: 760px) {
-  .lp .lp-band.lp-band2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-3) var(--s-4);
-    padding: var(--s-4) var(--s-4);
-  }
-  .lp .lp-band2 b {
-    font-size: var(--fs-sm);
-    line-height: 1.25;
-  }
-  .lp .lp-band2 svg {
-    flex: none;
-    width: 20px;
-    height: 20px;
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero3 *,
+  .lp-hero3 .lp-h-txt,
+  .lp-laufband * {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
