@@ -47,11 +47,15 @@ export function endDrag(ev) {
   app.cv.classList.remove('dragging');
   $('marq').style.display = 'none';
   if (d.pin != null) {
+    // Markierung nur angetippt (nicht gezogen): Werkzeug entscheidet (Beschriftung / Entfernen)
+    if (!d.moved && app.pinTippen) app.pinTippen(d.pin, ev);
     commit();
     return;
   }
   if (app.tool === 'move') {
     commit();
+    // Werkzeuge am Poster (Färben, Markierung, Entfernen) – werkzeuge.js
+    if (!d.moved && app.werkzeugTippen && app.werkzeugTippen(ev)) return;
     // „Haus hervorheben“ aktiv: Antippen markiert das Gebäude unter dem Finger
     if (!d.moved && app.hausWahl && app.hausTippen && app.hausTippen(ev.clientX, ev.clientY)) return;
     // Antippen (ohne Ziehen) von Titel/Untertitel → Text direkt im Poster ändern

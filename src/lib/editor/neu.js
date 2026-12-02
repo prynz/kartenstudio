@@ -49,6 +49,7 @@ export function neuAnwenden(S) {
 	S.hoehen = null;
 	S.pins = Array.isArray(S.pins) ? S.pins : [];
 	S.haeuser = Array.isArray(S.haeuser) ? S.haeuser.slice(0, HAUS_MAX) : [];
+	S.strassen = Array.isArray(S.strassen) ? S.strassen.slice(0, 12) : [];
 	// Immer eine echte Druckgröße (Druckprodukte gibt es nur in festen Größen) – Standard 30 × 40 cm
 	if (!S.print || !(/** @type {any} */ (SIZES)[S.print.k])) {
 		S.print = { k: '30x40', q: false };
@@ -100,30 +101,54 @@ function details() {
 /** Höchstens so viele Häuser (hält Entwurf und Teilen-Link klein) */
 const HAUS_MAX = 12;
 
-/** Hervorgehobene Häuser + Farbe (Teil des Stil-Schlüssels) */
+/** Höchstens so viele gefärbte Straßen */
+const STRASSE_MAX = 12;
+
+/** Hervorgehobene Häuser/Straßen + Grundfarbe (Teil des Stil-Schlüssels) */
 function marken() {
 	const S = app.S || {};
-	return { h: Array.isArray(S.haeuser) ? S.haeuser : [], c: S.pinColor || '#d64545' };
+	return { h: Array.isArray(S.haeuser) ? S.haeuser : [], s: Array.isArray(S.strassen) ? S.strassen : [], c: S.pinColor || '#d64545' };
 }
 
+/** Vektorquelle eines Kartenstils (Straßen/Häuser) @param {any} st */
+const vektorQuelle = (st) => Object.keys((st && st.sources) || {}).find((k) => st.sources[k].type === 'vector' && k !== 'marken');
+
 /**
- * Kartenstil um die hervorgehobenen Häuser ergänzen (eigene GeoJSON-Quelle ganz oben).
+ * Kartenstil um die hervorgehobenen Häuser und Straßen ergänzen (eigene Ebenen ganz oben).
+ * Häuser = eigene GeoJSON-Quelle, Straßen = Straßennamen aus den Kartendaten (ganze Straße).
  * Der Stil wird kopiert – fertige Landkarten-Stile liegen im Zwischenspeicher.
- * @param {any} st @param {{ h: any[], c: string }} [m]
+ * @param {any} st @param {{ h: any[], s: any[], c: string }} [m]
  */
 function mitMarken(st, m = marken()) {
-	const { h, c } = m;
-	if (!h.length) return st;
-	const data = { type: 'FeatureCollection', features: h.map((/** @type {any} */ x) => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: x.p } })) };
-	return {
-		...st,
-		sources: { ...st.sources, marken: { type: 'geojson', data } },
-		layers: [
-			...st.layers,
-			{ id: 'marken-haus', type: 'fill', source: 'marken', paint: { 'fill-color': c, 'fill-antialias': true } },
-			{ id: 'marken-rand', type: 'line', source: 'marken', layout: { 'line-join': 'round' }, paint: { 'line-color': c, 'line-width': 0.8 } }
-		]
-	};
+	const { h, s: str, c } = m;
+	if (!h.length && !str.length) return st;
+	const sources = { ...st.sources };
+	const layers = [...st.layers];
+	const q = vektorQuelle(st);
+	if (str.length && q) {
+		/** @type {any[]} */
+		const farbe = ['match', ['get', 'name']];
+		for (const x of str) farbe.push(x.strasse, x.f || c);
+		farbe.push(c);
+		layers.push({
+			id: 'marken-strasse',
+			type: 'line',
+			source: q,
+			'source-layer': 'transportation_name',
+			filter: ['in', ['get', 'name'], ['literal', str.map((x) => x.strasse)]],
+			layout: { 'line-join': 'round', 'line-cap': 'round' },
+			paint: { 'line-color': farbe, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 10, 2, 13, 3.6, 15, 6, 17, 12] }
+		});
+	}
+	if (h.length) {
+		const data = { type: 'FeatureCollection', features: h.map((/** @type {any} */ x) => ({ type: 'Feature', properties: { f: x.f || c }, geometry: { type: 'MultiPolygon', coordinates: x.p } })) };
+		sources.marken = { type: 'geojson', data };
+		layers.push(
+			{ id: 'marken-haus', type: 'fill', source: 'marken', paint: { 'fill-color': ['get', 'f'], 'fill-antialias': true } },
+			{ id: 'marken-rand', type: 'line', source: 'marken', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'f'], 'line-width': 0.8 } }
+		);
+	}
+	return { ...st, sources, layers };
 }
 
 /** Kartenstil inkl. Markierungen @param {any} lib */
@@ -140,7 +165,11 @@ function stilKomplett(lib) {
 export function hausWahlSetzen(an) {
 	app.hausWahl = !!an && liveAn();
 	document.body.classList.toggle('haus-wahl', app.hausWahl);
-	if (app.hausWahl) msg('Tippe im Poster auf ein Gebäude – nochmal tippen entfernt es', 'ok');
+	// gleiche Sache wie das Färben-Werkzeug in der Leiste am Poster
+	/** @type {any} */ (app).werkzeug = app.hausWahl ? 'farbe' : 'hand';
+	document.body.dataset.werkzeug = /** @type {any} */ (app).werkzeug;
+	dispatchEvent(new Event('ks-werkzeug'));
+	if (app.hausWahl) msg('Tippe im Poster auf ein Haus oder eine Straße – nochmal tippen entfernt die Farbe', 'ok');
 }
 
 /** Punkt in Ring (Längen/Breite) @param {number[]} pt @param {number[][]} ring */
@@ -176,51 +205,71 @@ function polygone(/** @type {any} */ geom) {
 	return polys.map((/** @type {number[][][]} */ poly) => poly.map((ring) => ring.map(r)));
 }
 
-/**
- * Antippen im Poster, während „Haus hervorheben“ aktiv ist (aus bedienung.js).
- * @param {number} cx @param {number} cy Bildschirmkoordinaten
- * @returns {boolean} true = Tipp wurde verarbeitet
- */
-export function hausTippen(cx, cy) {
-	if (!app.hausWahl || !karte || !liveAn()) return false;
+/* ---------- Werkzeuge am Poster: was liegt unter dem Zeiger? ---------- */
+/** Bildschirmpunkt → Kartenpixel (Bezugsbreite REF) + Länge/Breite, oder null außerhalb der Karte
+ * @param {number} cx @param {number} cy */
+function kartenPunkt(cx, cy) {
+	if (!karte || !liveAn()) return null;
 	const cv = karte.getCanvas();
 	const r = cv.getBoundingClientRect();
-	if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return true;
+	if (!r.width || cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
 	const px = ((cx - r.left) / r.width) * cv.clientWidth,
 		py = ((cy - r.top) / r.height) * cv.clientHeight;
 	const ll = karte.unproject([px, py]);
-	const pt = [ll.lng, ll.lat];
-	const S = app.S;
-	const liste = Array.isArray(S.haeuser) ? S.haeuser : [];
-	// schon hervorgehoben? → wieder entfernen
-	const alt = liste.findIndex((/** @type {any} */ x) => inHaus(pt, x.p));
-	if (alt >= 0) {
-		change(() => (S.haeuser = liste.filter((/** @type {any} */ _, /** @type {number} */ i) => i !== alt)));
-		msg('Hervorhebung entfernt', 'ok');
-		return true;
+	return { px, py, pt: [ll.lng, ll.lat], k: r.width / cv.clientWidth };
+}
+
+/** Abstand Punkt–Strecke in Pixeln @param {number} x @param {number} y @param {{x:number,y:number}} a @param {{x:number,y:number}} b */
+function streckenAbstand(x, y, a, b) {
+	const dx = b.x - a.x,
+		dy = b.y - a.y;
+	const t = dx || dy ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy))) : 0;
+	return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy));
+}
+
+/**
+ * Name der Straße unter dem Punkt (aus der Kachel-Ebene „transportation_name“; die Straßen-Ebene
+ * selbst fasst viele Straßen gleicher Art zu einem Objekt zusammen – der Name trennt sie sauber).
+ * @param {number} px @param {number} py @param {number} tol Toleranz in Kartenpixeln
+ * @returns {{ name: string|null, d: number }}
+ */
+function strasseBei(px, py, tol) {
+	const q = vektorQuelle(karte.getStyle());
+	let name = null,
+		bd = tol;
+	if (!q) return { name, d: bd };
+	for (const f of karte.querySourceFeatures(q, { sourceLayer: 'transportation_name' })) {
+		const n = f.properties && f.properties.name;
+		if (!n) continue;
+		const g = f.geometry;
+		const linien = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+		for (const l of linien) {
+			let a = karte.project(l[0]);
+			for (let i = 1; i < l.length; i++) {
+				const b = karte.project(l[i]);
+				const d = streckenAbstand(px, py, a, b);
+				if (d < bd) {
+					bd = d;
+					name = n;
+				}
+				a = b;
+			}
+		}
 	}
-	if (karte.getZoom() < 13) {
-		msg('Zum Hervorheben näher heranzoomen – einzelne Häuser erscheinen erst im Ortsmaßstab', 'err');
-		return true;
-	}
-	const d = 5; // etwas Spielraum für Finger
+	return { name, d: bd };
+}
+
+/** Gebäude unter dem Punkt (nur der eine Umriss, in dem der Zeiger liegt – sonst der nächste) */
+function hausBei(/** @type {number} */ px, /** @type {number} */ py, /** @type {number[]} */ pt) {
+	const d = 5;
 	const treffer = karte.queryRenderedFeatures([[px - d, py - d], [px + d, py + d]]).filter((/** @type {any} */ f) => f.sourceLayer === 'building' && /Polygon/.test(f.geometry.type));
-	if (!treffer.length) {
-		msg(liveStil(S.karte && S.karte.stil).luftbild ? 'Im Luftbild gibt es keine Hausumrisse – wähle einen anderen Stil' : 'Hier ist kein Gebäude – genauer tippen oder näher heranzoomen', 'err');
-		return true;
-	}
-	// Die Kartendaten fassen oft viele Häuser zu EINEM Objekt zusammen → nur den Umriss nehmen,
-	// in dem der Finger liegt (sonst der nächstgelegene)
 	/** @type {number[][][]|null} */
-	let haus = null;
-	let best = Infinity;
+	let haus = null,
+		drin = false,
+		best = Infinity;
 	for (const t of treffer)
 		for (const poly of polygone(t.geometry)) {
-			if (inRing(pt, poly[0])) {
-				haus = poly;
-				best = -1;
-				break;
-			}
+			if (inRing(pt, poly[0])) return { poly, drin: true };
 			const bb = huelle_([poly]);
 			const dd = Math.hypot(Math.max(bb[0] - pt[0], 0, pt[0] - bb[2]), Math.max(bb[1] - pt[1], 0, pt[1] - bb[3]));
 			if (dd < best) {
@@ -228,17 +277,158 @@ export function hausTippen(cx, cy) {
 				haus = poly;
 			}
 		}
-	if (!haus) return true;
-	const p = [haus];
-	if (liste.length >= HAUS_MAX) {
-		msg(`Höchstens ${HAUS_MAX} Häuser – entferne eines, um ein neues zu markieren`, 'err');
+	return haus ? { poly: haus, drin } : null;
+}
+
+/**
+ * Was liegt unter dem Bildschirmpunkt? Zuerst schon gefärbte Häuser/Straßen, dann Gebäude
+ * (wenn der Zeiger IN einem liegt), dann die nächste Straße, zuletzt ein Gebäude in der Nähe.
+ * @param {number} cx @param {number} cy
+ * @returns {{ art: 'haus', idx: number, poly?: any } | { art: 'strasse', idx: number, name: string } | { art: 'nichts', grund: string } | null}
+ */
+export function trefferBei(cx, cy) {
+	const K = kartenPunkt(cx, cy);
+	if (!K) return null;
+	const S = app.S;
+	const { px, py, pt, k } = K;
+	const hl = Array.isArray(S.haeuser) ? S.haeuser : [];
+	const sl = Array.isArray(S.strassen) ? S.strassen : [];
+	const hi = hl.findIndex((/** @type {any} */ x) => inHaus(pt, x.p));
+	if (hi >= 0) return { art: 'haus', idx: hi };
+	const tol = 9 / (k || 1); // ≈ 9 Bildschirm-Pixel
+	const st = strasseBei(px, py, tol);
+	const si = st.name ? sl.findIndex((/** @type {any} */ x) => x.strasse === st.name) : -1;
+	if (si >= 0 && st.d < tol * 0.7) return { art: 'strasse', idx: si, name: /** @type {string} */ (st.name) };
+	const z = karte.getZoom();
+	const h = z >= 13 ? hausBei(px, py, pt) : null;
+	if (h && h.drin) return { art: 'haus', idx: -1, poly: h.poly };
+	if (st.name) return { art: 'strasse', idx: si, name: st.name };
+	if (h) return { art: 'haus', idx: -1, poly: h.poly };
+	if (liveStil(S.karte && S.karte.stil).luftbild) return { art: 'nichts', grund: 'Im Luftbild gibt es keine Hausumrisse oder Straßen zum Färben – wähle einen anderen Stil' };
+	if (z < 13) return { art: 'nichts', grund: 'Näher heranzoomen – einzelne Häuser erscheinen erst im Ortsmaßstab' };
+	return { art: 'nichts', grund: 'Hier ist kein Haus und keine Straße mit Namen – genauer tippen' };
+}
+
+/**
+ * Färben-Werkzeug: Haus oder Straße unter dem Zeiger in der Farbe f hervorheben.
+ * Schon gefärbt in derselben Farbe → entfernen, in anderer Farbe → umfärben.
+ * @param {number} cx @param {number} cy @param {string} f
+ */
+export function faerbenBei(cx, cy, f) {
+	const t = trefferBei(cx, cy);
+	if (!t) return false;
+	if (t.art === 'nichts') {
+		msg(t.grund, 'err');
 		return true;
 	}
-	change(() => (S.haeuser = [...liste, { p }]));
-	msg('Haus hervorgehoben', 'ok');
+	const S = app.S;
+	const liste = t.art === 'haus' ? (Array.isArray(S.haeuser) ? S.haeuser : []) : Array.isArray(S.strassen) ? S.strassen : [];
+	const wer = t.art === 'haus' ? 'Haus' : `„${/** @type {any} */ (t).name}“`;
+	if (t.idx >= 0) {
+		const alt = liste[t.idx];
+		if ((alt.f || S.pinColor || '#d64545') === f) {
+			markeEntfernen(t.art, t.idx);
+			return true;
+		}
+		markeFaerben(t.art, t.idx, f);
+		msg(`${wer} umgefärbt`, 'ok');
+		return true;
+	}
+	if (liste.length >= (t.art === 'haus' ? HAUS_MAX : STRASSE_MAX)) {
+		msg(`Höchstens ${t.art === 'haus' ? HAUS_MAX + ' Häuser' : STRASSE_MAX + ' Straßen'} – entferne eine Färbung, um eine neue zu setzen`, 'err');
+		return true;
+	}
+	if (t.art === 'haus') change(() => (S.haeuser = [...liste, { p: [/** @type {any} */ (t).poly], f }]));
+	else change(() => (S.strassen = [...liste, { strasse: /** @type {any} */ (t).name, f }]));
+	msg(t.art === 'haus' ? 'Haus gefärbt' : `${wer} gefärbt`, 'ok');
 	return true;
 }
+
+/** Radierer: gefärbtes Haus/Straße unter dem Zeiger entfernen @param {number} cx @param {number} cy */
+export function entfernenBei(cx, cy) {
+	const t = trefferBei(cx, cy);
+	if (!t) return false;
+	if (t.art !== 'nichts' && t.idx >= 0) markeEntfernen(t.art, t.idx);
+	else msg('Hier ist nichts gefärbt', 'err');
+	return true;
+}
+
+/** @param {'haus'|'strasse'} art @param {number} idx @param {string} f */
+export function markeFaerben(art, idx, f) {
+	const S = app.S;
+	const key = art === 'haus' ? 'haeuser' : 'strassen';
+	change(() => (S[key] = S[key].map((/** @type {any} */ x, /** @type {number} */ i) => (i === idx ? { ...x, f } : x))));
+}
+/** @param {'haus'|'strasse'} art @param {number} idx */
+export function markeEntfernen(art, idx) {
+	const S = app.S;
+	const key = art === 'haus' ? 'haeuser' : 'strassen';
+	change(() => (S[key] = S[key].filter((/** @type {any} */ _, /** @type {number} */ i) => i !== idx)));
+	msg(art === 'haus' ? 'Färbung entfernt' : 'Straße wieder normal', 'ok');
+}
+
+/** Ältere Aufrufe (Bereich „Markieren“ → „Haus im Poster antippen“) laufen über das Färben-Werkzeug */
+export function hausTippen(/** @type {number} */ cx, /** @type {number} */ cy) {
+	if (!app.hausWahl || !karte || !liveAn()) return false;
+	return faerbenBei(cx, cy, /** @type {any} */ (app).markFarbe || app.S.pinColor || '#d64545');
+}
 if (typeof window !== 'undefined') /** @type {any} */ (app).hausTippen = hausTippen;
+
+/* ---------- „Du bist hier“ (nur am Bildschirm, nie im Druck) ---------- */
+/** @type {any} */
+let standortMarke = null;
+/** @type {ReturnType<typeof setTimeout>|undefined} */
+let standortUhr;
+
+/** Kartenkoordinaten (S.view) eines Längen/Breiten-Punkts @param {number} lon @param {number} lat */
+export function kartenXY(lon, lat) {
+	const P = app.DATA.proj;
+	const [x, y] = merc(lon, lat);
+	return { x: (x - P.x0) * P.sc, y: (y - P.y0) * P.sc };
+}
+
+/** Liegt der Standort im sichtbaren Kartenausschnitt? */
+export function standortSichtbar() {
+	const o = /** @type {any} */ (app).standort;
+	return !!(karte && o && karte.getBounds().contains([o.lon, o.lat]));
+}
+
+/**
+ * Standort-Punkt zeigen/ausblenden. dauer > 0 → blendet danach weich aus.
+ * @param {boolean} an @param {number} [dauer]
+ */
+export function standortZeigen(an, dauer = 0) {
+	const o = /** @type {any} */ (app).standort;
+	clearTimeout(standortUhr);
+	if (!an || !o || !karte || !karteLib) {
+		if (standortMarke) {
+			const el = standortMarke.getElement();
+			el.classList.add('weg');
+			const m = standortMarke;
+			standortMarke = null;
+			setTimeout(() => m.remove(), 900);
+		}
+		/** @type {any} */ (app).standortAn = false;
+		dispatchEvent(new Event('ks-standort-anzeige'));
+		return;
+	}
+	if (!standortMarke) {
+		const el = document.createElement('div');
+		el.className = 'standort-marke';
+		el.setAttribute('aria-hidden', 'true');
+		el.innerHTML = '<div class="sm-innen"><i class="sm-ring"></i><b class="sm-punkt"></b><span class="sm-text">Du bist hier</span></div>';
+		standortMarke = new karteLib.Marker({ element: el, anchor: 'center' }).setLngLat([o.lon, o.lat]).addTo(karte);
+	} else standortMarke.setLngLat([o.lon, o.lat]);
+	/** @type {any} */ (app).standortAn = true;
+	dispatchEvent(new Event('ks-standort-anzeige'));
+	if (dauer > 0) standortUhr = setTimeout(() => standortZeigen(false), dauer);
+}
+if (typeof window !== 'undefined')
+	addEventListener('ks-standort', (e) => {
+		/** @type {any} */ (app).standort = /** @type {CustomEvent} */ (e).detail;
+		/** @type {any} */ (app).standortNeu = true;
+		standortZeigen(false);
+	});
 
 /* ---------- Wegenetz für „Wege folgen“ beim Routen-Zeichnen ---------- */
 // Die Live-Karte hat keine eigenen Kartendaten (DATA.feats) – das Wegenetz (wege.js) bekommt deshalb
@@ -378,6 +568,8 @@ export function liveSync() {
 	st.left = (g.mx * s).toFixed(2) + 'px';
 	st.top = (g.my * s).toFixed(2) + 'px';
 	st.transform = `scale(${k.toFixed(5)})`;
+	// Bildschirm-Elemente auf der Karte (Standort-Punkt) behalten ihre Größe
+	st.setProperty('--ik', (1 / k).toFixed(4));
 	// gestochen scharf: Pixeldichte an die Bildschirmgröße anpassen (nur bei deutlicher Änderung)
 	const sollPr = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * k));
 	if (Math.abs(sollPr - pr) / pr > 0.12 && karte.setPixelRatio) {
@@ -402,6 +594,11 @@ export function liveSync() {
 	karte.jumpTo({ center: c.center, zoom: c.zoom });
 	// für Tests/Fehlersuche: aktuelle Mitte und Zoomstufe
 	/** @type {HTMLDivElement} */ (huelle).dataset.mitte = c.center.map((x) => x.toFixed(5)).join(',') + '@' + c.zoom.toFixed(2);
+	// gerade über „Mein Standort“ geöffnet → Standort 8 s zeigen, dann weich ausblenden
+	if (/** @type {any} */ (app).standortNeu && app.DATA && app.DATA.src === 'live') {
+		/** @type {any} */ (app).standortNeu = false;
+		setTimeout(() => standortZeigen(true, 8000), 500);
+	}
 }
 
 /* ---------- Karte für Druck, Download und Mockup ---------- */

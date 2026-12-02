@@ -108,7 +108,7 @@ export function goStep(ziel, animate = true) {
 	step = next;
 	app.wizStep = next;
 	// „Haus antippen“ gilt nur im Bereich Markieren
-	if (next !== 'extras' && app.hausWahl) hausWahlSetzen(false);
+	// (Werkzeuge am Poster bleiben beim Bereichswechsel aktiv – die Leiste zeigt, welches gewählt ist)
 	saveDraftSoon();
 	besuchen(next);
 	all('.wz-pane').forEach((p) => p.classList.toggle('on', GRUPPE[next].includes(/** @type {string} */ (p.dataset.step))));
@@ -1687,6 +1687,8 @@ export function initWizard() {
 		syncPins();
 	};
 	$('wzHausWeg').onclick = () => change(() => (app.S.haeuser = []));
+	// Werkzeug in der Leiste am Poster gewechselt → Knopf „Haus antippen“ angleichen
+	addEventListener('ks-werkzeug', () => app.S && syncPins());
 
 	// Raum und Model (Produkt)
 	swatches('mkRoomSw', ROOMS, 'room');

@@ -181,6 +181,8 @@ export function meinStandort(onPick, meldung) {
 			} catch (e) {}
 			meldung('');
 			merken(f);
+			// echte Position fürs Poster („Du bist hier“, nur am Bildschirm)
+			dispatchEvent(new CustomEvent('ks-standort', { detail: { lon, lat, acc: pos.coords.accuracy } }));
 			onPick(f, f.properties.name);
 		},
 		() => meldung('Standort nicht verfügbar – bitte Ort eintippen.'),

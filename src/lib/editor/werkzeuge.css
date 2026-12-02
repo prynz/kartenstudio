@@ -1,0 +1,365 @@
+/* Werkzeuge am Poster (neuer Editor) – nur Tokens aus tokens.css */
+.wz-palette {
+	position: absolute;
+	z-index: 30;
+	left: 18px;
+	top: 50%;
+	display: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	padding: 6px;
+	border-radius: var(--r-lg);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	box-shadow: var(--sh-2);
+	transform: translateY(-50%);
+}
+/* nur, wenn die Live-Karte läuft und kein Mockup/Startseite darüber liegt */
+body.neu.live.wiz-on:not(.mk-on) .wz-palette {
+	display: flex;
+}
+.app:has(#landing:not(.hidden)) .wz-palette {
+	display: none !important;
+}
+.wz-palette .wp {
+	all: unset;
+	box-sizing: border-box;
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	border-radius: var(--r-md);
+	color: var(--c-ink);
+	cursor: pointer;
+	transition:
+		background-color var(--t-1) var(--ease),
+		color var(--t-1) var(--ease);
+}
+.wz-palette .wp[hidden] {
+	display: none;
+}
+@media (hover: hover) {
+	.wz-palette .wp:hover {
+		background: var(--c-primary-soft);
+	}
+}
+.wz-palette .wp.an {
+	background: var(--c-primary);
+	color: #fff;
+}
+.wz-palette .wp:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+/* kleine Form-Anzeige am Markierungs-Werkzeug (zweiter Klick wählt die Form) */
+.wp-form {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	display: grid;
+	color: var(--c-accent);
+	line-height: 0;
+}
+.wz-palette .wp.an .wp-form {
+	color: var(--c-accent-soft);
+}
+.wp-trenn {
+	width: 24px;
+	height: 1px;
+	margin: 4px 0;
+	background: var(--c-line);
+}
+.wp-farbe i {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 2px var(--c-surface),
+		0 0 0 3px var(--c-line-2);
+}
+/* Namensschild beim Überfahren (rechts daneben), mit Tastenkürzel */
+@media (hover: hover) and (min-width: 901px) {
+	.wz-palette .wp::after {
+		content: attr(data-tip);
+		position: absolute;
+		left: calc(100% + 12px);
+		top: 50%;
+		padding: 6px 10px;
+		border-radius: var(--r-sm);
+		background: var(--c-primary);
+		color: #fff;
+		font: 500 12px/1 var(--f-ui);
+		white-space: nowrap;
+		pointer-events: none;
+		opacity: 0;
+		translate: -4px -50%;
+		transition:
+			opacity var(--t-1) var(--ease),
+			translate var(--t-1) var(--ease);
+	}
+	.wz-palette .wp[data-key]::after {
+		content: attr(data-tip) '  ' attr(data-key);
+	}
+	.wz-palette .wp:hover::after {
+		opacity: 1;
+		translate: 0 -50%;
+	}
+}
+
+/* Mauszeiger je Werkzeug */
+body[data-werkzeug='farbe'] #canvas,
+body[data-werkzeug='farbe'] #canvas * {
+	cursor: cell !important;
+}
+body[data-werkzeug='pin'] #canvas,
+body[data-werkzeug='pin'] #canvas * {
+	cursor: crosshair !important;
+}
+body[data-werkzeug='radierer'] #canvas,
+body[data-werkzeug='radierer'] #canvas * {
+	cursor: pointer !important;
+}
+
+/* ---------- Popups: Farbe, Form, Beschriftung, Rechtsklick ---------- */
+.wp-pop {
+	position: fixed;
+	z-index: 1000;
+	min-width: 200px;
+	max-width: 300px;
+	padding: 10px;
+	border-radius: var(--r-md);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	box-shadow: var(--sh-3);
+	font: 400 var(--fs-sm) / 1.35 var(--f-ui);
+	color: var(--c-ink);
+	opacity: 0;
+	translate: 0 -4px;
+	transition:
+		opacity 0.18s var(--ease),
+		translate 0.18s var(--ease);
+}
+.wp-pop.da {
+	opacity: 1;
+	translate: 0 0;
+}
+.wp-pop > b {
+	display: block;
+	padding: 2px 6px 6px;
+	font-weight: 600;
+}
+.wp-pop > b span {
+	font-weight: 400;
+	color: var(--c-muted);
+}
+.wp-pop > small {
+	display: block;
+	padding: 0 6px 8px;
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+}
+.wp-felder {
+	display: grid;
+	grid-template-columns: repeat(9, 22px);
+	gap: 6px;
+	padding: 2px 6px 6px;
+}
+.wp-felder button,
+.wp-eigen {
+	all: unset;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	cursor: pointer;
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+	transition: scale var(--t-1) var(--ease);
+}
+.wp-felder button.an {
+	box-shadow:
+		0 0 0 2px var(--c-surface),
+		0 0 0 4px var(--c-primary);
+}
+@media (hover: hover) {
+	.wp-felder button:hover,
+	.wp-eigen:hover {
+		scale: 1.12;
+	}
+}
+.wp-eigen {
+	position: relative;
+	overflow: hidden;
+	background: conic-gradient(#e74c3c, #f1c40f, #2ecc71, #3498db, #9b59b6, #e74c3c);
+}
+.wp-eigen input {
+	position: absolute;
+	inset: -6px;
+	opacity: 0;
+	cursor: pointer;
+}
+.wp-formen {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 4px;
+}
+.wp-formen button {
+	all: unset;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border-radius: var(--r-sm);
+	cursor: pointer;
+	color: var(--c-accent-ink);
+}
+.wp-formen button span {
+	color: var(--c-ink);
+}
+.wp-formen button.an,
+.wp-formen button:hover {
+	background: var(--c-primary-soft);
+}
+.wp-text label {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 2px 4px 6px;
+	font-weight: 600;
+}
+.wp-text .inp {
+	width: 100%;
+	min-width: 240px;
+	font-weight: 400;
+}
+.wp-text small {
+	padding: 0 4px;
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+}
+/* Rechtsklick-Menü */
+.wp-menue {
+	padding: 6px;
+}
+.wp-menue > button {
+	all: unset;
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	padding: 8px 10px;
+	border-radius: var(--r-sm);
+	cursor: pointer;
+}
+.wp-menue > button:hover,
+.wp-menue > button:focus-visible {
+	background: var(--c-primary-soft);
+}
+.wp-menue .wp-felder {
+	padding-bottom: 8px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid var(--c-line);
+}
+
+/* ---------- „Du bist hier“ auf der Live-Karte (nur Bildschirm, nie im Druck) ---------- */
+.standort-marke {
+	pointer-events: none;
+}
+.sm-innen {
+	position: relative;
+	width: 0;
+	height: 0;
+	/* Karte ist skaliert – der Punkt soll trotzdem immer gleich groß sein */
+	transform: scale(var(--ik, 1));
+	animation: sm-rein 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+	transition: opacity 0.8s var(--ease);
+}
+.standort-marke.weg .sm-innen {
+	opacity: 0;
+}
+.sm-punkt {
+	position: absolute;
+	left: -9px;
+	top: -9px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #2f6fe4;
+	box-shadow:
+		0 0 0 3px #fff,
+		0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.sm-ring {
+	position: absolute;
+	left: -9px;
+	top: -9px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: rgba(47, 111, 228, 0.35);
+	animation: sm-puls 1.8s ease-out infinite;
+}
+.sm-text {
+	position: absolute;
+	left: 50%;
+	bottom: 18px;
+	translate: -50% 0;
+	padding: 6px 10px;
+	border-radius: var(--r-pill);
+	background: var(--c-primary);
+	color: #fff;
+	font: 600 12px/1 var(--f-ui);
+	white-space: nowrap;
+	box-shadow: var(--sh-2);
+}
+.sm-text::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	top: 100%;
+	margin-left: -5px;
+	border: 5px solid transparent;
+	border-top-color: var(--c-primary);
+}
+@keyframes sm-puls {
+	from {
+		transform: scale(1);
+		opacity: 1;
+	}
+	to {
+		transform: scale(4.5);
+		opacity: 0;
+	}
+}
+@keyframes sm-rein {
+	from {
+		opacity: 0;
+		scale: 0.4;
+	}
+}
+
+/* ---------- Handy: Leiste waagrecht oben links ---------- */
+@media (max-width: 900px) {
+	.wz-palette {
+		left: 10px;
+		top: 10px;
+		flex-direction: row;
+		padding: 4px;
+		transform: none;
+	}
+	.wz-palette .wp {
+		width: 38px;
+		height: 38px;
+	}
+	.wp-trenn {
+		width: 1px;
+		height: 22px;
+		margin: 0 3px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sm-ring,
+	.sm-innen {
+		animation: none;
+	}
+}

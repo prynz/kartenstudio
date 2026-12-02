@@ -22,6 +22,7 @@ import { initGalerie } from '../beispiele/galerie.js';
 import { initDirekt } from './direkt.js';
 import { initDruckauftrag } from './druckauftrag.js';
 import { initKorb } from '../shop/korb.js';
+import { initWerkzeuge } from './werkzeuge.js';
 
 let started = false;
 export function start() {
@@ -52,4 +53,5 @@ export function start() {
   initDirekt();
   initDruckauftrag();
   initKorb();
+  initWerkzeuge();
 }
