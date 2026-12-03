@@ -204,7 +204,7 @@ if (setAuftrag && setAuftrag.body.items[1]) {
 
 // ---------- Meine Poster › Bestellungen ----------
 await page.click('#dankeZu').catch(() => {});
-await page.click('[data-meine]');
+await page.click('[data-meine]:visible');
 await page.click('#meine [data-r="bestellungen"]');
 const bestAnz = (await page.$$('#meine .mp-b')).length;
 ok(bestAnz >= 4, `Bestellungen in „Meine Poster“ (${bestAnz})`);

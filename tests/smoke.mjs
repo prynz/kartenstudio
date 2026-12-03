@@ -479,7 +479,7 @@ await run('Desktop – Preis, Geschenk, Rechtliches', { viewport: { width: 1440,
 });
 
 await run('Desktop – Hilfe-Chat', { viewport: { width: 1440, height: 900 } }, async (page) => {
-	await page.click('#chatBtn');
+	await page.click('.lp-nav [aria-label="Hilfe-Chat öffnen"]');
 	await page.waitForSelector('#chat.on');
 	ok((await page.$$('.cm-bot')).length === 1, 'Chat öffnet mit Begrüßung und Vorschlägen');
 	await page.fill('#chatIn', 'Was kostet ein Poster mit Rahmen?');
@@ -1360,7 +1360,7 @@ if (ONLINE)
 		await suche('Nürnberg', '#wq', '#wgo', '#wresults');
 		const n = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').map((/** @type {any} */ e) => e.name));
 		ok(n.length === 2 && n[0] === 'NÜRNBERG' && n[1] === 'BAMBERG', `Zwei Entwürfe gemerkt (${n.join(', ')})`);
-		await page.click('[data-meine]');
+		await page.click('[data-meine]:visible');
 		await page.waitForSelector('#meine:not([hidden]) .mp-karte');
 		ok((await page.$$('#meine .mp-karte')).length === 2 && (await page.$$('#meine .mp-karte.aktuell')).length === 1, 'Fenster „Meine Poster“ zeigt beide, das offene markiert');
 		await page.screenshot({ path: `${OUT}/neu-meine.png` });
@@ -1370,7 +1370,7 @@ if (ONLINE)
 		await page.waitForTimeout(1500);
 		const n2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.meine.v1') || '[]').map((/** @type {any} */ e) => e.name));
 		ok(n2.length === 2 && n2[0] === 'BAMBERG', `Bamberg wieder geöffnet, weiter 2 Entwürfe (${n2.join(', ')})`);
-		await page.click('[data-meine]');
+		await page.click('[data-meine]:visible');
 		await page.click('#meine .mp-karte:not(.aktuell) [data-weg]');
 		ok((await page.$$('#meine .mp-karte')).length === 1, 'Entwurf löschen');
 		await page.click('#meine [data-r="bestellungen"]');

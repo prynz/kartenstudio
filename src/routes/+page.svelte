@@ -54,6 +54,16 @@
 	let heroStil = $state(0);
 	// Bilder der Stil-Runde erst kurz vor ihrem Auftritt laden (spart ≈ 400 KB beim Seitenaufruf)
 	let heroBis = $state(1);
+	// Navigation der Startseite: Schatten nach dem Scrollen, Menü am Handy
+	let navUnten = $state(false);
+	let navMenue = $state(false);
+	// Werbe-Fenster (Geschenkidee): erscheint einmal nach kurzer Zeit, dann 14 Tage Ruhe
+	let aktionAuf = $state(false);
+	let aktionOrt = $state('');
+	let aktionEl: HTMLElement | null = $state(null);
+	let aktionVorher: HTMLElement | null = null;
+	const AKTION_KEY = 'kartenstudio.aktion.v1';
+	const AKTION_PAUSE = 14 * 864e5;
 	let heroTitel = $state('');
 	const heroName = $derived(heroTitel.trim() ? heroTitel.trim().toUpperCase().slice(0, 22) : 'BAMBERG');
 	function heroTippen(e: Event) {
@@ -245,6 +255,59 @@
 		io.observe(el);
 		return { destroy: () => io.disconnect() };
 	}
+	/** Navigation: zu einem Abschnitt (Menü am Handy schließt dabei) */
+	function navZu(sel: string) {
+		navMenue = false;
+		zuAbschnitt(sel);
+	}
+	/** Darf das Werbe-Fenster jetzt erscheinen? Nur auf der Startseite und wenn niemand gerade etwas tut */
+	function aktionPasst() {
+		const land = document.getElementById('landing');
+		const q = document.getElementById('lq') as HTMLInputElement | null;
+		if (!land || land.classList.contains('hidden') || document.hidden) return false;
+		if (location.hash.length > 1 || navMenue) return false;
+		if (q && (q.value.trim() || document.activeElement === q)) return false;
+		if (document.querySelector('#lresults:not(.hidden), .korb-ov:not([hidden]), #chat[aria-hidden="false"]')) return false;
+		return true;
+	}
+	function aktionZeigen() {
+		aktionVorher = document.activeElement as HTMLElement | null;
+		aktionAuf = true;
+		try {
+			localStorage.setItem(AKTION_KEY, String(Date.now()));
+		} catch (e) {}
+		setTimeout(() => aktionEl?.focus({ preventScroll: true }), 30);
+	}
+	function aktionZu() {
+		if (!aktionAuf) return;
+		aktionAuf = false;
+		aktionVorher?.focus?.({ preventScroll: true });
+	}
+	/** Suche aus dem Fenster: Ort oben ins Suchfeld übernehmen, Vorschläge zeigen */
+	function aktionSuchen(e: SubmitEvent) {
+		e.preventDefault();
+		const q = document.getElementById('lq') as HTMLInputElement | null;
+		const t = aktionOrt.trim();
+		aktionAuf = false;
+		gleiten(0);
+		if (!q) return;
+		q.value = t;
+		q.dispatchEvent(new Event('input', { bubbles: true }));
+		setTimeout(() => q.focus({ preventScroll: true }), 400);
+	}
+	/** Tastatur im Fenster: Esc schließt, Tab bleibt im Fenster */
+	function aktionTaste(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			aktionZu();
+		} else if (e.key === 'Tab' && aktionEl) {
+			const f = [...aktionEl.querySelectorAll<HTMLElement>('button, input, a[href]')].filter((x) => x.offsetParent);
+			if (!f.length) return;
+			const erst = f[0], letzt = f[f.length - 1];
+			if (e.shiftKey && document.activeElement === erst) (e.preventDefault(), letzt.focus());
+			else if (!e.shiftKey && document.activeElement === letzt) (e.preventDefault(), erst.focus());
+		}
+	}
 	/** Zur Suche oben springen */
 	function zurSuche() {
 		gleiten(0);
@@ -279,6 +342,20 @@
 		messungStarten();
 		const landingEl = document.getElementById('landing');
 		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
+		const navScroll = () => (navUnten = (landingEl?.scrollTop || 0) > 8);
+		landingEl?.addEventListener('scroll', navScroll, { passive: true });
+		// Werbe-Fenster: nach 14 s, sonst später erneut versuchen (höchstens ~1 Min.); nicht in automatischen Tests
+		(window as any).__aktion = aktionZeigen;
+		let aktionUhr: ReturnType<typeof setTimeout> | undefined;
+		let aktionVersuche = 0;
+		const aktionPruefen = () => {
+			if (aktionPasst()) return aktionZeigen();
+			if (++aktionVersuche < 10) aktionUhr = setTimeout(aktionPruefen, 5000);
+		};
+		try {
+			const zuletzt = +(localStorage.getItem(AKTION_KEY) || 0);
+			if (!navigator.webdriver && Date.now() - zuletzt > AKTION_PAUSE) aktionUhr = setTimeout(aktionPruefen, 14000);
+		} catch (e) {}
 		const stilUhr = matchMedia('(prefers-reduced-motion: reduce)').matches
 			? 0
 			: setInterval(() => {
@@ -309,7 +386,7 @@
 		const klick = (e: MouseEvent) => {
 			if (bereit) return;
 			const t = e.target as HTMLElement;
-			const el = t.closest('#landing button, #resumeBtn') as HTMLElement | null;
+			const el = t.closest('#landing button:not([data-sofort]), #resumeBtn') as HTMLElement | null;
 			if (!el || t.closest('a[href]')) return;
 			e.preventDefault();
 			e.stopPropagation();
@@ -337,6 +414,8 @@
 		return () => {
 			bewegungAus();
 			clearInterval(stilUhr);
+			clearTimeout(aktionUhr);
+			landingEl?.removeEventListener('scroll', navScroll);
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
 			removeEventListener('click', klick, true);
 		};
@@ -779,6 +858,26 @@
 <div id="marq"></div>
 
 <div class="landing lp" id="landing">
+<nav class="lp-nav" class:unten={navUnten} class:auf={navMenue} aria-label="Hauptnavigation">
+<button type="button" class="lp-nav-marke" data-sofort onclick={() => ((navMenue = false), gleiten(0))} aria-label="Kartenstudio – nach oben"><span class="lp-nav-logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span>Kartenstudio</button>
+<div class="lp-nav-links" id="lpNavLinks">
+<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-stile')}>Kartenstile</button>
+<button type="button" data-sofort onclick={() => navZu('#lpDesigns')}>Beispiele</button>
+<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-orte')}>Orte</button>
+<button type="button" data-sofort onclick={() => navZu('#lpProdukte')}>Produkte &amp; Preise</button>
+<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-gs')}>Gutscheine</button>
+<button type="button" data-sofort onclick={() => navZu('.lp-faq')}>Fragen</button>
+<button type="button" class="lp-nav-handy" data-meine data-nur-neu onclick={() => (navMenue = false)}>Meine Poster</button>
+<button type="button" class="lp-nav-handy" data-sofort onclick={() => ((navMenue = false), document.getElementById('chatBtn')?.click())}>Hilfe-Chat</button>
+</div>
+<div class="lp-nav-rechts">
+<button type="button" class="lp-nav-ico" data-meine data-nur-neu title="Meine Poster" aria-label="Meine Poster"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="11" height="14" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7.5"/></svg></button>
+<button type="button" class="lp-nav-ico" title="Hilfe-Chat" aria-label="Hilfe-Chat öffnen" onclick={() => ((navMenue = false), document.getElementById('chatBtn')?.click())}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5"/></svg></button>
+<button type="button" class="lp-nav-ico lp-nav-korb hidden" data-korb title="Warenkorb" aria-label="Warenkorb" onclick={() => document.getElementById('korbBtn')?.click()}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.2L20 8H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><i>0</i></button>
+<button type="button" class="btn primary lp-nav-cta" data-sofort onclick={() => ((navMenue = false), zurSuche())}><span class="lang">Poster gestalten</span><span class="kurz">Gestalten</span></button>
+<button type="button" class="lp-nav-ico lp-nav-menue" data-sofort aria-label="Menü" aria-controls="lpNavLinks" aria-expanded={navMenue} onclick={() => (navMenue = !navMenue)}><span></span><span></span></button>
+</div>
+</nav>
 <section class="lp-hero lp-hero3">
 <div class="lp-h3-deko" aria-hidden="true"><i class="lp-blob lp-blob1"></i><i class="lp-blob lp-blob2"></i><span class="lp-netz"></span></div>
 <div class="lp-h-txt">
@@ -943,6 +1042,25 @@
 <div class="bsp-ph"><div><b id="bspTitel">Beispiele zur Inspiration</b><small>Antippen übernimmt den Look für deinen Ort – Stil, Design und Motiv.</small></div><button class="ibtn" id="bspClose" aria-label="Schließen">✕</button></div>
 <div class="bsp-grid" id="bspGrid"></div></div></div>
 
+{#if aktionAuf}
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div class="lp-aktion-huelle" role="presentation" onclick={(e) => e.target === e.currentTarget && aktionZu()}>
+<div class="lp-aktion" role="dialog" aria-modal="true" aria-labelledby="aktionTitel" aria-describedby="aktionText" tabindex="-1" bind:this={aktionEl} onkeydown={aktionTaste}>
+<button type="button" class="lp-aktion-zu" data-sofort aria-label="Schließen" onclick={aktionZu}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<div class="lp-aktion-bild" aria-hidden="true">
+<span class="lp-aktion-kreis"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" width="500" height="625" /><span class="lp-aktion-herz"><svg viewBox="-20 -20 40 38" width="22" height="22"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></span>
+<svg class="lp-aktion-ring" viewBox="0 0 200 200"><defs><path id="aktionKreis" d="M100 100m-86 0a86 86 0 1 1 172 0a86 86 0 1 1-172 0"/></defs><text><textPath href="#aktionKreis" textLength="538" lengthAdjust="spacing">Geschenkidee · Dein Lieblingsort · Geschenkidee · Dein Lieblingsort · </textPath></text></svg>
+<span class="lp-aktion-preis"><small>gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
+</div>
+<div class="lp-aktion-text">
+<h2 id="aktionTitel">Verschenke einen Ort, <em>der etwas bedeutet.</em></h2>
+<p id="aktionText">Wo ihr euch kennengelernt habt, das erste Zuhause, das Heimatdorf: In wenigen Minuten wird daraus ein Poster mit Herz und Widmung.</p>
+<form class="lp-aktion-suche" onsubmit={aktionSuchen}><input bind:value={aktionOrt} placeholder="Welcher Ort soll es sein?" aria-label="Ort für das Poster" enterkeyhint="go" autocomplete="off" /><button type="submit" class="btn primary" data-sofort>Los geht's</button></form>
+<div class="lp-aktion-weiter"><button type="button" class="lp-aktion-gs" onclick={() => ((aktionAuf = false), gutschein())}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-5-4-5.5-2S9 8 12 8c3 0 6-.5 5.5-2s-4-1-5.5 2z"/></svg>Lieber einen Gutschein verschenken</button><button type="button" class="lp-aktion-nein" data-sofort onclick={aktionZu}>Nein, danke</button></div>
+</div>
+</div>
+</div>
+{/if}
 <div class="chat" id="chat" role="dialog" aria-label="Hilfe-Chat" aria-hidden="true">
 <div class="chat-h"><div><b>Kartenstudio-Hilfe</b><small id="chatMode">Antwortet sofort</small></div><button class="ibtn" id="chatX" aria-label="Chat schließen">✕</button></div>
 <div class="chat-log" id="chatLog" aria-live="polite"></div>

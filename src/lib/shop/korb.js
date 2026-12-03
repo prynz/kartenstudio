@@ -147,11 +147,14 @@ function gutscheinInKorb(g) {
 /** Zähler am Korb-Knopf */
 function zaehler() {
 	const n = lesen().reduce((a, p) => a + p.menge, 0);
-	const b = document.getElementById('korbBtn');
-	if (!b) return;
-	b.classList.toggle('hidden', !n);
-	const z = b.querySelector('i');
-	if (z) z.textContent = String(n);
+	// Knopf in der Editor-Kopfzeile + Spiegel in der Navigation der Startseite ([data-korb])
+	const knoepfe = [document.getElementById('korbBtn'), ...document.querySelectorAll('[data-korb]')];
+	for (const b of knoepfe) {
+		if (!b) continue;
+		b.classList.toggle('hidden', !n);
+		const z = b.querySelector('i');
+		if (z) z.textContent = String(n);
+	}
 }
 
 /** Preise je Posten (mit Set-Rabatt) @param {Posten[]} k */
