@@ -3256,17 +3256,21 @@ header:has(~ .app #landing:not(.hidden)) {
   align-items: center;
   gap: var(--s-3);
   padding: 0 10px 0 12px;
-  background: color-mix(in srgb, var(--c-surface) 92%, transparent);
-  border: 1px solid var(--c-line);
+  /* oben frei auf dem Hintergrund – die Pillen-Fläche blendet erst beim Herunterscrollen ein (.unten) */
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--r-pill);
-  box-shadow: var(--sh-1);
+  box-shadow: none;
   transition:
-    box-shadow var(--t-3) var(--ease),
-    background-color var(--t-3) var(--ease);
+    box-shadow 0.45s var(--ease),
+    background-color 0.45s var(--ease),
+    border-color 0.45s var(--ease);
   animation: lp-nav-in 0.6s var(--ease) both;
 }
-.lp > .lp-nav.unten {
+.lp > .lp-nav.unten,
+.lp > .lp-nav.auf {
   background: var(--c-surface);
+  border-color: var(--c-line);
   box-shadow: var(--sh-2);
 }
 @keyframes lp-nav-in {
@@ -3867,14 +3871,22 @@ header:has(~ .app #landing:not(.hidden)) {
   --rahmen-y: clamp(32px, 4.4vw, 72px);
   --rahmen-abstand: clamp(14px, 1.6vw, 24px);
   --rahmen-rund: clamp(24px, 2.6vw, 40px);
+  /* Rahmenflächen gehen über die ganze Breite (bis auf den schmalen Rand --lp-rand), der Inhalt
+     bleibt mittig in der bisherigen Breite: --rahmen-aussen ist der Zusatz-Innenabstand links und
+     rechts, wenn der Bildschirm breiter als --breite ist (sonst 0). In vw gerechnet, damit Rahmen und
+     Karussell denselben Wert haben (% hinge vom jeweiligen Element ab) – die Bildlaufleiste macht den
+     Inhalt dabei höchstens ein paar Pixel schmaler. */
+  --rahmen-aussen: max(0px, calc((100vw - 2 * var(--lp-rand) - var(--breite, 1120px)) / 2));
+  --rahmen-innen: calc(var(--rahmen-aussen) + var(--rahmen-x));
+  --rahmen-weite: calc(100% - 2 * var(--lp-rand));
 }
 .lp > section.lp-sec,
 .lp > footer.lp-foot {
   box-sizing: border-box;
   max-width: none;
-  width: var(--lp-weite);
+  width: var(--rahmen-weite);
   margin: var(--rahmen-abstand) auto 0;
-  padding: var(--rahmen-y) var(--rahmen-x);
+  padding: var(--rahmen-y) var(--rahmen-innen);
   border: 1px solid var(--c-line);
   border-radius: var(--rahmen-rund);
   background: linear-gradient(
@@ -3887,10 +3899,10 @@ header:has(~ .app #landing:not(.hidden)) {
 /* Abschluss-Aufruf: gleicher Rahmen, bleibt grün */
 .lp > section.lp-cta {
   box-sizing: border-box;
-  width: var(--lp-weite);
+  width: var(--rahmen-weite);
   max-width: none !important;
   margin: var(--rahmen-abstand) auto 0 !important;
-  padding: var(--rahmen-y) var(--rahmen-x) !important;
+  padding: var(--rahmen-y) var(--rahmen-innen) !important;
   border-radius: var(--rahmen-rund);
 }
 .lp > footer.lp-foot {
@@ -3899,9 +3911,19 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 /* Karussell läuft bis an den Rahmenrand, beginnt aber bündig mit dem Text */
 .lp .lp-designs .bsp-strip {
-  margin-inline: calc(var(--rahmen-x) * -1);
-  padding-inline: var(--rahmen-x);
-  scroll-padding-inline: var(--rahmen-x);
+  margin-inline: calc(var(--rahmen-innen) * -1);
+  padding-inline: var(--rahmen-innen);
+  scroll-padding-inline: var(--rahmen-innen);
+}
+/* Hero: Rahmen ebenfalls über die ganze Breite, Inhalt mittig */
+.lp > .lp-hero.lp-hero3 {
+  width: var(--rahmen-weite);
+}
+@media (min-width: 961px) {
+  .lp > .lp-hero.lp-hero3 {
+    padding-left: calc(var(--rahmen-aussen) + clamp(28px, 4.2vw, 80px));
+    padding-right: calc(var(--rahmen-aussen) + clamp(20px, 3vw, 56px));
+  }
 }
 
 /* ---------- Laufband: gerade, ohne Fläche, frei auf dem Hintergrund unter dem Hero ---------- */
