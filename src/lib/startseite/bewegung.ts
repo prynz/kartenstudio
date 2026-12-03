@@ -45,16 +45,44 @@ export function startseiteBewegung(landing: HTMLElement) {
   if (ruhig || !("IntersectionObserver" in window))
     teile.forEach((t) => t.classList.add("lp-da"));
   else {
+    // Das Hereingleiten verschiebt Abschnitte 40 px nach unten – das verlängert die Seite. Lenis
+    // misst Abschnitte per ResizeObserver, der `transform` nicht bemerkt → nach dem Einblenden neu
+    // messen, sonst hört das Mausrad ein paar Pixel vor dem Ende auf.
+    let nachMessen = 0;
+    const zeigen = (t: Element) => {
+      t.classList.add("lp-da");
+      clearTimeout(nachMessen);
+      nachMessen = window.setTimeout(() => lenis?.resize(), 1200);
+    };
     const io = new IntersectionObserver(
       (es) => {
         for (const e of es)
           if (e.isIntersecting) {
-            e.target.classList.add("lp-da");
+            zeigen(e.target);
             io.unobserve(e.target);
           }
       },
       { root: landing, rootMargin: "0px 0px -12% 0px", threshold: 0.04 },
     );
+    // Ganz unten erreicht die Fußzeile die Zone oben nie (sie liegt im untersten Streifen, auf hohen
+    // Bildschirmen blieb sie unsichtbar) → am Seitenende alles Übrige einblenden.
+    const amEnde = () => {
+      if (
+        landing.scrollTop + landing.clientHeight <
+        landing.scrollHeight - 80
+      )
+        return;
+      for (const t of teile)
+        if (!t.classList.contains("lp-da")) {
+          zeigen(t);
+          io.unobserve(t);
+        }
+    };
+    landing.addEventListener("scroll", amEnde, { passive: true });
+    aufraeumen.push(() => {
+      landing.removeEventListener("scroll", amEnde);
+      clearTimeout(nachMessen);
+    });
     teile.forEach((t) => {
       // schon im Bild (z. B. nach Neuladen weiter unten) → sofort zeigen
       const r = t.getBoundingClientRect();
