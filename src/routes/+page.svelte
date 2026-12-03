@@ -70,20 +70,6 @@
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
 	}
 	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
-	// Kartenstile als Chips in zwei Reihen (wie Sammlungen in der Vorlage)
-	const STILE = LIVE_STILE.filter((x: any) => !x.luftbild);
-	const STILE_A = STILE.slice(0, Math.ceil(STILE.length / 2));
-	const STILE_B = STILE.slice(Math.ceil(STILE.length / 2));
-	let stilVorgemerkt = $state('');
-	/** Stil für die nächste Suche vormerken (wird nach dem Laden angewendet) */
-	function stilVormerken(id: string) {
-		stilVorgemerkt = stilVorgemerkt === id ? '' : id;
-		(editorApp as any).stilPending = stilVorgemerkt;
-		const lq = document.getElementById('lq') as HTMLInputElement | null;
-		const st = LIVE_STILE.find((x) => x.id === id);
-		if (lq) lq.placeholder = stilVorgemerkt && st ? `Ort für Stil „${st.name}“ eintippen` : 'Ort, Adresse oder Land';
-		if (stilVorgemerkt) zurSuche();
-	}
 	// Karussell „Beliebte Designs“
 	let fortschritt = $state(0.2);
 	function streifenFortschritt(e: Event) {
@@ -154,7 +140,7 @@
 	}
 	const SCHRITTE = [
 		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
-		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Stile ansehen', los: () => zuAbschnitt('.lp-stile') },
+		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Beispiele ansehen', los: () => zuAbschnitt('#lpDesigns') },
 		{ id: 'wand', titel: 'An der Wand ansehen', text: 'Maßstäblich im Raum – als Poster, im Rahmen, auf Alu oder Acryl. Auch auf deinem eigenen Wandfoto.', los_text: 'Beispiel öffnen', los: () => beispiel('n-siegritz-navy') },
 		{ id: 'kasse', titel: 'Bestellen', text: 'Als Druckdatei sofort herunterladen – oder als Wandbild bestellen, sobald Druck und Versand starten.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
 	];
@@ -861,7 +847,6 @@
 <nav class="lp-nav" class:unten={navUnten} class:auf={navMenue} aria-label="Hauptnavigation">
 <button type="button" class="lp-nav-marke" data-sofort onclick={() => ((navMenue = false), gleiten(0))} aria-label="Kartenstudio – nach oben"><span class="lp-nav-logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span>Kartenstudio</button>
 <div class="lp-nav-links" id="lpNavLinks">
-<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-stile')}>Kartenstile</button>
 <button type="button" data-sofort onclick={() => navZu('#lpDesigns')}>Beispiele</button>
 <button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-orte')}>Orte</button>
 <button type="button" data-sofort onclick={() => navZu('#lpProdukte')}>Produkte &amp; Preise</button>
@@ -907,13 +892,6 @@
 <div class="lp-lb-huelle"><section class="lp-laufband" aria-label="Vorteile">
 <div class="lp-lb-spur">{#each [0, 1] as d (d)}<div class="lp-lb-satz" aria-hidden={d === 1}>{#each LAUFBAND as t (t)}<span>{t}</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>{/each}</div>{/each}</div>
 </section></div>
-
-<section class="lp-sec lp-stile" data-nur-neu>
-<div class="lp-head lp-head-mitte"><h2>Kartenstile</h2><p>Wähle einen Stil – nach der Suche ist dein Ort gleich darin gestaltet.</p></div>
-<div class="lp-chips">
-{#each [STILE_A, STILE_B] as reihe, r (r)}<div class="lp-chip-reihe">{#each reihe as st (st.id)}<button type="button" class:on={stilVorgemerkt === st.id} onclick={() => stilVormerken(st.id)} aria-pressed={stilVorgemerkt === st.id}><img src={asset(`vorschau/live/${st.id}.webp` as any)} alt="" width="34" height="34" loading="lazy" /><span>{st.name}</span></button>{/each}</div>{/each}
-</div>
-</section>
 
 <section class="lp-sec lp-designs" id="lpDesigns">
 <div class="lp-head lp-head-zeile"><div><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>

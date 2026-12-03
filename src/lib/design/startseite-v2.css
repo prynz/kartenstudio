@@ -23,7 +23,8 @@
   min-height: calc(100svh - 64px - 36px);
   box-sizing: border-box;
   padding-top: clamp(var(--s-5), 4vh, var(--s-7));
-  padding-bottom: clamp(var(--s-8), 11vh, 140px);
+  /* das Laufband liegt jetzt frei UNTER dem Hero-Rahmen – unten kein Extra-Platz mehr nötig */
+  padding-bottom: clamp(var(--s-6), 6vh, 80px);
   text-align: left;
 }
 /* Hintergrund über die ganze Breite: weiche Farbflecken + Höhenlinien hinter dem Poster */
@@ -621,7 +622,7 @@
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     gap: var(--s-4);
-    padding-bottom: clamp(60px, 14vw, 90px);
+    padding-bottom: clamp(32px, 8vw, 56px);
   }
   .lp .lp-hero3 h1 {
     font-size: clamp(40px, 11vw, 60px);
@@ -696,80 +697,6 @@
   justify-content: space-between;
   gap: var(--s-4);
   flex-wrap: wrap;
-}
-
-/* ---------- Kartenstile als Chips (zwei versetzte Reihen) ---------- */
-.lp-chips {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  margin-top: var(--s-5);
-}
-.lp-chip-reihe {
-  display: flex;
-  justify-content: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-}
-.lp-chip-reihe:nth-child(2) {
-  padding-left: var(--s-7);
-}
-.lp-chip-reihe button {
-  all: unset;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 16px 5px 5px;
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
-  border: 1.5px solid var(--c-line);
-  box-shadow: var(--sh-1);
-  font: 600 var(--fs-sm) var(--f-ui);
-  color: var(--c-ink);
-  transition:
-    border-color var(--t-1) var(--ease),
-    transform var(--t-1) var(--ease),
-    background var(--t-1) var(--ease);
-}
-.lp-chip-reihe img {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--c-bg-2);
-}
-.lp-chip-reihe button:hover {
-  border-color: var(--c-primary);
-  transform: translateY(-2px);
-}
-.lp-chip-reihe button.on {
-  background: var(--c-primary);
-  border-color: var(--c-primary);
-  color: #fff;
-}
-.lp-chip-reihe button:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 2px;
-}
-@media (max-width: 760px) {
-  .lp-chip-reihe {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 2px 16px 4px;
-  }
-  .lp-chip-reihe:nth-child(2) {
-    padding-left: 48px;
-  }
-  .lp-chip-reihe::-webkit-scrollbar {
-    display: none;
-  }
-  .lp-chip-reihe button {
-    flex: 0 0 auto;
-  }
 }
 
 /* ---------- Karussell „Beliebte Designs“ ---------- */
@@ -3289,7 +3216,6 @@
     animation: none;
   }
   .lp-k,
-  .lp-chip-reihe button,
   .lp-pfeile button,
   .lp-fortschritt i {
     transition: none;
@@ -3470,8 +3396,8 @@ header:has(~ .app #landing:not(.hidden)) {
   margin: 0 auto;
   padding-left: clamp(28px, 4.2vw, 80px);
   padding-right: clamp(20px, 3vw, 56px);
-  /* Bildschirm minus Navigation (inkl. Abstände) minus ein Streifen für das Laufband */
-  min-height: calc(100svh - var(--lp-nav-h) - 24px - 12px - 26px);
+  /* Bildschirm minus Navigation (inkl. Abstände) minus das Laufband darunter */
+  min-height: calc(100svh - var(--lp-nav-h) - 24px - 12px - 76px);
   border: 1px solid var(--c-line);
   border-radius: clamp(24px, 2.6vw, 40px);
   background: linear-gradient(
@@ -3929,5 +3855,80 @@ header:has(~ .app #landing:not(.hidden)) {
   .lp-aktion-ring {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* =====================================================================
+   Alle Abschnitte im Rahmen (wie der Hero) + gerades, freistehendes Laufband
+   ===================================================================== */
+.lp {
+  /* Innenabstand der Rahmen (seitlich wie im Hero) und Abstand zwischen den Rahmen */
+  --rahmen-x: clamp(20px, 4.2vw, 80px);
+  --rahmen-y: clamp(32px, 4.4vw, 72px);
+  --rahmen-abstand: clamp(14px, 1.6vw, 24px);
+  --rahmen-rund: clamp(24px, 2.6vw, 40px);
+}
+.lp > section.lp-sec,
+.lp > footer.lp-foot {
+  box-sizing: border-box;
+  max-width: none;
+  width: var(--lp-weite);
+  margin: var(--rahmen-abstand) auto 0;
+  padding: var(--rahmen-y) var(--rahmen-x);
+  border: 1px solid var(--c-line);
+  border-radius: var(--rahmen-rund);
+  background: linear-gradient(
+    165deg,
+    var(--c-surface) 0%,
+    color-mix(in srgb, var(--c-surface) 55%, var(--c-bg)) 100%
+  );
+  box-shadow: var(--sh-1);
+}
+/* Abschluss-Aufruf: gleicher Rahmen, bleibt grün */
+.lp > section.lp-cta {
+  box-sizing: border-box;
+  width: var(--lp-weite);
+  max-width: none !important;
+  margin: var(--rahmen-abstand) auto 0 !important;
+  padding: var(--rahmen-y) var(--rahmen-x) !important;
+  border-radius: var(--rahmen-rund);
+}
+.lp > footer.lp-foot {
+  margin-bottom: var(--rahmen-abstand);
+  padding-block: clamp(24px, 3vw, 36px);
+}
+/* Karussell läuft bis an den Rahmenrand, beginnt aber bündig mit dem Text */
+.lp .lp-designs .bsp-strip {
+  margin-inline: calc(var(--rahmen-x) * -1);
+  padding-inline: var(--rahmen-x);
+  scroll-padding-inline: var(--rahmen-x);
+}
+
+/* ---------- Laufband: gerade, ohne Fläche, frei auf dem Hintergrund unter dem Hero ---------- */
+.lp > .lp-lb-huelle {
+  margin: clamp(4px, 0.6vw, 10px) 0 0;
+  /* weiche Ränder statt harter Schnittkante */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.lp-lb-huelle > .lp-laufband {
+  width: 100%;
+  margin: 0;
+  rotate: none;
+  background: none;
+  color: var(--c-primary);
+  box-shadow: none;
+}
+@media (max-width: 760px) {
+  .lp {
+    --rahmen-x: 18px;
+    --rahmen-y: 30px;
+    --rahmen-rund: 24px;
+  }
+  .lp > section.lp-cta {
+    border-radius: var(--rahmen-rund);
+  }
+  .lp-lb-satz span {
+    padding: 14px 18px;
   }
 }
