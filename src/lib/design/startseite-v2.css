@@ -3965,3 +3965,64 @@ header:has(~ .app #landing:not(.hidden)) {
     padding: 14px 18px;
   }
 }
+
+/* ── „Für deine Wand“: Raumfoto neben Überschrift (Test) ─────────── */
+.lp .lp-raum {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: clamp(var(--s-5), 4vw, 72px);
+	align-items: center;
+	margin-bottom: clamp(var(--s-5), 3.4vw, 56px);
+}
+.lp .lp-raum-bild {
+	margin: 0;
+	aspect-ratio: 1;
+	border-radius: var(--r-xl);
+	overflow: hidden;
+	background: var(--c-bg-2);
+	box-shadow: var(--sh-2);
+}
+.lp .lp-raum-bild img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.lp .lp-raum-txt .lp-head {
+	margin-bottom: var(--s-4);
+}
+.lp .lp-raum-liste {
+	list-style: none;
+	margin: 0 0 var(--s-5);
+	padding: 0;
+	display: grid;
+	gap: var(--s-2);
+	color: var(--c-ink);
+}
+.lp .lp-raum-liste li {
+	position: relative;
+	padding-left: 26px;
+	line-height: 1.5;
+}
+.lp .lp-raum-liste li::before {
+	content: '';
+	position: absolute;
+	left: 2px;
+	top: 0.42em;
+	width: 12px;
+	height: 7px;
+	border-left: 2px solid var(--c-accent);
+	border-bottom: 2px solid var(--c-accent);
+	transform: rotate(-45deg);
+}
+@media (max-width: 860px) {
+	.lp .lp-raum {
+		grid-template-columns: 1fr;
+	}
+	.lp .lp-raum-bild {
+		aspect-ratio: 4 / 3.4;
+	}
+	.lp .lp-raum-bild img {
+		object-position: 50% 38%;
+	}
+}

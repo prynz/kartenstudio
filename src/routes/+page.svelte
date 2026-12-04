@@ -922,7 +922,14 @@
 </section>
 
 <section class="lp-sec" id="lpProdukte">
+<div class="lp-raum">
+<figure class="lp-raum-bild"><img src={asset('startseite/raum-forchheim-1200.webp' as any)} srcset={`${asset('startseite/raum-forchheim-700.webp' as any)} 700w, ${asset('startseite/raum-forchheim-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Gerahmtes Stadtplan-Poster von Forchheim mit Herz-Markierung und Widmung „Hier haben wir Ja gesagt“ auf einem Wandregal" width="1200" height="1200" loading="lazy" decoding="async" /></figure>
+<div class="lp-raum-txt">
 <div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Alu oder Acrylglas.</p></div>
+<ul class="lp-raum-liste"><li>Dein Ort, dein Herz, deine Widmung – genau so gedruckt, wie du es gestaltest.</li><li>Holzrahmen in Natur, Schwarz oder Weiß.</li><li>Formate von A4 bis 70 × 100 cm.</li></ul>
+<button type="button" class="btn primary" onclick={zurSuche}>Eigenes Poster gestalten</button>
+</div>
+</div>
 <div class="lp-prod">
 {#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
 </div>
