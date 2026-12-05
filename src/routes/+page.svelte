@@ -63,7 +63,7 @@
 	let heroTitel = $state('');
 	// Hero: Poster im Foto beschriftet sich mit dem Ort, den man ins Suchfeld tippt.
 	// Ohne Eingabe Platzhalter; Koordinaten + Region kommen live vom ersten Suchvorschlag (Ereignis „ks-vorschlag“ aus suche.js).
-	let heroTreffer = $state<{ q: string; lat: number; lon: number; region: string } | null>(null);
+	let heroTreffer = $state<{ q: string; lat: number; lon: number; region: string; f: any } | null>(null);
 	/** 49.72, 'N','S' → „49°43′ N“ */
 	const gradMin = (w: number, plus: string, minus: string) => {
 		const a = Math.abs(w);
@@ -75,26 +75,28 @@
 	const heroPoster = $derived.by(() => {
 		const t = heroTitel.trim();
 		const tr = heroTreffer && t && t.toLowerCase().startsWith(heroTreffer.q.toLowerCase()) ? heroTreffer : null;
+		// leeres Eingabefeld → die gerade gezeigte Schaufenster-Stadt
+		if (!t && schau) return { titel: schau.name.toUpperCase(), sub: schau.sub, koord: `${gradMin(schau.lat, 'N', 'S')}  ${gradMin(schau.lon, 'O', 'W')}`, widmung: schau.widmung };
 		return {
 			titel: t ? t.toUpperCase().slice(0, 34) : 'DEINE STADT',
-			sub: tr?.region || 'Deine Region',
+			sub: tr ? tr.region : 'Deine Region',
 			koord: tr ? `${gradMin(tr.lat, 'N', 'S')}  ${gradMin(tr.lon, 'O', 'W')}` : '00°00′ N  00°00′ O',
 			widmung: 'Mein Lieblingsort'
 		};
 	});
 	function heroTippen(e: Event) {
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
-		if (!heroTitel.trim()) {
-			heroTreffer = null;
-			karteWeg();
-		}
+		if (heroTitel.trim()) return void schauPause();
+		// Eingabe gelöscht → Karte blendet weich aus, danach zeichnet sich die nächste Schaufenster-Stadt
+		heroTreffer = null;
+		karteWeg();
+		schauWeiter(700);
 	}
 	function heroVorschlag(e: Event) {
 		const d = (e as CustomEvent).detail;
-		if (d?.feld !== 'lq' || !d.f?.geometry?.coordinates) return;
-		// Landkreis/Bundesland vorne in der Liste (z. B. „Würzburg“) → lieber den Ort selbst nehmen
-		const gross = (x: any) => /^(county|state|country|district|region)$/.test(x?.properties?.type || '') || /^(county|state|country|district|region)$/.test(x?.properties?.osm_value || '');
-		const f = (d.alle || []).find((x: any) => x?.geometry?.coordinates && !gross(x)) || d.f;
+		if (d?.feld !== 'lq' || !d.f?.geometry?.coordinates || !heroTitel.trim()) return;
+		// Liste ist schon schlau sortiert (suche.js → ordnen): erster Treffer = was gemeint ist
+		const f = d.f;
 		const [lon, lat] = f.geometry.coordinates;
 		const p = f.properties || {};
 		const name = String(p.name || '').toLowerCase();
@@ -102,42 +104,119 @@
 			[p.county, p.state, p.country]
 				.map((x) => String(x || '').replace(/^(Landkreis|Kreis|Lkr\.?|Region|Bezirk)\s+/i, '').trim())
 				.find((x) => x && x.toLowerCase() !== name) || '';
-		heroTreffer = { q: d.q, lat, lon, region };
+		heroTreffer = { q: d.q, lat, lon, region, f };
 		clearTimeout(karteUhr);
-		karteUhr = window.setTimeout(() => karteLaden(lon, lat, p), 420);
+		karteUhr = window.setTimeout(() => karteLaden(f), 420);
 	}
 	// Echte Karte des Orts zeichnet sich ins Poster (hero-karte.ts). Mehrere Lagen → alte blendet aus.
-	let heroKarten = $state<{ id: number; svg: string; vb: string; weg?: boolean }[]>([]);
+	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string };
+	let heroKarten = $state<Lage[]>([]);
 	let heroLaedt = $state(false);
 	let karteUhr = 0;
 	let karteNr = 0;
 	let karteSchluessel = '';
-	async function karteLaden(lon: number, lat: number, p: any) {
-		const { heroKarte, breiteFuer } = await import('#lib/startseite/hero-karte.ts');
-		const W = breiteFuer(p, lat);
-		const schl = W ? `${lon.toFixed(4)},${lat.toFixed(4)},${Math.round(W)}` : '';
-		if (!W) return void (heroKarten = [], (karteSchluessel = ''));
-		if (schl === karteSchluessel) return;
+	const reinesFoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/** Karte holen und als neue Lage einblenden; gibt false zurück, wenn inzwischen etwas anderes gewünscht ist */
+	async function karteZeigen(schl: string, holen: (m: any) => Promise<{ svg: string; vb: string; weit: boolean }>, art: { look: string; marker: string; form: string }, gilt: () => boolean) {
+		if (schl === karteSchluessel) return true;
 		karteSchluessel = schl;
 		const nr = ++karteNr;
 		heroLaedt = true;
 		try {
-			const k = await heroKarte(lon, lat, W);
-			if (nr !== karteNr || !heroTitel.trim()) return;
-			heroKarten = [...heroKarten.map((x) => ({ ...x, weg: true })), { id: nr, ...k }];
-			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 700);
+			const m = await import('#lib/startseite/hero-karte.ts');
+			const k = await holen(m);
+			if (nr !== karteNr || !gilt()) return false;
+			const { look } = await import('#lib/startseite/hero-schaufenster.ts');
+			const l = look(art.look);
+			heroKarten = [...heroKarten.map((x) => ({ ...x, weg: true })), { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form }];
+			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 900);
+			return true;
 		} catch (e) {
 			karteSchluessel = '';
+			return false;
 		} finally {
 			if (nr === karteNr) heroLaedt = false;
 		}
 	}
+	/** Eingetippter Ort: gleicher Ausschnitt wie gleich im Editor; danach wechseln die Kartenstile durch */
+	async function karteLaden(f: any) {
+		const [lon, lat] = f.geometry.coordinates;
+		const p = f.properties || {};
+		const { trefferArt } = await import('#lib/karte/ausschnitt.js');
+		const art = trefferArt(p);
+		const schl = `${p.osm_id || ''}${lon.toFixed(4)},${lat.toFixed(4)},${art}`;
+		const ok = await karteZeigen(schl, (m) => m.heroKarte(m.ausschnittFuer(p, lon, lat)), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '' }, () => !!heroTitel.trim());
+		if (ok) stilRunde();
+	}
 	function karteWeg() {
 		clearTimeout(karteUhr);
+		clearTimeout(stilUhr);
 		karteNr++;
 		karteSchluessel = '';
 		heroLaedt = false;
-		heroKarten = [];
+		heroKarten = heroKarten.map((x) => ({ ...x, weg: true }));
+		setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg)), 900);
+	}
+	// Kartenstile beim eingetippten Ort durchwechseln (Stadtplan → Nachtblau → Vintage …), weich überblendet
+	let stilUhr = 0;
+	function stilRunde() {
+		clearTimeout(stilUhr);
+		if (reinesFoto()) return;
+		stilUhr = window.setTimeout(async () => {
+			const { LOOKS } = await import('#lib/startseite/hero-schaufenster.ts');
+			const akt = heroKarten.findLast((x) => !x.weg);
+			if (!akt || !heroTitel.trim()) return;
+			if (fotoSichtbar && !document.hidden) {
+				const l = LOOKS[(LOOKS.findIndex((x) => x.id === akt.look) + 1) % LOOKS.length];
+				heroKarten = heroKarten.map((x) => (x === akt ? { ...x, look: l.id, vars: l.vars } : x));
+			}
+			stilRunde();
+		}, 4200);
+	}
+	const aktLook = $derived(heroKarten.findLast((x) => !x.weg)?.look || 'poster');
+	const aktLookName = $derived.by(() => {
+		const id = aktLook;
+		return id === 'poster' ? '' : LIVE_STILE.find((s: any) => s.id === id)?.name || '';
+	});
+	// Schaufenster: ohne Eingabe wechseln beliebte Städte durch – jede in einem anderen Stil, mal mit Herz, Pin oder ohne
+	let schau = $state<import('#lib/startseite/hero-schaufenster.ts').Schaufenster | null>(null);
+	let schauNr = -1;
+	let schauUhr = 0;
+	let fotoSichtbar = true;
+	function schauPause() {
+		clearTimeout(schauUhr);
+	}
+	function schauWeiter(ms: number) {
+		clearTimeout(schauUhr);
+		if (reinesFoto() || (navigator as any).connection?.saveData) return;
+		schauUhr = window.setTimeout(schauNaechste, ms);
+	}
+	async function schauNaechste() {
+		if (heroTitel.trim()) return;
+		// nicht im Bild oder Tab im Hintergrund → später nochmal schauen (spart Daten)
+		if (!fotoSichtbar || document.hidden) return schauWeiter(1500);
+		const { SCHAUFENSTER } = await import('#lib/startseite/hero-schaufenster.ts');
+		const nr = (schauNr + 1) % SCHAUFENSTER.length;
+		const s = SCHAUFENSTER[nr];
+		const ok = await karteZeigen('schau' + nr, (m) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m)), { look: s.stil, marker: s.marker, form: s.form }, () => !heroTitel.trim());
+		if (heroTitel.trim()) return;
+		if (ok) {
+			schauNr = nr;
+			schau = s;
+		}
+		schauWeiter(ok ? 6500 : 4000);
+	}
+	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
+	async function heroGestalten(e: MouseEvent) {
+		if (!(e.target as HTMLElement).closest('#lgo')) return;
+		const tr = heroTreffer;
+		const t = heroTitel.trim();
+		if (!tr?.f || !t || !t.toLowerCase().startsWith(tr.q.toLowerCase())) return;
+		e.stopPropagation();
+		document.getElementById('lresults')?.classList.add('hidden');
+		if (aktLook !== 'poster') (editorApp as any).stilPending = aktLook;
+		const { pickPlace } = await import('#lib/karte/ortswahl-start.js');
+		pickPlace(tr.f, t);
 	}
 	// Lange Ortsnamen: Titel so verkleinern, dass er aufs Papier passt (gemessen, nicht geschätzt)
 	let heroDruck: HTMLElement | undefined = $state();
@@ -412,6 +491,11 @@
 		updateHinweis();
 		messungStarten();
 		addEventListener('ks-vorschlag', heroVorschlag);
+		// Schaufenster nur, solange das Foto zu sehen ist
+		const fotoEl = document.querySelector('.lp-h4-foto');
+		const beob = fotoEl && 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => (fotoSichtbar = e.isIntersecting)) : null;
+		if (fotoEl) beob?.observe(fotoEl);
+		if (!navigator.webdriver) schauWeiter(2200);
 		document.fonts?.ready.then(titelPassen);
 		const landingEl = document.getElementById('landing');
 		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
@@ -481,6 +565,9 @@
 			clearTimeout(aktionUhr);
 			landingEl?.removeEventListener('scroll', navScroll);
 			removeEventListener('ks-vorschlag', heroVorschlag);
+			beob?.disconnect();
+			schauPause();
+			clearTimeout(stilUhr);
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
 			removeEventListener('click', klick, true);
 		};
@@ -946,7 +1033,7 @@
 <div class="lp-h4-raum" aria-hidden="true">
 <div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
-<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}<svg class="lp-h4-linien" class:weg={k.weg} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg><svg class="lp-h4-herz" class:weg={k.weg} viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{/each}<span class="lp-h4-ortung" class:an={heroLaedt}></span></span>
+<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}<svg class="lp-h4-linien {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz" class:weg={k.weg} style={k.vars} viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin" class:weg={k.weg} style={k.vars} viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt}></span>{#key aktLookName}{#if aktLookName}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
 <span class="lp-h4-licht"></span>
 <span class="lp-h4-druck" bind:this={heroDruck}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
 <span class="lp-h4-hinweis" class:weg={!!heroTitel.trim()}><i></i>Tipp deinen Ort ein – das Poster schreibt mit</span>
@@ -955,7 +1042,7 @@
 <div class="lp-h-txt">
 <h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
 <p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
-<div class="search lp-search"><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
+<div class="search lp-search" onclickcapture={heroGestalten}><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>

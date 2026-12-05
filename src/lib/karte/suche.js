@@ -68,6 +68,50 @@ async function ortsliste(q) {
 	}
 }
 
+/** Wie wichtig ist welche Art von Treffer? (Land vor Insel, Stadt vor Weiler …) @type {Record<string, number>} */
+const ART = {
+	country: 46, state: 26, region: 20, province: 20, county: 12, city: 36, town: 26, municipality: 22, village: 14,
+	borough: 10, suburb: 10, quarter: 6, island: 8, peninsula: 6, neighbourhood: 3, hamlet: 2, locality: -4,
+	isolated_dwelling: -6, farm: -6, city_block: -8, islet: -6
+};
+
+/**
+ * Treffer neu sortieren – so, wie ein Mensch es erwarten würde: „Italien“ = das Land (nicht eine Insel in Dubai),
+ * „Paris“ = die Stadt (nicht der gleichnamige Verwaltungsbezirk), „Hauptstraße 5 Bamberg“ = genau die Adresse.
+ * Die Reihenfolge des Suchdienstes zählt mit, dazu: wie genau passt der Name, wie bedeutend ist der Ort.
+ * @param {any[]} feats @param {string} q
+ */
+export function ordnen(feats, q) {
+	const n = norm(q);
+	const zahl = /\d/.test(q);
+	const N = feats.length;
+	const orte = new Set();
+	const liste = feats.map((f, i) => {
+		const p = { ...f.properties };
+		// Adressen haben oft keinen Namen → „Straße Hausnummer“ anzeigen
+		if (!p.name && p.street) p.name = p.street + (p.housenumber ? ' ' + p.housenumber : '');
+		const nm = norm(String(p.name || ''));
+		const v = String(p.osm_value || '');
+		const k = String(p.osm_key || '');
+		let s = (N - i) * 4;
+		if (nm === n) s += 30;
+		else if (nm.startsWith(n)) s += 14;
+		else if (n.startsWith(nm) && nm.length > 2) s += 10; // „Würzburg Dom“ → Würzburg passt zum Anfang
+		if (k === 'place' || k === 'boundary' || k === 'natural') s += ART[v] ?? (p.type === 'country' ? 46 : p.type === 'state' ? 26 : -4);
+		else if (p.type === 'house') s += zahl && p.housenumber ? 40 : -14; // Gebäude/Geschäft nur bei Hausnummer vorne
+		else if (p.type === 'street') s += zahl ? 8 : 2;
+		if (/^(DE|AT|CH)$/.test(p.countrycode || '')) s += 8;
+		// weitere Wörter der Eingabe passen zu Ort/Kreis/Land des Treffers („Hauptstraße 5 Bamberg“)
+		const um = norm([p.city, p.district, p.county, p.state, p.country].filter(Boolean).join(' '));
+		for (const w of n.split(' ')) if (w.length > 2 && !nm.includes(w) && um.includes(w)) s += 12;
+		if (k === 'place') orte.add(nm + '|' + (p.countrycode || ''));
+		return { f: { ...f, properties: p }, s, nm, k, v };
+	});
+	// Verwaltungsbezirk mit gleichem Namen wie ein Ort (Paris, Würzburg …) → hinter den Ort
+	for (const x of liste) if (x.k === 'boundary' && orte.has(x.nm + '|' + (x.f.properties.countrycode || ''))) x.s -= 30;
+	return liste.sort((a, b) => b.s - a.s).map((x) => x.f);
+}
+
 /** Unterzeile eines Treffers @param {any} p */
 const zeile = (p) => [p.city && p.city !== p.name ? p.city : '', p.county, p.state, p.country].filter(Boolean).join(', ');
 
@@ -109,7 +153,7 @@ export function attachSearch(inp, btn, box, onPick) {
 			r.innerHTML = '<div class="info">Suche …</div>';
 		}
 		try {
-			const j = await holen(KONFIG.geocoder + '?lang=de&limit=6&q=' + encodeURIComponent(q));
+			const j = await holen(KONFIG.geocoder + '?lang=de&limit=12&q=' + encodeURIComponent(q));
 			if (meine !== nr) return; // inzwischen weitergetippt
 			if (!j.features || !j.features.length) {
 				r.classList.remove('hidden');

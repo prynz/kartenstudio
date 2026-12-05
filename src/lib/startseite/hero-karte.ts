@@ -1,53 +1,54 @@
 // Hero der Startseite: echte Karte des eingetippten Orts für das Poster im Raumfoto.
 // Holt die Vektorkacheln (gleiche Quelle wie der Editor) und baut daraus ein leichtes SVG,
 // das sich per CSS „selbst zeichnet“ (Hauptstraßen als Linie, Rest wird von der Mitte aus aufgedeckt).
+// Der Ausschnitt kommt aus karte/ausschnitt.js – GENAU wie im Editor (Italien = ganzer Stiefel, Adresse = 500 m).
+// Farben stehen nicht im SVG, sondern als CSS-Variablen (--hk-…) → Kartenstile lassen sich weich überblenden.
 // @ts-ignore – JS-Modul ohne Typen
 import { fetchTiles, classifyTile } from '../karte/kacheln.js';
+// @ts-ignore – JS-Modul ohne Typen
+import { liveBounds } from '../karte/ausschnitt.js';
 
 /** Seitenverhältnis (Breite/Höhe) der Kartenfläche auf dem Papier im Foto (gemessen am 2048-px-Original) */
 export const SEITE = 790 / 902;
 const VB_W = 1000;
 const VB_H = VB_W / SEITE;
+export type Grenzen = { w: number; n: number; e: number; s: number };
 
 const merc = (lon: number, lat: number) => {
 	const s = Math.sin((lat * Math.PI) / 180);
 	return [(lon + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
 };
+const mercInv = (x: number, y: number) => [x * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];
 
-/**
- * Wie viele Meter breit soll der Ausschnitt sein? null = zu groß für eine Stadtkarte (Land, Bundesland …).
- * Photon liefert `extent` = [W, N, O, S] bei Flächen.
- */
-export function breiteFuer(p: any, lat: number): number | null {
-	const v = String(p.osm_value || '');
-	const typ = String(p.type || '');
-	if (/^(country|state|region|province|continent|county|district)$/.test(v) || /^(country|state|county|district)$/.test(typ)) return null;
-	if (Array.isArray(p.extent) && p.extent.length === 4) {
-		const m = Math.abs(p.extent[2] - p.extent[0]) * 111320 * Math.cos((lat * Math.PI) / 180);
-		if (m > 60000) return null;
-		if (m > 300) return Math.min(4500, Math.max(900, m * 0.85));
-	}
-	if (v === 'city') return 4200;
-	if (v === 'town') return 2600;
-	if (/^(village|suburb|quarter|borough)$/.test(v)) return 1500;
-	if (/^(hamlet|neighbourhood|isolated_dwelling|farm|locality)$/.test(v)) return 1000;
-	return 1100; // Straße, Adresse, Sehenswürdigkeit
+/** Ausschnitt fürs Poster im Foto – dieselbe Rechnung wie der Editor beim Öffnen */
+export const ausschnittFuer = (p: any, lon: number, lat: number): Grenzen => liveBounds(p, lon, lat, 1 / SEITE);
+
+/** Ausschnitt mit fester Breite in Metern um einen Punkt (Schaufenster-Städte) */
+export function ausschnittUm(lon: number, lat: number, meter: number): Grenzen {
+	const [cx, cy] = merc(lon, lat);
+	const dx = meter / (40075016.7 * Math.cos((lat * Math.PI) / 180));
+	const dy = dx / SEITE;
+	const [w, n] = mercInv(cx - dx / 2, cy - dy / 2);
+	const [e, s] = mercInv(cx + dx / 2, cy + dy / 2);
+	return { w, n, e, s };
 }
 
-type Teile = { haupt: { d: string; r: number; rot: boolean }[]; neben: string; weg: string; bahn: string; wasserF: string; wasserL: string; gruen: string; haus: string[] };
+type Teile = { haupt: { d: string; r: number; rot: boolean }[]; neben: string; weg: string; bahn: string; wasserF: string; wasserL: string; gruen: string; haus: string[]; land: string; region: string; orte: string };
 
 /** Karte als SVG-Text (ohne äußeres <svg>-Tag) */
-export async function heroKarte(lon: number, lat: number, W: number): Promise<{ svg: string; vb: string }> {
-	const H = W / SEITE;
-	const dLon = W / (111320 * Math.cos((lat * Math.PI) / 180)) / 2;
-	const dLat = H / 110574 / 2;
-	const b = { w: lon - dLon, e: lon + dLon, n: lat + dLat, s: lat - dLat };
-	const tiles = await fetchTiles(b, { z: W > 2200 ? 13 : 14 });
+export async function heroKarte(b: Grenzen): Promise<{ svg: string; vb: string; weit: boolean }> {
 	const [x0, y0] = merc(b.w, b.n);
-	const [x1] = merc(b.e, b.s);
-	const sc = VB_W / (x1 - x0);
-	const ohneHaeuser = W > 2800;
-	const T: Teile = { haupt: [], neben: '', weg: '', bahn: '', wasserF: '', wasserL: '', gruen: '', haus: [] };
+	let [x1] = merc(b.e, b.s);
+	if (x1 < x0) x1 += 1;
+	const dx = x1 - x0;
+	// ≈ 2–3 Kacheln quer – genug Details, wenig Daten
+	const z = Math.max(3, Math.min(14, Math.round(Math.log2(2.6 / dx))));
+	const tiles = await fetchTiles(b, { z });
+	const sc = VB_W / dx;
+	const ohneHaeuser = z < 13;
+	const ohneGruen = z < 10;
+	const weit = z < 9; // Land/Region: Grenzen + Städte als Punkte
+	const T: Teile = { haupt: [], neben: '', weg: '', bahn: '', wasserF: '', wasserL: '', gruen: '', haus: [], land: '', region: '', orte: '' };
 	const clips: string[] = [];
 	tiles.forEach((t: any, ti: number) => {
 		const Z = 2 ** t.z;
@@ -57,11 +58,24 @@ export async function heroKarte(lon: number, lat: number, W: number): Promise<{ 
 		if (tx > VB_W || ty > VB_H || tx + ts < 0 || ty + ts < 0) return;
 		let hausT = '';
 		for (const [lname, L] of Object.entries<any>(t.layers || {})) {
-			if (lname === 'place') continue;
 			const f = 1 / (L.ext * Z);
 			for (const ft of L.features) {
-				const k = classifyTile(lname, ft.props, ft.type);
-				if (!k || (k === 'haus' && ohneHaeuser)) continue;
+				let k: string | null;
+				if (lname === 'place') {
+					// bei Länderkarten die großen Städte als Punkte
+					const r = ft.rings[0];
+					if (!weit || ft.type !== 1 || !r || !/^(city)$/.test(ft.props.class) || +ft.props.rank > (z < 6 ? 4 : 7)) continue;
+					const X = (t.x / Z + r[0] * f - x0) * sc;
+					const Y = (t.y / Z + r[1] * f - y0) * sc;
+					if (X > 8 && Y > 8 && X < VB_W - 8 && Y < VB_H - 8) T.orte += `<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${ft.props.capital == 2 ? 6 : 4}"/>`;
+					continue;
+				}
+				if (lname === 'boundary') {
+					if (ft.type !== 2 || +ft.props.maritime === 1 || +ft.props.disputed === 1) continue;
+					const lvl = +ft.props.admin_level;
+					k = lvl <= 2 ? 'land' : lvl <= 4 && weit ? 'region' : null;
+				} else k = classifyTile(lname, ft.props, ft.type);
+				if (!k || (k === 'haus' && ohneHaeuser) || (k === 'gruen' && ohneGruen)) continue;
 				let d = '';
 				let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
 				for (const r of ft.rings) {
@@ -80,7 +94,7 @@ export async function heroKarte(lon: number, lat: number, W: number): Promise<{ 
 				if (!d || bx1 < -10 || by1 < -10 || bx0 > VB_W + 10 || by0 > VB_H + 10) continue;
 				if (k === 'haupt') {
 					const r = Math.hypot((bx0 + bx1) / 2 / VB_W - 0.5, (by0 + by1) / 2 / VB_H - 0.5);
-					// nur die großen Straßen rot (wie im Foto), Kreis-/Gemeindestraßen kräftig dunkel
+					// nur die großen Straßen in der Akzentfarbe (wie im Foto), Kreis-/Gemeindestraßen kräftig dunkel
 					T.haupt.push({ d, r, rot: /^(motorway|trunk|primary)$/.test(ft.props.class) });
 				} else if (k === 'haus') hausT += d;
 				else if (k === 'wasser') ft.type === 3 ? (T.wasserF += d) : (T.wasserL += d);
@@ -88,6 +102,8 @@ export async function heroKarte(lon: number, lat: number, W: number): Promise<{ 
 				else if (k === 'weg') T.weg += d;
 				else if (k === 'bahn') T.bahn += d;
 				else if (k === 'gruen') T.gruen += d;
+				else if (k === 'land') T.land += d;
+				else if (k === 'region') T.region += d;
 			}
 		}
 		if (hausT) {
@@ -105,6 +121,7 @@ export async function heroKarte(lon: number, lat: number, W: number): Promise<{ 
 	const haupt = einzeln.map((h) => `<path pathLength="1"${h.rot ? ' class="rot"' : ''} style="--v:${(0.35 + (h.r / rMax) * 0.9).toFixed(2)}s" d="${h.d}"/>`).join('');
 	const svg =
 		`<defs>${clips.join('')}</defs>` +
+		`<rect class="hk-bg" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` +
 		`<g class="hk-gruen"><path d="${T.gruen}"/></g>` +
 		`<g class="hk-wasser"><path d="${T.wasserF}"/><path class="l" d="${T.wasserL}"/></g>` +
 		`<g class="hk-auf">` +
@@ -114,7 +131,10 @@ export async function heroKarte(lon: number, lat: number, W: number): Promise<{ 
 		`<path class="hk-neben" d="${T.neben}"/>` +
 		`<path class="hk-mittel-rest" d="${rest(false)}"/>` +
 		`<path class="hk-haupt-rest" d="${rest(true)}"/>` +
+		(T.region ? `<path class="hk-region" d="${T.region}"/>` : '') +
+		(T.land ? `<path class="hk-land" d="${T.land}"/>` : '') +
 		`</g>` +
-		`<g class="hk-haupt">${haupt}</g>`;
-	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}` };
+		`<g class="hk-haupt${weit ? ' weit' : ''}">${haupt}</g>` +
+		(T.orte ? `<g class="hk-orte">${T.orte}</g>` : '');
+	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit };
 }

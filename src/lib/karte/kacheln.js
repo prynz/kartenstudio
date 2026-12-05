@@ -190,7 +190,7 @@ export async function fetchTiles(big, opt = {}) {
     list.push(...neu);
   }
   if (list.length > 160) throw new Error('Ausschnitt zu groß');
-  const want = ['building', 'transportation', 'water', 'waterway', 'park', 'landcover', 'place'];
+  const want = ['building', 'transportation', 'water', 'waterway', 'park', 'landcover', 'place', 'boundary'];
   let idx = 0;
   const out = [];
   async function worker() {
