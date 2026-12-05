@@ -61,14 +61,38 @@
 	const AKTION_KEY = 'kartenstudio.aktion.v1';
 	const AKTION_PAUSE = 14 * 864e5;
 	let heroTitel = $state('');
-	// Hero: Poster im Foto beschriftet sich mit dem Ort, den man ins Suchfeld tippt
-	const heroPoster = $derived(
-		heroTitel.trim()
-			? { titel: heroTitel.trim().toUpperCase().slice(0, 22), sub: 'Dein Lieblingsort', koord: '30 × 40 cm · gerahmt', widmung: 'Hier hat alles angefangen' }
-			: { titel: 'FORCHHEIM', sub: 'Fränkische Schweiz', koord: '49°43′ N 11°04′ O', widmung: 'Hier haben wir Ja gesagt' }
-	);
+	// Hero: Poster im Foto beschriftet sich mit dem Ort, den man ins Suchfeld tippt.
+	// Ohne Eingabe Platzhalter; Koordinaten + Region kommen live vom ersten Suchvorschlag (Ereignis „ks-vorschlag“ aus suche.js).
+	let heroTreffer = $state<{ q: string; lat: number; lon: number; region: string } | null>(null);
+	/** 49.72, 'N','S' → „49°43′ N“ */
+	const gradMin = (w: number, plus: string, minus: string) => {
+		const a = Math.abs(w);
+		let g = Math.floor(a);
+		let m = Math.round((a - g) * 60);
+		if (m === 60) (g++, (m = 0));
+		return `${g}°${String(m).padStart(2, '0')}′ ${w < 0 ? minus : plus}`;
+	};
+	const heroPoster = $derived.by(() => {
+		const t = heroTitel.trim();
+		const tr = heroTreffer && t && t.toLowerCase().startsWith(heroTreffer.q.toLowerCase()) ? heroTreffer : null;
+		return {
+			titel: t ? t.toUpperCase().slice(0, 22) : 'DEINE STADT',
+			sub: tr?.region || 'Deine Region',
+			koord: tr ? `${gradMin(tr.lat, 'N', 'S')}  ${gradMin(tr.lon, 'O', 'W')}` : '00°00′ N  00°00′ O',
+			widmung: 'Mein Lieblingsort'
+		};
+	});
 	function heroTippen(e: Event) {
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
+		if (!heroTitel.trim()) heroTreffer = null;
+	}
+	function heroVorschlag(e: Event) {
+		const d = (e as CustomEvent).detail;
+		if (d?.feld !== 'lq' || !d.f?.geometry?.coordinates) return;
+		const [lon, lat] = d.f.geometry.coordinates;
+		const p = d.f.properties || {};
+		const region = String(p.county || p.state || p.country || '').replace(/^Landkreis\s+/i, '');
+		heroTreffer = { q: d.q, lat, lon, region };
 	}
 	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
 	// Karussell „Beliebte Designs“
@@ -327,6 +351,7 @@
 	onMount(() => {
 		updateHinweis();
 		messungStarten();
+		addEventListener('ks-vorschlag', heroVorschlag);
 		const landingEl = document.getElementById('landing');
 		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
 		const navScroll = () => (navUnten = (landingEl?.scrollTop || 0) > 8);
@@ -394,6 +419,7 @@
 			bewegungAus();
 			clearTimeout(aktionUhr);
 			landingEl?.removeEventListener('scroll', navScroll);
+			removeEventListener('ks-vorschlag', heroVorschlag);
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
 			removeEventListener('click', klick, true);
 		};

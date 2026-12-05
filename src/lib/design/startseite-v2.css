@@ -4132,6 +4132,7 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 .lp-h4-druck small {
   top: 66.19cqw;
+  white-space: pre;
   font-size: 0.671cqw;
   font-weight: 400;
   letter-spacing: 0.055em;
