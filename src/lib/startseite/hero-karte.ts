@@ -68,7 +68,93 @@ function zuege(liste: Strich[], k: string, start: number, spanne: number): strin
 	return out;
 }
 
-export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean }> {
+type Zug = { k: string; p: number[]; a: boolean; e: boolean }; // a/e = Anfang/Ende liegt auf einer Kachelkante
+
+/** Linie auf das Kachel-Quadrat beschneiden (Kacheln haben einen Überstand) → Teilstücke, Schnittpunkte markiert */
+function beschneiden(p: number[], x0: number, y0: number, x1: number, y1: number, k: string, aus: Zug[]) {
+	let akt: number[] | null = null;
+	let anfSchnitt = false;
+	for (let i = 0; i + 3 < p.length; i += 2) {
+		const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3];
+		const dx = bx - ax, dy = by - ay;
+		let t0 = 0, t1 = 1, ok = true;
+		for (const [q, r] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) {
+			if (q === 0) { if (r < 0) { ok = false; break; } continue; }
+			const t = r / q;
+			if (q < 0) { if (t > t1) { ok = false; break; } if (t > t0) t0 = t; }
+			else { if (t < t0) { ok = false; break; } if (t < t1) t1 = t; }
+		}
+		if (!ok) {
+			if (akt) { aus.push({ k, p: akt, a: anfSchnitt, e: true }); akt = null; }
+			continue;
+		}
+		const sx = ax + dx * t0, sy = ay + dy * t0, ex = ax + dx * t1, ey = ay + dy * t1;
+		if (!akt) { akt = [sx, sy]; anfSchnitt = t0 > 0; }
+		akt.push(ex, ey);
+		if (t1 < 1) { aus.push({ k, p: akt, a: anfSchnitt, e: true }); akt = null; }
+	}
+	if (akt && akt.length >= 4) aus.push({ k, p: akt, a: anfSchnitt, e: false });
+}
+
+/** Teilstücke, die an derselben Kachelkante enden, wieder zu EINER Linie zusammensetzen → keine Schachbrett-Anfänge */
+function verbinden(zuege: Zug[]): Strich[] {
+	const EPS = 1.2;
+	const zelle = (x: number, y: number) => Math.round(x / 3) + ',' + Math.round(y / 3);
+	const enden = new Map<string, { z: Zug; ende: boolean }[]>();
+	const merke = (z: Zug, ende: boolean) => {
+		const i = ende ? z.p.length - 2 : 0;
+		const key = zelle(z.p[i], z.p[i + 1]);
+		(enden.get(key) || enden.set(key, []).get(key)!).push({ z, ende });
+	};
+	for (const z of zuege) { if (z.a) merke(z, false); if (z.e) merke(z, true); }
+	const benutzt = new Set<Zug>();
+	const finde = (x: number, y: number, k: string) => {
+		const cx = Math.round(x / 3), cy = Math.round(y / 3);
+		for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+			for (const c of enden.get(cx + a + ',' + (cy + b)) || []) {
+				if (benutzt.has(c.z) || c.z.k !== k) continue;
+				const i = c.ende ? c.z.p.length - 2 : 0;
+				if (Math.abs(c.z.p[i] - x) < EPS && Math.abs(c.z.p[i + 1] - y) < EPS) return c;
+			}
+		}
+		return null;
+	};
+	const rueckwaerts = (p: number[]) => { const r: number[] = []; for (let i = p.length - 2; i >= 0; i -= 2) r.push(p[i], p[i + 1]); return r; };
+	const aus: Strich[] = [];
+	for (const z of zuege) {
+		if (benutzt.has(z)) continue;
+		benutzt.add(z);
+		let p = z.p.slice();
+		let e = z.e, a = z.a;
+		// nach hinten verlängern
+		while (e) {
+			const c = finde(p[p.length - 2], p[p.length - 1], z.k);
+			if (!c) break;
+			benutzt.add(c.z);
+			const q = c.ende ? rueckwaerts(c.z.p) : c.z.p;
+			p = p.concat(q.slice(2));
+			e = c.ende ? c.z.a : c.z.e;
+		}
+		// nach vorne verlängern
+		while (a) {
+			const c = finde(p[0], p[1], z.k);
+			if (!c) break;
+			benutzt.add(c.z);
+			const q = c.ende ? c.z.p : rueckwaerts(c.z.p);
+			p = q.slice(0, -2).concat(p);
+			a = c.ende ? c.z.a : c.z.e;
+		}
+		let d = '', len = 0;
+		for (let i = 0; i < p.length; i += 2) {
+			if (i) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+			d += (i ? 'L' : 'M') + p[i].toFixed(1) + ' ' + p[i + 1].toFixed(1);
+		}
+		aus.push({ d, len, k: z.k } as Strich);
+	}
+	return aus;
+}
+
+export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean; maske: string }> {
 	const [x0, y0] = merc(b.w, b.n);
 	let [x1] = merc(b.e, b.s);
 	if (x1 < x0) x1 += 1;
@@ -86,6 +172,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	let orte = '';
 	const haeuser: string[] = [];
 	const clips: string[] = [];
+	const zuegeAlle: Zug[] = [];
 	tiles.forEach((t: any, ti: number) => {
 		const Z = 2 ** t.z;
 		const tx = (t.x / Z - x0) * sc;
@@ -112,6 +199,17 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 					k = lvl <= 2 ? 'land' : lvl <= 4 && weit ? 'region' : null;
 				} else k = classifyTile(lname, ft.props, ft.type);
 				if (!k || (k === 'haus' && ohneHaeuser) || (k === 'gruen' && ohneGruen)) continue;
+				// Linien: auf die Kachel beschneiden und sammeln – zusammengesetzt wird nach allen Kacheln
+				if (ft.type === 2 && k !== 'haus' && k !== 'gruen') {
+					const kk = k === 'haupt' ? (/^(motorway|trunk|primary)$/.test(ft.props.class) ? 'rot' : 'mittel') : k === 'wasser' ? 'fluss' : k;
+					if (!linien[kk]) continue;
+					for (const r of ft.rings) {
+						const q: number[] = [];
+						for (let i = 0; i < r.length; i += 2) q.push((t.x / Z + r[i] * f - x0) * sc, (t.y / Z + r[i + 1] * f - y0) * sc);
+						beschneiden(q, tx, ty, tx + ts, ty + ts, kk, zuegeAlle);
+					}
+					continue;
+				}
 				let d = '';
 				let len = 0;
 				let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
@@ -142,13 +240,20 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 				else linien[k === 'wasser' ? 'fluss' : k]?.push({ d, len });
 			}
 		}
-		// Häuser je Kachel beschnitten (sonst gerade Striche am Kachelrand); jede Kachel tuscht zu ihrer eigenen Zeit ein
+		// Häuser je Kachel beschnitten (sonst gerade Striche am Kachelrand); alle Kacheln tuschen GEMEINSAM ein (kein Schachbrett)
 		if (hausD) {
 			const id = 'hk' + Math.random().toString(36).slice(2, 7) + ti;
 			clips.push(`<clipPath id="${id}"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${(ts + 0.4).toFixed(1)}" height="${(ts + 0.4).toFixed(1)}"/></clipPath>`);
-			haeuser.push(`<g clip-path="url(#${id})"><path style="--v:${(TEMPO * (1.1 + Math.random() * 1.3)).toFixed(2)}s" d="${hausD}"/></g>`);
+			haeuser.push(`<g clip-path="url(#${id})"><path d="${hausD}"/></g>`);
 		}
 	});
+	// sichtbare Teile (Kartenfläche + etwas Rand) zusammensetzen
+	for (const l of verbinden(zuegeAlle)) {
+		const m = l.d.match(/[-\d.]+/g)!.map(Number);
+		let rein = false;
+		for (let i = 0; i < m.length && !rein; i += 2) rein = m[i] > -10 && m[i] < VB_W + 10 && m[i + 1] > -10 && m[i + 1] < VB_H + 10;
+		if (rein) linien[(l as any).k]?.push(l);
+	}
 	const id = Math.random().toString(36).slice(2, 8);
 	const inhalt =
 		`<rect class="hk-bg" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` +
@@ -167,17 +272,23 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 		zuege(linien.rot, 'rot', 0.05, 0.8) +
 		`</g>` +
 		(orte ? `<g class="hk-orte">${orte}</g>` : '');
-	// Pinsel: breite Zickzack-Züge mit ausgefransten Rändern als Maske
-	const pinselZuege = 6;
-	const hz = VB_H / pinselZuege;
-	let zz = `M-80 ${(-hz * 0.2).toFixed(0)}`;
-	for (let i = 0; i < pinselZuege; i++) zz += `L${i % 2 ? -80 : VB_W + 80} ${((i + 0.8) * hz).toFixed(0)}`;
-	const pinsel =
-		`<filter id="p${id}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.06" numOctaves="3" seed="${(Math.random() * 99) | 0}"/>` +
-		`<feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>` +
-		`<mask id="m${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="${VB_W + 200}" height="${(VB_H + 200).toFixed(0)}"><path class="hk-pinselzug" pathLength="1" filter="url(#p${id})" stroke="white" fill="none" stroke-width="${(hz * 1.55).toFixed(0)}" stroke-linecap="round" stroke-linejoin="round" d="${zz}"/></mask>`;
-	const svg =
-		`<defs>${clips.join('')}${auftritt === 'pinsel' ? pinsel : ''}</defs>` +
-		(auftritt === 'pinsel' ? `<g mask="url(#m${id})">${inhalt}</g>` : inhalt);
-	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit };
+	// Pinsel: breite Zickzack-Züge mit ausgefransten Rändern als CSS-Maske über dem GANZEN Karten-Element.
+	// Früher eine SVG-Maske im Kartenbild → der Browser malte bei jedem Bild tausende Linien neu, Kachel für Kachel
+	// (sichtbares Schachbrett). Jetzt ist die Karte einmal fertig gemalt; nur das kleine Maskenbild bewegt sich (SMIL).
+	let maske = '';
+	if (auftritt === 'pinsel') {
+		const pinselZuege = 6;
+		const hz = VB_H / pinselZuege;
+		let zz = `M-80 ${(-hz * 0.2).toFixed(0)}`;
+		for (let i = 0; i < pinselZuege; i++) zz += `L${i % 2 ? -80 : VB_W + 80} ${((i + 0.8) * hz).toFixed(0)}`;
+		const m =
+			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H.toFixed(0)}" preserveAspectRatio="none">` +
+			`<filter id="p" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.06" numOctaves="3" seed="${(Math.random() * 99) | 0}"/>` +
+			`<feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+			`<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" filter="url(#p)" stroke="#000" fill="none" stroke-width="${(hz * 1.55).toFixed(0)}" stroke-linecap="round" stroke-linejoin="round" d="${zz}">` +
+			`<animate attributeName="stroke-dashoffset" values="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.4 0.1 0.45 1" begin="0.1s" dur="3.8s" fill="freeze"/></path></svg>`;
+		maske = `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(m)}")`;
+	}
+	const svg = `<defs>${clips.join('')}</defs>` + inhalt;
+	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit, maske };
 }

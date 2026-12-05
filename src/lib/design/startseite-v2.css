@@ -4355,7 +4355,8 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 /* ——— Auftritt „Feder“: die Karte wird Linie für Linie gezeichnet, überall fast gleichzeitig ———
    Papier ist da → Wasser und Grün saugen sich wie Aquarell ins Papier → Straßen wachsen jede von ihrem Anfang
-   (zufällig gestaffelt, gleiches Federtempo, weich an- und auslaufend) → Häuser tuschen kachelweise ein.
+   (zufällig gestaffelt, gleiches Federtempo, weich an- und auslaufend) → Häuser tuschen gemeinsam ein.
+   Linien sind über Kachelgrenzen hinweg zusammengesetzt (verbinden() in hero-karte.ts) → kein Schachbrett.
    Startzeiten (--v), Dauer (--t) und Länge (--d) setzt hero-karte.ts. */
 .lp-h4-linien.feder .hk-bg {
   animation: hk-tinte 0.6s var(--ease) both;
@@ -4374,8 +4375,8 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien.feder .hk-linien .hk-region {
   animation: hk-tinte 1.4s ease-out var(--v) both;
 }
-.lp-h4-linien.feder .hk-haus path {
-  animation: hk-tinte 0.9s ease-out var(--v) both;
+.lp-h4-linien.feder .hk-haus {
+  animation: hk-tinte 1.4s ease-out 1.6s both;
 }
 .lp-h4-linien.feder .hk-orte circle {
   transform-box: fill-box;
@@ -4383,8 +4384,11 @@ header:has(~ .app #landing:not(.hidden)) {
   animation: hk-punkt 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 3s both;
 }
 /* ——— Auftritt „Pinsel“: breite, ausgefranste Zickzack-Züge malen die Karte auf ——— */
-.lp-h4-linien .hk-pinselzug {
-  animation: hk-pinsel 3.8s cubic-bezier(0.4, 0.1, 0.45, 1) 0.1s both;
+/* Maske = kleines, selbst animiertes SVG-Bild (hero-karte.ts) → die Karte darunter bleibt EIN fertiges Bild */
+.lp-h4-linien.pinsel {
+  -webkit-mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
+  mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
+  will-change: transform;
 }
 .lp-h4-herz.feder {
   animation: hk-tinte 0.2s linear 3.6s both;
@@ -4491,16 +4495,6 @@ header:has(~ .app #landing:not(.hidden)) {
     stroke-dashoffset: 0;
   }
 }
-@keyframes hk-pinsel {
-  from {
-    stroke-dasharray: 1 1;
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dasharray: 1 1;
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes hk-tinte {
   from {
     opacity: 0;
@@ -4532,6 +4526,10 @@ header:has(~ .app #landing:not(.hidden)) {
   .lp-h4-stil,
   .lp-h4-ortung.an {
     animation: none;
+  }
+  .lp-h4-linien.pinsel {
+    -webkit-mask: none;
+    mask: none;
   }
   .lp-h4-linien *,
   .lp-h4-herz path {
