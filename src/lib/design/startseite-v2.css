@@ -4026,3 +4026,219 @@ header:has(~ .app #landing:not(.hidden)) {
 		object-position: 50% 38%;
 	}
 }
+
+/* ==========================================================================
+   Hero 4: Raumfoto rechts, weicher Verlauf nach links in die weiße Fläche.
+   Das Poster im Foto beschriftet sich live mit dem Ort aus dem Suchfeld
+   (Text im Foto wurde entfernt; Lage/Größe in cqw = Anteil der Fotobreite,
+   gemessen am Originalbild 2048 px: Mitte x 52,2 %, Grundlinien siehe unten).
+   ========================================================================== */
+.lp > .lp-hero.lp-hero4 {
+  background: var(--c-surface);
+  isolation: isolate;
+}
+.lp-hero4 > .lp-h-txt {
+  position: relative;
+  z-index: 1;
+}
+.lp-h4-raum {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 60%;
+  overflow: hidden;
+  border-radius: inherit;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  container-type: size;
+  pointer-events: none;
+  /* nach links weich in die weiße Fläche, unten ein Hauch */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
+    linear-gradient(0deg, transparent 0%, #000 12%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
+    linear-gradient(0deg, transparent 0%, #000 12%);
+  mask-composite: intersect;
+  animation: lp-h4-auf 1.3s var(--ease) 0.05s both;
+}
+.lp-h4-foto {
+  position: absolute;
+  right: 0;
+  /* senkrecht leicht über der Mitte (ohne translate – das würde am Handy übernommen) */
+  top: calc(46cqh - 0.46 * max(100cqw, 100cqh));
+  width: max(100cqw, 100cqh);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  /* Parallax: nur verschieben (fertiges Bild), nie vergrößern */
+  transform: translate3d(calc(var(--nx) * -12px), calc(var(--p) * 80px + var(--ny) * -6px), 0);
+  will-change: transform;
+}
+.lp-h4-foto > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Sonnenlicht atmet ganz leicht */
+.lp-h4-licht {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    60% 50% at 78% 18%,
+    color-mix(in srgb, var(--c-accent-soft) 70%, transparent),
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+  animation: lp-h4-licht 9s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+/* Beschriftung auf dem Poster (wie gedruckt) */
+.lp-h4-druck {
+  position: absolute;
+  inset: 0;
+  color: var(--c-ink);
+  font-family: var(--f-ui);
+  mix-blend-mode: multiply;
+}
+.lp-h4-druck > * {
+  position: absolute;
+  left: 52.2%;
+  translate: -50% 0;
+  display: block;
+  white-space: nowrap;
+  line-height: 1;
+  font-style: normal;
+}
+.lp-h4-druck b {
+  /* lange Namen werden kleiner, die Grundlinie bleibt stehen */
+  --fs: min(2.61cqw, calc(36cqw / (var(--n) * 0.73)));
+  top: calc(64.28cqw - 0.8633 * var(--fs));
+  font-size: var(--fs);
+  font-weight: 500;
+  letter-spacing: 0.061em;
+  padding-left: 0.061em;
+  animation: lp-h4-tipp 0.35s var(--ease) both;
+}
+.lp-h4-druck i {
+  top: 64.83cqw;
+  font-size: 1cqw;
+  font-weight: 500;
+  letter-spacing: 0.082em;
+  padding-left: 0.082em;
+}
+.lp-h4-druck small {
+  top: 66.19cqw;
+  font-size: 0.671cqw;
+  font-weight: 400;
+  letter-spacing: 0.055em;
+  padding-left: 0.055em;
+  color: var(--c-muted);
+}
+.lp-h4-druck em {
+  top: 67.28cqw;
+  font-size: 0.745cqw;
+  font-weight: 500;
+  letter-spacing: 0.078em;
+  padding-left: 0.078em;
+}
+/* kleiner Hinweis am Poster – verschwindet, sobald man tippt */
+.lp-h4-hinweis {
+  position: absolute;
+  right: 7cqw;
+  top: 74.5cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  box-shadow: var(--sh-2);
+  color: var(--c-ink);
+  font: 500 13px / 1.2 var(--f-ui);
+  white-space: nowrap;
+  transition:
+    opacity 0.4s var(--ease),
+    translate 0.4s var(--ease);
+  animation: lp-auf 0.7s var(--ease) 1.4s both;
+}
+.lp-h4-hinweis > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-accent) 60%, transparent);
+  animation: lp-h4-puls 2s ease-out infinite;
+}
+.lp-h4-hinweis.weg {
+  opacity: 0;
+  translate: 0 -8px;
+}
+@keyframes lp-h4-auf {
+  from {
+    opacity: 0;
+    translate: 48px 0;
+  }
+}
+@keyframes lp-h4-licht {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lp-h4-tipp {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+@keyframes lp-h4-puls {
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--c-accent) 0%, transparent);
+  }
+}
+/* Handy/Tablet: Foto oben über die ganze Rahmenbreite, darunter der Text */
+@media (max-width: 860px) {
+  .lp > .lp-hero.lp-hero4 {
+    padding-top: 0;
+    gap: 0;
+  }
+  .lp-h4-raum {
+    position: relative;
+    inset: auto;
+    width: auto;
+    aspect-ratio: 1 / 1.02;
+    max-height: 560px;
+    margin: 0 calc(var(--rahmen-x) * -1);
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+    animation-name: lp-auf;
+  }
+  /* näher heran: Poster in die Mitte, damit die Schrift lesbar bleibt */
+  .lp-h4-foto {
+    right: auto;
+    left: calc(50cqw - 0.522 * 140cqw);
+    top: -12cqw;
+    width: 140cqw;
+    transform: none;
+  }
+  .lp-h4-hinweis {
+    right: auto;
+    left: 50cqw;
+    top: 3cqw;
+    translate: -50% 0;
+    font-size: 12px;
+  }
+  .lp-h4-hinweis.weg {
+    translate: -50% -8px;
+  }
+  .lp-hero4 > .lp-h-txt {
+    margin-top: calc(var(--s-4) * -1);
+  }
+}

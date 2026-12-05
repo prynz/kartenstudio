@@ -50,10 +50,6 @@
 	const abNeu = (k: string) => euro(Math.min(...Object.values((SORTIMENT as any)[k]?.groessen || { x: 0 }) as number[]));
 	// Fächer auf der Startseite: echte Beispiel-Poster (Mitte = 4. Bild)
 	// Hero: zwei echte Beispielposter als gestapelte Karten
-	// Hero: großes Live-Poster – Titel = was man ins Suchfeld tippt, Stil wechselt von selbst
-	let heroStil = $state(0);
-	// Bilder der Stil-Runde erst kurz vor ihrem Auftritt laden (spart ≈ 400 KB beim Seitenaufruf)
-	let heroBis = $state(1);
 	// Navigation der Startseite: Schatten nach dem Scrollen, Menü am Handy
 	let navUnten = $state(false);
 	let navMenue = $state(false);
@@ -65,7 +61,12 @@
 	const AKTION_KEY = 'kartenstudio.aktion.v1';
 	const AKTION_PAUSE = 14 * 864e5;
 	let heroTitel = $state('');
-	const heroName = $derived(heroTitel.trim() ? heroTitel.trim().toUpperCase().slice(0, 22) : 'BAMBERG');
+	// Hero: Poster im Foto beschriftet sich mit dem Ort, den man ins Suchfeld tippt
+	const heroPoster = $derived(
+		heroTitel.trim()
+			? { titel: heroTitel.trim().toUpperCase().slice(0, 22), sub: 'Dein Lieblingsort', koord: '30 × 40 cm · gerahmt', widmung: 'Hier hat alles angefangen' }
+			: { titel: 'FORCHHEIM', sub: 'Fränkische Schweiz', koord: '49°43′ N 11°04′ O', widmung: 'Hier haben wir Ja gesagt' }
+	);
 	function heroTippen(e: Event) {
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
 	}
@@ -342,14 +343,6 @@
 			const zuletzt = +(localStorage.getItem(AKTION_KEY) || 0);
 			if (!navigator.webdriver && Date.now() - zuletzt > AKTION_PAUSE) aktionUhr = setTimeout(aktionPruefen, 14000);
 		} catch (e) {}
-		const stilUhr = matchMedia('(prefers-reduced-motion: reduce)').matches
-			? 0
-			: setInterval(() => {
-					// nur wechseln, wenn der Hero zu sehen ist (spart Arbeit weiter unten auf der Seite)
-					if (document.hidden || !landingEl || landingEl.classList.contains('hidden') || landingEl.scrollTop > innerHeight) return;
-					heroStil = (heroStil + 1) % STIL_RUNDE.length;
-					heroBis = Math.max(heroBis, Math.min(heroStil + 1, STIL_RUNDE.length - 1));
-				}, 3400);
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
 		document.body.classList.toggle('neu', istNeu());
 		let bereit = false;
@@ -399,7 +392,6 @@
 		}
 		return () => {
 			bewegungAus();
-			clearInterval(stilUhr);
 			clearTimeout(aktionUhr);
 			landingEl?.removeEventListener('scroll', navScroll);
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
@@ -863,8 +855,15 @@
 <button type="button" class="lp-nav-ico lp-nav-menue" data-sofort aria-label="Menü" aria-controls="lpNavLinks" aria-expanded={navMenue} onclick={() => (navMenue = !navMenue)}><span></span><span></span></button>
 </div>
 </nav>
-<section class="lp-hero lp-hero3">
-<div class="lp-h3-deko" aria-hidden="true"><i class="lp-blob lp-blob1"></i><i class="lp-blob lp-blob2"></i><span class="lp-netz"></span></div>
+<section class="lp-hero lp-hero3 lp-hero4">
+<div class="lp-h4-raum" aria-hidden="true">
+<div class="lp-h4-foto" style:--n={Math.max(heroPoster.titel.length, 6)}>
+<img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
+<span class="lp-h4-licht"></span>
+<span class="lp-h4-druck">{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
+<span class="lp-h4-hinweis" class:weg={!!heroTitel.trim()}><i></i>Tipp deinen Ort ein – das Poster schreibt mit</span>
+</div>
+</div>
 <div class="lp-h-txt">
 <h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
 <p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
@@ -872,19 +871,6 @@
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
-</div>
-</div>
-<div class="lp-buehne">
-<span class="lp-tiefe lp-t1" aria-hidden="true"><img src={asset('startseite/poster-n-nuernberg-gold.webp' as any)} alt="" width="300" height="420" /></span>
-<span class="lp-tiefe lp-t2" aria-hidden="true"><img src={asset('startseite/poster-n-regensburg-schwarz.webp' as any)} alt="" width="300" height="420" /></span>
-<div class="lp-live" style:--papier={STIL_RUNDE[heroStil].papier} style:--tinte={STIL_RUNDE[heroStil].tinte}>
-<div class="lp-live-karte">{#each STIL_RUNDE as s, j (s.id)}{#if j <= heroBis}<img class:an={heroStil === j} src={asset(`startseite/stil-${s.id}.webp` as any)} alt="" width="500" height="625" decoding="async" />{/if}{/each}<span class="lp-live-herz"><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></div>
-<div class="lp-live-text" style:--n={heroName.length}>{#key heroName}<b>{heroName}</b>{/key}<small>{heroTitel.trim() ? 'Dein Ort · 30 × 40 cm' : '49°54′ N · 10°53′ O'}</small></div>
-<span class="lp-live-glanz" aria-hidden="true"></span>
-<span class="lp-chip lp-chip-herz" aria-hidden="true"><em><svg viewBox="-20 -20 40 38" width="14" height="14" aria-hidden="true"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></em>Hier hat alles angefangen</span>
-<span class="lp-chip lp-chip-preis" aria-hidden="true"><small>30 × 40 cm · gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
-<span class="lp-funkel lp-f1" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
-<span class="lp-funkel lp-f3" aria-hidden="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg></span>
 </div>
 </div>
 </section>
@@ -923,7 +909,7 @@
 
 <section class="lp-sec" id="lpProdukte">
 <div class="lp-raum">
-<figure class="lp-raum-bild"><img src={asset('startseite/raum-forchheim-1200.webp' as any)} srcset={`${asset('startseite/raum-forchheim-700.webp' as any)} 700w, ${asset('startseite/raum-forchheim-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Gerahmtes Stadtplan-Poster von Forchheim mit Herz-Markierung und Widmung „Hier haben wir Ja gesagt“ auf einem Wandregal" width="1200" height="1200" loading="lazy" decoding="async" /></figure>
+<figure class="lp-raum-bild"><img src={asset('startseite/raum-frau-1200.webp' as any)} srcset={`${asset('startseite/raum-frau-700.webp' as any)} 700w, ${asset('startseite/raum-frau-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Frau stellt ein gerahmtes Stadtplan-Poster auf ein Wandregal im hellen Wohnzimmer" width="1200" height="1116" loading="lazy" decoding="async" /></figure>
 <div class="lp-raum-txt">
 <div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Alu oder Acrylglas.</p></div>
 <ul class="lp-raum-liste"><li>Dein Ort, dein Herz, deine Widmung – genau so gedruckt, wie du es gestaltest.</li><li>Holzrahmen in Natur, Schwarz oder Weiß.</li><li>Formate von A4 bis 70 × 100 cm.</li></ul>
