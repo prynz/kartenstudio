@@ -76,7 +76,7 @@
 		const t = heroTitel.trim();
 		const tr = heroTreffer && t && t.toLowerCase().startsWith(heroTreffer.q.toLowerCase()) ? heroTreffer : null;
 		return {
-			titel: t ? t.toUpperCase().slice(0, 22) : 'DEINE STADT',
+			titel: t ? t.toUpperCase().slice(0, 34) : 'DEINE STADT',
 			sub: tr?.region || 'Deine Region',
 			koord: tr ? `${gradMin(tr.lat, 'N', 'S')}  ${gradMin(tr.lon, 'O', 'W')}` : '00°00′ N  00°00′ O',
 			widmung: 'Mein Lieblingsort'
@@ -84,16 +84,76 @@
 	});
 	function heroTippen(e: Event) {
 		heroTitel = (e.currentTarget as HTMLInputElement).value;
-		if (!heroTitel.trim()) heroTreffer = null;
+		if (!heroTitel.trim()) {
+			heroTreffer = null;
+			karteWeg();
+		}
 	}
 	function heroVorschlag(e: Event) {
 		const d = (e as CustomEvent).detail;
 		if (d?.feld !== 'lq' || !d.f?.geometry?.coordinates) return;
-		const [lon, lat] = d.f.geometry.coordinates;
-		const p = d.f.properties || {};
-		const region = String(p.county || p.state || p.country || '').replace(/^Landkreis\s+/i, '');
+		// Landkreis/Bundesland vorne in der Liste (z. B. „Würzburg“) → lieber den Ort selbst nehmen
+		const gross = (x: any) => /^(county|state|country|district|region)$/.test(x?.properties?.type || '') || /^(county|state|country|district|region)$/.test(x?.properties?.osm_value || '');
+		const f = (d.alle || []).find((x: any) => x?.geometry?.coordinates && !gross(x)) || d.f;
+		const [lon, lat] = f.geometry.coordinates;
+		const p = f.properties || {};
+		const name = String(p.name || '').toLowerCase();
+		const region =
+			[p.county, p.state, p.country]
+				.map((x) => String(x || '').replace(/^(Landkreis|Kreis|Lkr\.?|Region|Bezirk)\s+/i, '').trim())
+				.find((x) => x && x.toLowerCase() !== name) || '';
 		heroTreffer = { q: d.q, lat, lon, region };
+		clearTimeout(karteUhr);
+		karteUhr = window.setTimeout(() => karteLaden(lon, lat, p), 420);
 	}
+	// Echte Karte des Orts zeichnet sich ins Poster (hero-karte.ts). Mehrere Lagen → alte blendet aus.
+	let heroKarten = $state<{ id: number; svg: string; vb: string; weg?: boolean }[]>([]);
+	let heroLaedt = $state(false);
+	let karteUhr = 0;
+	let karteNr = 0;
+	let karteSchluessel = '';
+	async function karteLaden(lon: number, lat: number, p: any) {
+		const { heroKarte, breiteFuer } = await import('#lib/startseite/hero-karte.ts');
+		const W = breiteFuer(p, lat);
+		const schl = W ? `${lon.toFixed(4)},${lat.toFixed(4)},${Math.round(W)}` : '';
+		if (!W) return void (heroKarten = [], (karteSchluessel = ''));
+		if (schl === karteSchluessel) return;
+		karteSchluessel = schl;
+		const nr = ++karteNr;
+		heroLaedt = true;
+		try {
+			const k = await heroKarte(lon, lat, W);
+			if (nr !== karteNr || !heroTitel.trim()) return;
+			heroKarten = [...heroKarten.map((x) => ({ ...x, weg: true })), { id: nr, ...k }];
+			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 700);
+		} catch (e) {
+			karteSchluessel = '';
+		} finally {
+			if (nr === karteNr) heroLaedt = false;
+		}
+	}
+	function karteWeg() {
+		clearTimeout(karteUhr);
+		karteNr++;
+		karteSchluessel = '';
+		heroLaedt = false;
+		heroKarten = [];
+	}
+	// Lange Ortsnamen: Titel so verkleinern, dass er aufs Papier passt (gemessen, nicht geschätzt)
+	let heroDruck: HTMLElement | undefined = $state();
+	function titelPassen() {
+		const b = heroDruck?.querySelector('b') as HTMLElement | null;
+		const foto = heroDruck?.parentElement;
+		if (!b || !foto) return;
+		b.style.setProperty('--k', '1');
+		const w = b.offsetWidth;
+		if (w) b.style.setProperty('--k', String(Math.max(0.28, Math.min(1, (foto.clientWidth * 0.265) / w))));
+	}
+	$effect(() => {
+		heroPoster.titel;
+		heroDruck;
+		queueMicrotask(titelPassen);
+	});
 	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
 	// Karussell „Beliebte Designs“
 	let fortschritt = $state(0.2);
@@ -352,6 +412,7 @@
 		updateHinweis();
 		messungStarten();
 		addEventListener('ks-vorschlag', heroVorschlag);
+		document.fonts?.ready.then(titelPassen);
 		const landingEl = document.getElementById('landing');
 		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
 		const navScroll = () => (navUnten = (landingEl?.scrollTop || 0) > 8);
@@ -883,10 +944,11 @@
 </nav>
 <section class="lp-hero lp-hero3 lp-hero4">
 <div class="lp-h4-raum" aria-hidden="true">
-<div class="lp-h4-foto" style:--n={Math.max(heroPoster.titel.length, 6)}>
+<div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
+<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}<svg class="lp-h4-linien" class:weg={k.weg} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg><svg class="lp-h4-herz" class:weg={k.weg} viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{/each}<span class="lp-h4-ortung" class:an={heroLaedt}></span></span>
 <span class="lp-h4-licht"></span>
-<span class="lp-h4-druck">{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
+<span class="lp-h4-druck" bind:this={heroDruck}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
 <span class="lp-h4-hinweis" class:weg={!!heroTitel.trim()}><i></i>Tipp deinen Ort ein – das Poster schreibt mit</span>
 </div>
 </div>

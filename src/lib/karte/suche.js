@@ -96,7 +96,7 @@ export function attachSearch(inp, btn, box, onPick) {
 		});
 		r.classList.toggle('hidden', !feats.length && !titel);
 		// bester Treffer beim Tippen → z. B. Koordinaten live im Hero-Poster der Startseite
-		if (q && feats[0]) dispatchEvent(new CustomEvent('ks-vorschlag', { detail: { feld: inp, q, f: feats[0] } }));
+		if (q && feats[0]) dispatchEvent(new CustomEvent('ks-vorschlag', { detail: { feld: inp, q, f: feats[0], alle: feats } }));
 	}
 	/** @param {boolean} [leise] beim Tippen: keine „Suche …“-Meldung */
 	async function run(leise) {
