@@ -4246,11 +4246,6 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 
 /* Hero 4: echte Karte des eingetippten Orts zeichnet sich ins Poster (hero-karte.ts) */
-@property --hk-r {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
 .lp-h4-karte {
   position: absolute;
   inset: 0;
@@ -4276,10 +4271,6 @@ header:has(~ .app #landing:not(.hidden)) {
   width: 38.574%;
   height: 44.043%;
   mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(circle farthest-corner at 50% 50%, var(--c-ink) calc(var(--hk-r) - 14%), transparent var(--hk-r));
-  mask-image: radial-gradient(circle farthest-corner at 50% 50%, var(--c-ink) calc(var(--hk-r) - 14%), transparent var(--hk-r));
-  --hk-r: 115%;
-  animation: hk-aufdecken 1.7s cubic-bezier(0.3, 0.6, 0.2, 1) both;
   transition: opacity 0.5s var(--ease);
 }
 .lp-h4-linien.weg,
@@ -4312,7 +4303,7 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien .hk-wasser path {
   fill: var(--hk-wasser, color-mix(in srgb, var(--c-soft) 38%, var(--c-surface)));
 }
-.lp-h4-linien .hk-wasser path.l {
+.lp-h4-linien .hk-fluss {
   fill: none;
   stroke: var(--hk-fluss, color-mix(in srgb, var(--c-soft) 38%, var(--c-surface)));
   stroke-width: 3;
@@ -4365,9 +4356,44 @@ header:has(~ .app #landing:not(.hidden)) {
   fill: var(--hk-haupt, var(--c-accent-ink));
 }
 .lp-h4-linien .hk-haupt path {
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-  animation: hk-zug 0.9s var(--ease) var(--v) forwards;
+  animation: hk-zug 1.8s cubic-bezier(0.45, 0.05, 0.35, 1) var(--v) both;
+}
+/* ——— Auftritt „Feder“: die Stadt baut sich auf wie gezeichnet ———
+   Tinte (Papierfarbe/Wasser) läuft ein → Hauptstraßen ziehen sich → kleine Straßen Welle für Welle
+   von der Mitte nach außen (jede wächst von ihrem Anfang, gleiches Federtempo) → Häuser wachsen → Grün als Lasur */
+.lp-h4-linien.feder .hk-bg {
+  animation: hk-tinte 0.9s var(--ease) both;
+}
+.lp-h4-linien.feder .hk-wasser path {
+  animation: hk-tinte 1.8s ease-out 0.15s both;
+}
+.lp-h4-linien.feder .hk-gruen path {
+  animation: hk-tinte 2s ease-out 3s both;
+}
+.lp-h4-linien.feder .hk-linien path {
+  animation: hk-feder var(--t) cubic-bezier(0.4, 0, 0.6, 1) var(--v) both;
+}
+.lp-h4-linien.feder .hk-haus path {
+  animation: hk-tinte 1.2s ease-out var(--v) both;
+}
+.lp-h4-linien.feder .hk-mittel-rest,
+.lp-h4-linien.feder .hk-haupt-rest {
+  animation: hk-tinte 1.6s ease-out 2.8s both;
+}
+.lp-h4-linien.feder .hk-orte circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hk-punkt 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 3.4s both;
+}
+/* ——— Auftritt „Pinsel“: breite, ausgefranste Zickzack-Züge malen die Karte auf ——— */
+.lp-h4-linien .hk-pinselzug {
+  animation: hk-pinsel 3.8s cubic-bezier(0.4, 0.1, 0.45, 1) 0.1s both;
+}
+.lp-h4-herz.feder {
+  animation-delay: 4.6s;
+}
+.lp-h4-herz.pinsel {
+  animation-delay: 3.8s;
 }
 .lp-h4-herz {
   position: absolute;
@@ -4428,14 +4454,45 @@ header:has(~ .app #landing:not(.hidden)) {
   opacity: 1;
   animation: hk-ortung 1.1s ease-out infinite;
 }
-@keyframes hk-aufdecken {
+@keyframes hk-zug {
   from {
-    --hk-r: 0%;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
   }
 }
-@keyframes hk-zug {
+@keyframes hk-feder {
+  from {
+    stroke-dasharray: var(--d) 99999;
+    stroke-dashoffset: var(--d);
+  }
   to {
+    stroke-dasharray: var(--d) 99999;
     stroke-dashoffset: 0;
+  }
+}
+@keyframes hk-pinsel {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hk-tinte {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hk-punkt {
+  from {
+    opacity: 0;
+    scale: 0;
   }
 }
 @keyframes hk-herz {
@@ -4459,9 +4516,9 @@ header:has(~ .app #landing:not(.hidden)) {
   .lp-h4-ortung.an {
     animation: none;
   }
+  .lp-h4-linien *,
   .lp-h4-linien .hk-haupt path {
-    animation: none;
-    stroke-dashoffset: 0;
+    animation: none !important;
   }
 }
 /* Handy: oben liegt die Navigation über dem Foto → Stil-Schildchen weglassen */
