@@ -34,15 +34,40 @@ export function ausschnittUm(lon: number, lat: number, meter: number): Grenzen {
 }
 
 export type Auftritt = 'feder' | 'pinsel';
-type Strich = { d: string; r: number; len: number };
-const WELLEN = 9; // so viele „Wellen“ zeichnen sich von der Mitte nach außen
-const welle = (r: number) => Math.min(WELLEN - 1, Math.floor((r / 0.72) * WELLEN));
+type Strich = { d: string; len: number };
 
 /**
- * Karte als SVG-Text (ohne äußeres <svg>-Tag).
- * feder  = Stadt baut sich auf wie gezeichnet (Tinte, Straßen Welle für Welle, Häuser wachsen)
- * pinsel = Karte wird mit breiten Pinselzügen aufgemalt
+ * Feder: Linien werden in Bündel gepackt – je Längenstufe (Faktor 1,6) und je Startzeitpunkt (zufällig gemischt).
+ * Jedes Bündel ist EIN Pfad: das Strichmuster beginnt je Teilstück neu → jede Straße wächst von ihrem eigenen Anfang,
+ * alle Linien eines Bündels mit gleichem Federtempo. Weil die Startzeiten zufällig über die ganze Karte verteilt sind,
+ * entsteht die Karte überall gleichzeitig, Linie für Linie – wie von vielen Händen gezeichnet, ohne „Radar“-Welle.
  */
+const STUFE = Math.log(1.6);
+const TAKTE = 5;
+const TEMPO = 1.3; // alle Zeiten × TEMPO – ruhiger Strich
+function zuege(liste: Strich[], k: string, start: number, spanne: number): string {
+	const B = new Map<string, { d: string; max: number; s: number }>();
+	for (const l of liste) {
+		const st = Math.max(0, Math.floor(Math.log(Math.max(l.len, 6) / 6) / STUFE));
+		const s = Math.floor(Math.random() * TAKTE);
+		const key = st + '|' + s;
+		const g = B.get(key);
+		if (g) {
+			g.d += l.d;
+			if (l.len > g.max) g.max = l.len;
+		} else B.set(key, { d: l.d, max: l.len, s });
+	}
+	let out = '';
+	for (const g of B.values()) {
+		const d = Math.ceil(g.max + 2);
+		// lange Linien brauchen etwas länger, aber nie ewig (0,9–2,3 s)
+		const t = TEMPO * Math.min(2.3, 0.8 + 0.3 * Math.log2(1 + g.max / 40));
+		const v = TEMPO * (start + ((g.s + Math.random() * 0.8) / TAKTE) * spanne);
+		out += `<path class="hk-${k}" style="--v:${v.toFixed(2)}s;--t:${t.toFixed(2)}s;--d:${d}" d="${g.d}"/>`;
+	}
+	return out;
+}
+
 export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean }> {
 	const [x0, y0] = merc(b.w, b.n);
 	let [x1] = merc(b.e, b.s);
@@ -55,8 +80,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	const ohneHaeuser = z < 13;
 	const ohneGruen = z < 10;
 	const weit = z < 9; // Land/Region: Grenzen + Städte als Punkte
-	const haupt: { d: string; r: number; rot: boolean }[] = [];
-	const linien: Record<string, Strich[]> = { neben: [], weg: [], bahn: [], fluss: [], land: [], region: [] };
+	const linien: Record<string, Strich[]> = { neben: [], weg: [], bahn: [], fluss: [], land: [], region: [], mittel: [], rot: [] };
 	let wasserF = '';
 	let gruen = '';
 	let orte = '';
@@ -68,7 +92,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 		const ty = (t.y / Z - y0) * sc;
 		const ts = sc / Z;
 		if (tx > VB_W || ty > VB_H || tx + ts < 0 || ty + ts < 0) return;
-		const hausW: string[] = Array(WELLEN).fill('');
+		let hausD = '';
 		for (const [lname, L] of Object.entries<any>(t.layers || {})) {
 			const f = 1 / (L.ext * Z);
 			for (const ft of L.features) {
@@ -110,67 +134,50 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 				}
 				// nur, was die Kartenfläche berührt
 				if (!d || bx1 < -10 || by1 < -10 || bx0 > VB_W + 10 || by0 > VB_H + 10) continue;
-				const r = Math.hypot((bx0 + bx1) / 2 / VB_W - 0.5, (by0 + by1) / 2 / VB_H - 0.5);
 				// nur die großen Straßen in der Akzentfarbe (wie im Foto), Kreis-/Gemeindestraßen kräftig dunkel
-				if (k === 'haupt') haupt.push({ d, r, rot: /^(motorway|trunk|primary)$/.test(ft.props.class) });
-				else if (k === 'haus') hausW[welle(r)] += d;
+				if (k === 'haupt') linien[/^(motorway|trunk|primary)$/.test(ft.props.class) ? 'rot' : 'mittel'].push({ d, len });
+				else if (k === 'haus') hausD += d;
 				else if (k === 'wasser' && ft.type === 3) wasserF += d;
 				else if (k === 'gruen') gruen += d;
-				else linien[k === 'wasser' ? 'fluss' : k]?.push({ d, r, len });
+				else linien[k === 'wasser' ? 'fluss' : k]?.push({ d, len });
 			}
 		}
-		// Häuser je Kachel beschnitten (sonst gerade Striche am Kachelrand), je Welle ein Pfad → wachsen von innen nach außen
-		if (hausW.some(Boolean)) {
+		// Häuser je Kachel beschnitten (sonst gerade Striche am Kachelrand); jede Kachel tuscht zu ihrer eigenen Zeit ein
+		if (hausD) {
 			const id = 'hk' + Math.random().toString(36).slice(2, 7) + ti;
 			clips.push(`<clipPath id="${id}"><rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${(ts + 0.4).toFixed(1)}" height="${(ts + 0.4).toFixed(1)}"/></clipPath>`);
-			haeuser.push(`<g clip-path="url(#${id})">${hausW.map((d, w) => (d ? `<path style="--v:${(1.2 + w * 0.45).toFixed(2)}s" d="${d}"/>` : '')).join('')}</g>`);
+			haeuser.push(`<g clip-path="url(#${id})"><path style="--v:${(TEMPO * (1.1 + Math.random() * 1.3)).toFixed(2)}s" d="${hausD}"/></g>`);
 		}
 	});
-	// Linien je Klasse und Welle zu einem Pfad: jede Straße wächst von ihrem Anfang aus (Strichmuster beginnt je Teilstück neu),
-	// mit gleichem „Federtempo“ – kurze Gassen sind schnell fertig, lange Straßen ziehen sich
-	const wellen = (k: string, v0: number) => {
-		const W: Strich[][] = Array.from({ length: WELLEN }, () => []);
-		for (const l of linien[k]) W[welle(l.r)].push(l);
-		return W.map((g, w) => {
-			if (!g.length) return '';
-			const lang = Math.ceil(Math.max(...g.map((l) => l.len)) + 2);
-			return `<path class="hk-${k}" style="--v:${(v0 + w * 0.42).toFixed(2)}s;--d:${lang};--t:${Math.min(4, Math.max(0.8, lang / 380)).toFixed(2)}s" d="${g.map((l) => l.d).join('')}"/>`;
-		}).join('');
-	};
-	// Hauptstraßen einzeln von der Mitte nach außen (höchstens 220, Rest in einem Pfad)
-	haupt.sort((a, c) => a.r - c.r);
-	const einzeln = haupt.slice(0, 220);
-	const rest = (rot: boolean) => haupt.slice(220).filter((h) => h.rot === rot).map((h) => h.d).join('');
-	const rMax = Math.max(0.3, ...einzeln.map((h) => h.r));
-	const hauptSvg = einzeln.map((h) => `<path pathLength="1"${h.rot ? ' class="rot"' : ''} style="--v:${(0.2 + (h.r / rMax) * 2.8).toFixed(2)}s" d="${h.d}"/>`).join('');
 	const id = Math.random().toString(36).slice(2, 8);
 	const inhalt =
 		`<rect class="hk-bg" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` +
 		`<g class="hk-gruen"><path d="${gruen}"/></g>` +
 		`<g class="hk-wasser"><path d="${wasserF}"/></g>` +
-		`<g class="hk-zeichnung"${auftritt === 'feder' ? ` filter="url(#z${id})"` : ''}>` +
 		`<g class="hk-haus">${haeuser.join('')}</g>` +
-		`<g class="hk-linien">${wellen('fluss', 0.2)}${wellen('weg', 1.6)}${wellen('bahn', 1.1)}${wellen('neben', 0.9)}${wellen('region', 0.3)}${wellen('land', 0.1)}</g>` +
-		`<path class="hk-mittel-rest" d="${rest(false)}"/>` +
-		`<path class="hk-haupt-rest" d="${rest(true)}"/>` +
-		`<g class="hk-haupt${weit ? ' weit' : ''}">${hauptSvg}</g>` +
+		// Startfenster je Klasse: große Straßen zuerst, aber alles überlappt stark → die Karte entsteht als Ganzes
+		`<g class="hk-linien${weit ? ' weit' : ''}">` +
+		zuege(linien.fluss, 'fluss', 0.15, 1.2) +
+		zuege(linien.land, 'land', 0.1, 0.6) +
+		zuege(linien.region, 'region', 0.3, 0.9) +
+		zuege(linien.weg, 'weg', 0.9, 1.5) +
+		zuege(linien.bahn, 'bahn', 0.6, 1.2) +
+		zuege(linien.neben, 'neben', 0.45, 1.5) +
+		zuege(linien.mittel, 'mittel', 0.15, 1.1) +
+		zuege(linien.rot, 'rot', 0.05, 0.8) +
 		`</g>` +
 		(orte ? `<g class="hk-orte">${orte}</g>` : '');
-	// Feder: leichtes Zittern wie von Hand, das sich beim Zeichnen beruhigt
-	const zittern =
-		`<filter id="z${id}" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="${(Math.random() * 99) | 0}"/>` +
-		`<feDisplacementMap in="SourceGraphic" scale="0"><animate attributeName="scale" values="7;3.5;0" keyTimes="0;0.6;1" dur="5.5s" fill="freeze"/></feDisplacementMap></filter>`;
 	// Pinsel: breite Zickzack-Züge mit ausgefransten Rändern als Maske
-	const zuege = 6;
-	const hz = VB_H / zuege;
+	const pinselZuege = 6;
+	const hz = VB_H / pinselZuege;
 	let zz = `M-80 ${(-hz * 0.2).toFixed(0)}`;
-	for (let i = 0; i < zuege; i++) zz += `L${i % 2 ? -80 : VB_W + 80} ${((i + 0.8) * hz).toFixed(0)}`;
+	for (let i = 0; i < pinselZuege; i++) zz += `L${i % 2 ? -80 : VB_W + 80} ${((i + 0.8) * hz).toFixed(0)}`;
 	const pinsel =
 		`<filter id="p${id}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.06" numOctaves="3" seed="${(Math.random() * 99) | 0}"/>` +
 		`<feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>` +
 		`<mask id="m${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="${VB_W + 200}" height="${(VB_H + 200).toFixed(0)}"><path class="hk-pinselzug" pathLength="1" filter="url(#p${id})" stroke="white" fill="none" stroke-width="${(hz * 1.55).toFixed(0)}" stroke-linecap="round" stroke-linejoin="round" d="${zz}"/></mask>`;
 	const svg =
-		`<defs>${clips.join('')}${auftritt === 'feder' ? zittern : pinsel}</defs>` +
+		`<defs>${clips.join('')}${auftritt === 'pinsel' ? pinsel : ''}</defs>` +
 		(auftritt === 'pinsel' ? `<g mask="url(#m${id})">${inhalt}</g>` : inhalt);
 	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit };
 }
