@@ -172,7 +172,7 @@
 				heroKarten = heroKarten.map((x) => (x === akt ? { ...x, look: l.id, vars: l.vars } : x));
 			}
 			stilRunde(false);
-		}, erste ? 6500 : 4200);
+		}, erste ? 8000 : 4200);
 	}
 	const aktLook = $derived(heroKarten.findLast((x) => !x.weg)?.look || 'poster');
 	const aktLookName = $derived.by(() => {
@@ -205,7 +205,7 @@
 			schauNr = nr;
 			schau = s;
 		}
-		schauWeiter(ok ? 10500 : 4000);
+		schauWeiter(ok ? 12500 : 4000);
 	}
 	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
 	async function heroGestalten(e: MouseEvent) {

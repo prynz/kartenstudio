@@ -47,16 +47,18 @@ type Strich = { d: string; len: number; k?: string; p?: number[] };
  */
 const STUFE = Math.log(1.6);
 const TAKTE = 6;
-const TEMPO = 1.3; // alle Zeiten × TEMPO – ruhiger Strich
+const TEMPO = 1.6; // alle Zeiten × TEMPO – ruhiger Strich
 
 /** weiches Zufallsfeld 0…1 über der Karte (Wellenlänge ≈ halbe Kartenbreite) → „Bereich, an dem gerade gezeichnet wird“ */
 function feldNeu() {
 	const r = () => Math.random() * Math.PI * 2;
 	const [a, b, c, d] = [r(), r(), r(), r()];
 	const w = (Math.random() < 0.5 ? 1 : -1) * 0.004;
+	// von der Mitte nach außen (wie die Tusche), aber mit natürlicher Unregelmäßigkeit
 	return (x: number, y: number) => {
 		const v = Math.sin(x * 0.0075 + a) * Math.cos(y * 0.0068 + b) * 0.55 + Math.sin((x + y) * 0.0042 + c) * 0.3 + Math.sin(x * w * 2 - y * 0.0031 + d) * 0.15;
-		return Math.min(1, Math.max(0, 0.5 + v * 0.75));
+		const r = Math.hypot(x / VB_W - 0.5, (y / VB_H - 0.5) * (VB_H / VB_W)) / 0.72;
+		return Math.min(1, Math.max(0, 0.72 * r + 0.28 * (0.5 + v * 0.75)));
 	};
 }
 let feld = feldNeu();
@@ -197,50 +199,36 @@ function verbinden(zuege: Zug[]): Strich[] {
 }
 
 /**
- * „Ink Reveal“ (Feder): Tusche fließt in Pinselzügen über das Blatt und deckt die Karte auf – wie Tinte in Wasser.
- * Jeder Zug = breiter Körper + feine Pinselhaare, die ihm vorauslaufen (rauchige Spitzen). Ränder ausgefranst
- * über Rauschen (lang gezogen in Zugrichtung). Am Ende schließt eine Fläche letzte Lücken.
+ * „Ink Reveal“ (Feder): ein Tintentropfen in der Mitte breitet sich langsam aus wie Tusche auf nassem Papier –
+ * unregelmäßiger Rand (Rauschen), davor ein feiner, ausfransender Saum, dazu ein paar Nebentropfen.
+ * Gleichzeitig zeichnen sich darunter die Straßen von innen nach außen (feld()).
  * Als kleines SVG-Bild mit SMIL-Animation → CSS-Maske über dem ganzen Karten-Element (kein Neumalen der Karte).
  */
 function tinteMaske(): string {
-	const H = VB_H;
-	const n = 7;
+	const W = VB_W, H = VB_H, cx = W / 2, cy = H / 2;
 	const R = Math.random;
-	const reihen = [...Array(n).keys()].sort(() => R() - 0.5);
-	let koerper = '', haare = '';
-	const zug = (y: number, b: number, rechts: boolean, amp: number) => {
-		const xs = [-260, 80, 380, 640, 900, 1260];
-		const ph = R() * 6.28;
-		const pts = xs.map((x, i) => [x, y + Math.sin(i * 1.3 + ph) * amp]);
-		if (!rechts) pts.reverse();
-		return 'M' + pts.map((q) => q[0].toFixed(0) + ' ' + q[1].toFixed(0)).join('L');
-	};
-	const anim = (beg: number, dur: number) =>
-		`<animate attributeName="stroke-dashoffset" values="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.3 0.15 0.35 1" begin="${beg.toFixed(2)}s" dur="${dur.toFixed(2)}s" fill="freeze"/>`;
-	reihen.forEach((r, i) => {
-		const h = H / n;
-		const y = (r + 0.5) * h + (R() - 0.5) * h * 0.35;
-		const b = h * (1.5 + R() * 0.45);
-		const rechts = R() < 0.72;
-		const beg = 0.2 + i * 0.17 + R() * 0.1;
-		const dur = 1.6 + R() * 0.6;
-		const d = zug(y, b, rechts, b * 0.12);
-		koerper += `<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" stroke-width="${b.toFixed(0)}" d="${d}">${anim(beg, dur)}</path>`;
-		// feine Pinselhaare: laufen voraus, ober- und unterhalb des Körpers
-		for (let k = 0; k < 7; k++) {
-			const dy = (k % 2 ? 1 : -1) * b * (0.12 + R() * 0.45);
-			const hw = b * (0.012 + R() * 0.05);
-			haare += `<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" stroke-width="${hw.toFixed(1)}" d="${zug(y + dy, hw, rechts, b * 0.22)}">${anim(beg - 0.12 - R() * 0.25, dur * (0.7 + R() * 0.2))}</path>`;
-		}
-	});
+	const RMAX = Math.hypot(W, H) * 0.62;
+	const wachse = (r: number, beg: number, dur: number) =>
+		`<animate attributeName="r" values="0;${r.toFixed(0)}" keyTimes="0;1" calcMode="spline" keySplines="0.42 0.12 0.38 1" begin="${beg.toFixed(2)}s" dur="${dur.toFixed(2)}s" fill="freeze"/>`;
+	let koerper = `<circle cx="${cx}" cy="${cy}" r="0">${wachse(RMAX, 0.1, 6.4)}</circle>`;
+	// Nebentropfen: laufen etwas versetzt mit und machen den Rand lebendig
+	for (let i = 0; i < 9; i++) {
+		const w = (i / 9) * Math.PI * 2 + R() * 0.6;
+		const d = 140 + R() * 260;
+		koerper += `<circle cx="${(cx + Math.cos(w) * d).toFixed(0)}" cy="${(cy + Math.sin(w) * d * 1.1).toFixed(0)}" r="0">${wachse(120 + R() * 220, 0.8 + R() * 2, 3.8 + R() * 1.6)}</circle>`;
+	}
+	// feiner Saum vor dem Rand (ausfransende Tusche)
+	const saum =
+		`<circle cx="${cx}" cy="${cy}" r="0" stroke-width="9" stroke-dasharray="70 45">${wachse(RMAX + 45, 0.1, 6.4)}</circle>` +
+		`<circle cx="${cx}" cy="${cy}" r="0" stroke-width="3" stroke-dasharray="30 60">${wachse(RMAX + 90, 0.1, 6.4)}</circle>`;
 	const seed = (R() * 99) | 0;
 	return (
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${H.toFixed(0)}" preserveAspectRatio="none">` +
-		`<filter id="k" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.028" numOctaves="4" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="75" xChannelSelector="R" yChannelSelector="G"/></filter>` +
-		`<filter id="h" x="-20%" y="-50%" width="140%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.06" numOctaves="3" seed="${seed + 7}"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter>` +
-		`<g fill="none" stroke="#000" stroke-linecap="round" filter="url(#k)">${koerper}</g>` +
-		`<g fill="none" stroke="#000" stroke-linecap="round" filter="url(#h)">${haare}</g>` +
-		`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="2.9s" dur="0.9s" fill="freeze"/></rect></svg>`
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(0)}" preserveAspectRatio="none">` +
+		`<filter id="k" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.0055" numOctaves="4" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="150" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+		`<filter id="h" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="${seed + 5}"/><feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+		`<g fill="#000" filter="url(#k)">${koerper}</g>` +
+		`<g fill="none" stroke="#000" filter="url(#h)">${saum}</g>` +
+		`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="5.4s" dur="1.2s" fill="freeze"/></rect></svg>`
 	);
 }
 
@@ -351,15 +339,12 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 		// große Straßen ruhiger (sonst flechten sich zweispurige Straßen ineinander)
 		const zitter = l.k === 'rot' || l.k === 'mittel' ? 0.35 : 0.7;
 		l.d = feder && !grenze ? hand(m, zitter) : hand(m, 0);
-		if (feder && !grenze && l.len > 8) skizze += hand(m, 1.5, 0.9, -0.7);
 		linien[l.k!].push(l);
 	}
 	const id = Math.random().toString(36).slice(2, 8);
 	const inhalt =
 		`<rect class="hk-bg" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` +
 		`<g class="hk-gruen"><path d="${gruen}"/></g>` +
-		// nasse Tusche: erscheint mit den Pinselzügen (Maske) und trocknet dann weg
-		(feder ? `<rect class="hk-tusche" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` : '') +
 		`<g class="hk-wasser"><path d="${wasserF}"/></g>` +
 		`<g class="hk-haus">${haeuser.join('')}</g>` +
 		// Startfenster je Klasse: große Straßen zuerst, aber alles überlappt stark → die Karte entsteht als Ganzes

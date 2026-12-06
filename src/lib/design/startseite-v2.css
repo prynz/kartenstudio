@@ -4386,18 +4386,7 @@ header:has(~ .app #landing:not(.hidden)) {
     --hk-dick: 0.3;
   }
 }
-.lp-h4-linien .hk-tusche {
-  fill: var(--hk-tusche, var(--hk-haupt, color-mix(in srgb, var(--c-ink) 55%, var(--c-accent-ink))));
-  opacity: 0;
-  animation: hk-nass 4.4s ease-out both;
-}
-@keyframes hk-nass {
-  from,
-  45% {
-    opacity: 0.17;
-  }
-}
-/* „Ink Reveal“: Tusche-Pinselzüge mit feinen Haaren decken die Karte auf (Maske aus hero-karte.ts, tinteMaske) */
+/* „Ink Reveal“: Tusche breitet sich von der Mitte nach außen aus (Maske aus hero-karte.ts, tinteMaske) */
 .lp-h4-linien.feder {
   -webkit-mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
   mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
@@ -4441,13 +4430,13 @@ header:has(~ .app #landing:not(.hidden)) {
   will-change: transform;
 }
 .lp-h4-herz.feder {
-  animation: hk-tinte 0.2s linear 3.6s both;
+  animation: hk-tinte 0.2s linear 4.6s both;
 }
 .lp-h4-herz.feder path {
   stroke: var(--hk-marker, var(--c-accent-ink));
   stroke-width: 1.3;
   stroke-linejoin: round;
-  animation: hk-umriss 0.9s cubic-bezier(0.4, 0.1, 0.3, 1) 3.6s both, hk-fuellen 0.6s ease-out 4.35s both;
+  animation: hk-umriss 1s cubic-bezier(0.4, 0.1, 0.3, 1) 4.6s both, hk-fuellen 0.7s ease-out 5.45s both;
 }
 .lp-h4-herz.pinsel {
   animation-delay: 3.8s;
