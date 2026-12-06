@@ -4441,6 +4441,47 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-herz.pinsel {
   animation-delay: 4.1s;
 }
+/* ——— Auftritt „Blende“ (Standard): ruhiges Überblenden, die neue Karte stellt sich mit leichtem Zoom scharf ——— */
+.lp-h4-linien.blende {
+  animation: hk-blende 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; /* nicht „both“: sonst springt die Deckkraft beim Ausblenden sofort auf 0 */
+  will-change: transform, opacity;
+}
+.lp-h4-linien.blende.weg {
+  /* erst ausblenden, wenn die neue (große) Karte gemalt ist – sonst kurz leeres Papier */
+  transition: opacity 1.1s cubic-bezier(0.4, 0, 0.6, 1) 0.3s;
+}
+.lp-h4-herz.blende {
+  animation-delay: 0.9s;
+}
+@keyframes hk-blende {
+  from {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+}
+/* ——— Auftritt „Druck“ (Vergleich, ?uebergang=druck): weiche Kante gleitet von oben nach unten, dahinter die neue Karte ——— */
+.lp-h4-linien.druck {
+  -webkit-mask: linear-gradient(to bottom, #000 0 44%, transparent 56% 100%) 0 0 / 100% 300% no-repeat;
+  mask: linear-gradient(to bottom, #000 0 44%, transparent 56% 100%) 0 0 / 100% 300% no-repeat;
+  animation: hk-druck 1.6s cubic-bezier(0.45, 0.05, 0.25, 1) backwards;
+  will-change: transform; /* Karte bleibt ein fertiges Bild, nur die Maske wandert */
+}
+.lp-h4-linien.druck.weg {
+  transition: opacity 0.9s var(--ease) 0.35s; /* alte Karte geht, während die Kante darüberläuft */
+}
+.lp-h4-herz.druck {
+  animation-delay: 1.5s;
+}
+@keyframes hk-druck {
+  from {
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+  }
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
 /* ——— Auftritt „Tinte“: weiche Tintenflecken wachsen auf / lösen sich auf (Masken aus hero-karte.ts) ——— */
 .lp-h4-linien.tinte {
   -webkit-mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
@@ -4580,6 +4621,7 @@ header:has(~ .app #landing:not(.hidden)) {
   }
   .lp-h4-linien.pinsel,
   .lp-h4-linien.tinte,
+  .lp-h4-linien.druck,
   .lp-h4-linien.feder {
     -webkit-mask: none;
     mask: none;

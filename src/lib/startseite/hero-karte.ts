@@ -33,7 +33,7 @@ export function ausschnittUm(lon: number, lat: number, meter: number): Grenzen {
 	return { w, n, e, s };
 }
 
-export type Auftritt = 'feder' | 'pinsel' | 'tinte';
+export type Auftritt = 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck';
 type Strich = { d: string; len: number; k?: string; p?: number[] };
 
 /**

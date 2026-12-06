@@ -35,7 +35,7 @@ export const look = (id: string) => LOOKS.find((l) => l.id === id) || LOOKS[0];
 
 export type Marker = 'herz' | 'pin' | '';
 export type Form = '' | 'kreis' | 'bogen';
-export type Schaufenster = { name: string; sub: string; lon: number; lat: number; m: number; stil: string; marker: Marker; form: Form; widmung: string; auftritt: 'feder' | 'pinsel' | 'tinte' };
+export type Schaufenster = { name: string; sub: string; lon: number; lat: number; m: number; stil: string; marker: Marker; form: Form; widmung: string; auftritt: 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck' };
 
 /** Beliebte Städte, bunt gemischt in Stil, Markierung und Form */
 export const SCHAUFENSTER: Schaufenster[] = [

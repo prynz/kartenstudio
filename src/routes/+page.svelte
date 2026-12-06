@@ -116,13 +116,20 @@
 	let karteNr = 0;
 	let karteSchluessel = '';
 	const reinesFoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	// Übergang zwischen den Postern im Hero: Standard „blende“ (ruhiges Überblenden mit leichtem Zoom);
+	// zum Vergleich per Link ?uebergang=druck (Druck-Effekt) bzw. ?uebergang=tinte (Tintenflecken, Sicherung)
+	type Uebergang = 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck';
+	function uebergang(): Uebergang {
+		const w = new URLSearchParams(location.search).get('uebergang');
+		return w === 'druck' || w === 'tinte' || w === 'pinsel' ? w : 'blende';
+	}
 	/** Lage ausblenden – Tinten-Karten lösen sich in Flecken auf (neue Maske), andere blenden aus */
 	function aufloesen(x: Lage, m: any): Lage {
 		if (x.weg) return x;
 		return x.art === 'tinte' ? { ...x, weg: true, maske: m.tinteUrl(m.tinteAus()) } : { ...x, weg: true };
 	}
 	/** Karte holen und als neue Lage einblenden; gibt false zurück, wenn inzwischen etwas anderes gewünscht ist */
-	async function karteZeigen(schl: string, holen: (m: any, art: 'feder' | 'pinsel' | 'tinte', nach: number) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: 'feder' | 'pinsel' | 'tinte' }, gilt: () => boolean) {
+	async function karteZeigen(schl: string, holen: (m: any, art: Uebergang, nach: number) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: Uebergang }, gilt: () => boolean) {
 		if (schl === karteSchluessel) return true;
 		karteSchluessel = schl;
 		const nr = ++karteNr;
@@ -135,7 +142,10 @@
 			if (nr !== karteNr || !gilt()) return false;
 			const { look } = await import('#lib/startseite/hero-schaufenster.ts');
 			const l = look(art.look);
-			heroKarten = [...heroKarten.map((x) => aufloesen(x, m)), { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach }];
+			// Neue Lage zuerst einhängen; die alte geht erst, wenn die neue gemalt ist (großes SVG braucht einen Moment –
+			// sonst blendet die alte schon aus, bevor die neue zu sehen ist → kurz leeres Papier)
+			requestAnimationFrame(() => requestAnimationFrame(() => (heroKarten = heroKarten.map((x) => (x.id < nr ? aufloesen(x, m) : x)))));
+			heroKarten = [...heroKarten, { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach }];
 			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 1800);
 			return true;
 		} catch (e) {
@@ -152,7 +162,7 @@
 		const { trefferArt } = await import('#lib/karte/ausschnitt.js');
 		const art = trefferArt(p);
 		const schl = `${p.osm_id || ''}${lon.toFixed(4)},${lat.toFixed(4)},${art}`;
-		const ok = await karteZeigen(schl, (m, a, n) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a, n), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: 'tinte' }, () => !!heroTitel.trim());
+		const ok = await karteZeigen(schl, (m, a, n) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a, n), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: uebergang() }, () => !!heroTitel.trim());
 		if (ok) stilRunde();
 	}
 	function karteWeg() {
@@ -181,7 +191,7 @@
 				heroKarten = heroKarten.map((x) => (x === akt ? { ...x, look: l.id, vars: l.vars } : x));
 			}
 			stilRunde(false);
-		}, erste ? 6000 : 4200);
+		}, erste ? 4500 : 4200);
 	}
 	const aktLook = $derived(heroKarten.findLast((x) => !x.weg)?.look || 'poster');
 	const aktLookName = $derived.by(() => {
@@ -208,13 +218,13 @@
 		const { SCHAUFENSTER } = await import('#lib/startseite/hero-schaufenster.ts');
 		const nr = (schauNr + 1) % SCHAUFENSTER.length;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a, n) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n), { look: s.stil, marker: s.marker, form: s.form, art: s.auftritt }, () => !heroTitel.trim());
+		const ok = await karteZeigen('schau' + nr, (m, a, n) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n), { look: s.stil, marker: s.marker, form: s.form, art: uebergang() }, () => !heroTitel.trim());
 		if (heroTitel.trim()) return;
 		if (ok) {
 			schauNr = nr;
 			schau = s;
 		}
-		schauWeiter(ok ? 10500 : 4000);
+		schauWeiter(ok ? 9000 : 4000);
 	}
 	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
 	async function heroGestalten(e: MouseEvent) {
