@@ -109,27 +109,34 @@
 		karteUhr = window.setTimeout(() => karteLaden(f), 420);
 	}
 	// Echte Karte des Orts zeichnet sich ins Poster (hero-karte.ts). Mehrere Lagen → alte blendet aus.
-	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string };
+	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string; nach?: number };
 	let heroKarten = $state<Lage[]>([]);
 	let heroLaedt = $state(false);
 	let karteUhr = 0;
 	let karteNr = 0;
 	let karteSchluessel = '';
 	const reinesFoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	/** Lage ausblenden – Tinten-Karten lösen sich in Flecken auf (neue Maske), andere blenden aus */
+	function aufloesen(x: Lage, m: any): Lage {
+		if (x.weg) return x;
+		return x.art === 'tinte' ? { ...x, weg: true, maske: m.tinteUrl(m.tinteAus()) } : { ...x, weg: true };
+	}
 	/** Karte holen und als neue Lage einblenden; gibt false zurück, wenn inzwischen etwas anderes gewünscht ist */
-	async function karteZeigen(schl: string, holen: (m: any, art: 'feder' | 'pinsel') => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: 'feder' | 'pinsel' }, gilt: () => boolean) {
+	async function karteZeigen(schl: string, holen: (m: any, art: 'feder' | 'pinsel' | 'tinte', nach: number) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: 'feder' | 'pinsel' | 'tinte' }, gilt: () => boolean) {
 		if (schl === karteSchluessel) return true;
 		karteSchluessel = schl;
 		const nr = ++karteNr;
 		heroLaedt = true;
 		try {
 			const m = await import('#lib/startseite/hero-karte.ts');
-			const k = await holen(m, art.art);
+			// Tinte: die alte Karte löst sich erst in Flecken auf, dann wächst die neue auf
+			const nach = art.art === 'tinte' && heroKarten.some((x) => !x.weg) ? 0.9 : 0;
+			const k = await holen(m, art.art, nach);
 			if (nr !== karteNr || !gilt()) return false;
 			const { look } = await import('#lib/startseite/hero-schaufenster.ts');
 			const l = look(art.look);
-			heroKarten = [...heroKarten.map((x) => ({ ...x, weg: true })), { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '' }];
-			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 900);
+			heroKarten = [...heroKarten.map((x) => aufloesen(x, m)), { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach }];
+			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 1800);
 			return true;
 		} catch (e) {
 			karteSchluessel = '';
@@ -145,7 +152,7 @@
 		const { trefferArt } = await import('#lib/karte/ausschnitt.js');
 		const art = trefferArt(p);
 		const schl = `${p.osm_id || ''}${lon.toFixed(4)},${lat.toFixed(4)},${art}`;
-		const ok = await karteZeigen(schl, (m, a) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: 'pinsel' }, () => !!heroTitel.trim());
+		const ok = await karteZeigen(schl, (m, a, n) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a, n), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: 'tinte' }, () => !!heroTitel.trim());
 		if (ok) stilRunde();
 	}
 	function karteWeg() {
@@ -154,8 +161,10 @@
 		karteNr++;
 		karteSchluessel = '';
 		heroLaedt = false;
-		heroKarten = heroKarten.map((x) => ({ ...x, weg: true }));
-		setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg)), 900);
+		import('#lib/startseite/hero-karte.ts').then((m) => {
+			heroKarten = heroKarten.map((x) => aufloesen(x, m));
+			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg)), 1800);
+		});
 	}
 	// Kartenstile beim eingetippten Ort durchwechseln (Stadtplan → Nachtblau → Vintage …), weich überblendet
 	let stilUhr = 0;
@@ -199,7 +208,7 @@
 		const { SCHAUFENSTER } = await import('#lib/startseite/hero-schaufenster.ts');
 		const nr = (schauNr + 1) % SCHAUFENSTER.length;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a), { look: s.stil, marker: s.marker, form: s.form, art: s.auftritt }, () => !heroTitel.trim());
+		const ok = await karteZeigen('schau' + nr, (m, a, n) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n), { look: s.stil, marker: s.marker, form: s.form, art: s.auftritt }, () => !heroTitel.trim());
 		if (heroTitel.trim()) return;
 		if (ok) {
 			schauNr = nr;
@@ -1034,7 +1043,7 @@
 <div class="lp-h4-raum" aria-hidden="true">
 <div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
-<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} style={k.vars} viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} style={k.vars} viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span>{#key aktLookName}{#if aktLookName}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
+<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span>{#key aktLookName}{#if aktLookName}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
 <span class="lp-h4-licht"></span>
 <span class="lp-h4-druck" bind:this={heroDruck}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
 <span class="lp-h4-hinweis" class:weg={!!heroTitel.trim()}><i></i>Tipp deinen Ort ein – das Poster schreibt mit</span>

@@ -33,7 +33,7 @@ export function ausschnittUm(lon: number, lat: number, meter: number): Grenzen {
 	return { w, n, e, s };
 }
 
-export type Auftritt = 'feder' | 'pinsel';
+export type Auftritt = 'feder' | 'pinsel' | 'tinte';
 type Strich = { d: string; len: number; k?: string; p?: number[] };
 
 /**
@@ -232,7 +232,60 @@ function tinteMaske(): string {
 	);
 }
 
-export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean; maske: string; skizze: string }> {
+// ——— Auftritt „Tinte“ (nach Referenzvideo des Inhabers): mehrere weiche Tintenflecken wachsen auf und fließen
+// ineinander, bis die Karte ganz steht; beim Wechsel löst sich die Karte wieder in Flecken auf (tinteAus).
+const MASKE_SVG = (inhalt: string) =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H.toFixed(0)}" preserveAspectRatio="none">${inhalt}</svg>`;
+function fleckFilter(id: string, seed: number): string {
+	// grobes Rauschen = ausgefranste Tintenkante, danach leichte Unschärfe = rauchig-weicher Rand
+	return (
+		`<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%">` +
+		`<feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="4" seed="${seed}"/>` +
+		`<feDisplacementMap in="SourceGraphic" scale="170" xChannelSelector="R" yChannelSelector="G"/>` +
+		`<feGaussianBlur stdDeviation="18"/></filter>`
+	);
+}
+function flecken(anzahl: number, beg0: number, spanne: number, dauer: [number, number], fuell: string): string {
+	const R = Math.random;
+	let g = '';
+	for (let i = 0; i < anzahl; i++) {
+		// über die Fläche verteilt (Raster + Zufall), damit am Ende nichts frei bleibt
+		const sp = Math.ceil(Math.sqrt(anzahl));
+		const cx = ((i % sp) + 0.2 + R() * 0.6) / sp * VB_W;
+		const cy = (((i / sp) | 0) + 0.2 + R() * 0.6) / Math.ceil(anzahl / sp) * VB_H;
+		const r = (0.42 + R() * 0.25) * Math.max(VB_W, VB_H);
+		const beg = beg0 + R() * spanne, dur = dauer[0] + R() * (dauer[1] - dauer[0]);
+		g +=
+			`<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="0" fill="${fuell}">` +
+			`<animate attributeName="r" values="0;${(r * 0.35).toFixed(0)};${r.toFixed(0)}" keyTimes="0;0.35;1" calcMode="spline" keySplines="0.2 0.6 0.3 1;0.3 0.2 0.3 1" begin="${beg.toFixed(2)}s" dur="${dur.toFixed(2)}s" fill="freeze"/></circle>`;
+	}
+	return g;
+}
+/** Maske zum Einblenden; `nach` = Sekunden Wartezeit (während die alte Karte sich auflöst) */
+export function tinteEin(nach = 0): string {
+	const R = Math.random;
+	const n = 5 + ((R() * 3) | 0);
+	const ende = nach + 3.4;
+	return MASKE_SVG(
+		fleckFilter('f', (R() * 99) | 0) +
+			`<g filter="url(#f)">${flecken(n, nach + 0.05, 1.0, [2.3, 3.1], '#000')}</g>` +
+			`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="${(ende - 0.6).toFixed(2)}s" dur="0.8s" fill="freeze"/></rect>`
+	);
+}
+/** Maske zum Auflösen: Löcher fressen sich von mehreren Stellen in die Karte, übrig bleiben Flecken */
+export function tinteAus(): string {
+	const R = Math.random;
+	return MASKE_SVG(
+		fleckFilter('f', (R() * 99) | 0) +
+			`<mask id="m" maskUnits="userSpaceOnUse" x="-200" y="-200" width="${VB_W + 400}" height="${(VB_H + 400).toFixed(0)}">` +
+			`<rect x="-200" y="-200" width="${VB_W + 400}" height="${(VB_H + 400).toFixed(0)}" fill="#fff"/>` +
+			`<g filter="url(#f)">${flecken(6, 0, 0.35, [1.1, 1.4], '#000')}</g></mask>` +
+			`<rect width="100%" height="100%" fill="#000" mask="url(#m)"/>`
+	);
+}
+export const tinteUrl = (svg: string) => `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+
+export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach = 0): Promise<{ svg: string; vb: string; weit: boolean; maske: string; skizze: string }> {
 	const [x0, y0] = merc(b.w, b.n);
 	let [x1] = merc(b.e, b.s);
 	if (x1 < x0) x1 += 1;
@@ -387,6 +440,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 			`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="${(dauer - 0.5).toFixed(2)}s" dur="0.7s" fill="freeze"/></rect></svg>`;
 		maske = `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(m)}")`;
 	}
+	if (auftritt === 'tinte') maske = tinteUrl(tinteEin(nach));
 	const svg = `<defs>${clips.join('')}</defs>` + inhalt;
 	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit, maske, skizze: skizze ? `<path class="hk-skizze" d="${skizze}"/>` : '' };
 }
