@@ -4375,8 +4375,26 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien.feder .hk-linien .hk-region {
   animation: hk-tinte 1.4s ease-out var(--v) both;
 }
-.lp-h4-linien.feder .hk-haus {
-  animation: hk-tinte 1.4s ease-out 1.6s both;
+.lp-h4-linien.feder .hk-haus path {
+  animation: hk-tinte 1.3s ease-out var(--v) both;
+}
+/* Bleistift-Vorzeichnung: zart, leicht versetzt; erscheint zuerst und bleibt schwach unter der Tusche stehen */
+.lp-h4-linien .hk-skizze {
+  fill: none;
+  stroke: var(--hk-neben, var(--c-ink));
+  stroke-width: 0.55;
+  opacity: 0.2;
+}
+.lp-h4-linien.feder .hk-skizze {
+  animation: hk-skizze 3.2s ease-out 0.05s both;
+}
+@keyframes hk-skizze {
+  from {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.42;
+  }
 }
 .lp-h4-linien.feder .hk-orte circle {
   transform-box: fill-box;
