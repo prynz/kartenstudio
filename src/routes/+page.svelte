@@ -145,7 +145,7 @@
 		const { trefferArt } = await import('#lib/karte/ausschnitt.js');
 		const art = trefferArt(p);
 		const schl = `${p.osm_id || ''}${lon.toFixed(4)},${lat.toFixed(4)},${art}`;
-		const ok = await karteZeigen(schl, (m, a) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: 'feder' }, () => !!heroTitel.trim());
+		const ok = await karteZeigen(schl, (m, a) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a), { look: 'poster', marker: art === 'land' || art === 'gebiet' ? '' : 'herz', form: '', art: 'pinsel' }, () => !!heroTitel.trim());
 		if (ok) stilRunde();
 	}
 	function karteWeg() {
@@ -172,7 +172,7 @@
 				heroKarten = heroKarten.map((x) => (x === akt ? { ...x, look: l.id, vars: l.vars } : x));
 			}
 			stilRunde(false);
-		}, erste ? 8000 : 4200);
+		}, erste ? 6000 : 4200);
 	}
 	const aktLook = $derived(heroKarten.findLast((x) => !x.weg)?.look || 'poster');
 	const aktLookName = $derived.by(() => {
@@ -205,7 +205,7 @@
 			schauNr = nr;
 			schau = s;
 		}
-		schauWeiter(ok ? 12500 : 4000);
+		schauWeiter(ok ? 10500 : 4000);
 	}
 	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
 	async function heroGestalten(e: MouseEvent) {

@@ -364,16 +364,27 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	// (sichtbares Schachbrett). Jetzt ist die Karte einmal fertig gemalt; nur das kleine Maskenbild bewegt sich (SMIL).
 	let maske = feder ? `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(tinteMaske())}")` : '';
 	if (auftritt === 'pinsel') {
-		const pinselZuege = 6;
-		const hz = VB_H / pinselZuege;
-		let zz = `M-80 ${(-hz * 0.2).toFixed(0)}`;
-		for (let i = 0; i < pinselZuege; i++) zz += `L${i % 2 ? -80 : VB_W + 80} ${((i + 0.8) * hz).toFixed(0)}`;
+		// Leichte Abwechslung: Richtung (quer von oben/unten, hoch von links/rechts) und Anzahl der Züge zufällig
+		const R = Math.random;
+		const hoch = R() < 0.4, umgekehrt = R() < 0.5;
+		const pinselZuege = 5 + ((R() * 3) | 0);
+		const lang = hoch ? VB_W : VB_H, quer = hoch ? VB_H : VB_W;
+		const hz = lang / pinselZuege;
+		const pt = (a: number, b: number) => {
+			const l = umgekehrt ? lang - a : a;
+			return hoch ? `${l.toFixed(0)} ${b.toFixed(0)}` : `${b.toFixed(0)} ${l.toFixed(0)}`;
+		};
+		let zz = `M${pt(-hz * 0.2, -80)}`;
+		for (let i = 0; i < pinselZuege; i++) zz += `L${pt((i + 0.8) * hz, i % 2 ? -80 : quer + 80)}`;
+		const dauer = 3.5 + R() * 0.6;
 		const m =
 			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H.toFixed(0)}" preserveAspectRatio="none">` +
-			`<filter id="p" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022 0.06" numOctaves="3" seed="${(Math.random() * 99) | 0}"/>` +
+			`<filter id="p" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="${hoch ? '0.06 0.022' : '0.022 0.06'}" numOctaves="3" seed="${(R() * 99) | 0}"/>` +
 			`<feDisplacementMap in="SourceGraphic" scale="70" xChannelSelector="R" yChannelSelector="G"/></filter>` +
-			`<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" filter="url(#p)" stroke="#000" fill="none" stroke-width="${(hz * 1.55).toFixed(0)}" stroke-linecap="round" stroke-linejoin="round" d="${zz}">` +
-			`<animate attributeName="stroke-dashoffset" values="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.4 0.1 0.45 1" begin="0.1s" dur="3.8s" fill="freeze"/></path></svg>`;
+			`<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" filter="url(#p)" stroke="#000" fill="none" stroke-width="${(hz * 1.75).toFixed(0)}" stroke-linecap="round" stroke-linejoin="round" d="${zz}">` +
+			`<animate attributeName="stroke-dashoffset" values="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.4 0.1 0.45 1" begin="0.1s" dur="${dauer.toFixed(2)}s" fill="freeze"/></path>` +
+			// Zum Schluss deckt eine Fläche die Lücken zwischen den Zügen → am Ende fehlt nie ein Stück Karte
+			`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="${(dauer - 0.5).toFixed(2)}s" dur="0.7s" fill="freeze"/></rect></svg>`;
 		maske = `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(m)}")`;
 	}
 	const svg = `<defs>${clips.join('')}</defs>` + inhalt;

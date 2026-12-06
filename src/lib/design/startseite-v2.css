@@ -4439,7 +4439,7 @@ header:has(~ .app #landing:not(.hidden)) {
   animation: hk-umriss 1s cubic-bezier(0.4, 0.1, 0.3, 1) 4.6s both, hk-fuellen 0.7s ease-out 5.45s both;
 }
 .lp-h4-herz.pinsel {
-  animation-delay: 3.8s;
+  animation-delay: 4.1s;
 }
 .lp-h4-herz {
   position: absolute;

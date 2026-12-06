@@ -39,12 +39,12 @@ export type Schaufenster = { name: string; sub: string; lon: number; lat: number
 
 /** Beliebte Städte, bunt gemischt in Stil, Markierung und Form */
 export const SCHAUFENSTER: Schaufenster[] = [
-	{ name: 'Paris', sub: 'Frankreich', lon: 2.3437, lat: 48.8594, m: 6500, stil: 'nachtgold', marker: 'herz', form: '', widmung: 'Hier haben wir uns verliebt', auftritt: 'feder' },
+	{ name: 'Paris', sub: 'Frankreich', lon: 2.3437, lat: 48.8594, m: 6500, stil: 'nachtgold', marker: 'herz', form: '', widmung: 'Hier haben wir uns verliebt', auftritt: 'pinsel' },
 	{ name: 'Barcelona', sub: 'Spanien', lon: 2.1734, lat: 41.3888, m: 5200, stil: 'tusche', marker: 'pin', form: 'kreis', widmung: 'Unser Sommer am Meer', auftritt: 'pinsel' },
-	{ name: 'Berlin', sub: 'Deutschland', lon: 13.4005, lat: 52.5163, m: 7500, stil: 'poster', marker: '', form: '', widmung: 'Mein Kiez', auftritt: 'feder' },
+	{ name: 'Berlin', sub: 'Deutschland', lon: 13.4005, lat: 52.5163, m: 7500, stil: 'poster', marker: '', form: '', widmung: 'Mein Kiez', auftritt: 'pinsel' },
 	{ name: 'Rom', sub: 'Italien', lon: 12.4823, lat: 41.8955, m: 4600, stil: 'vintage', marker: 'herz', form: 'bogen', widmung: 'Ja gesagt am 14.06.', auftritt: 'pinsel' },
-	{ name: 'New York', sub: 'USA', lon: -73.9857, lat: 40.7484, m: 6000, stil: 'schwarz', marker: 'pin', form: '', widmung: 'Wo alles begann', auftritt: 'feder' },
+	{ name: 'New York', sub: 'USA', lon: -73.9857, lat: 40.7484, m: 6000, stil: 'schwarz', marker: 'pin', form: '', widmung: 'Wo alles begann', auftritt: 'pinsel' },
 	{ name: 'Wien', sub: 'Österreich', lon: 16.3725, lat: 48.2085, m: 4200, stil: 'koenigsblau', marker: '', form: 'kreis', widmung: 'Unser erstes Zuhause', auftritt: 'pinsel' },
-	{ name: 'Amsterdam', sub: 'Niederlande', lon: 4.8952, lat: 52.3702, m: 4200, stil: 'waldgruen', marker: 'herz', form: '', widmung: 'Mein Lieblingsort', auftritt: 'feder' },
+	{ name: 'Amsterdam', sub: 'Niederlande', lon: 4.8952, lat: 52.3702, m: 4200, stil: 'waldgruen', marker: 'herz', form: '', widmung: 'Mein Lieblingsort', auftritt: 'pinsel' },
 	{ name: 'Lissabon', sub: 'Portugal', lon: -9.1393, lat: 38.7139, m: 5000, stil: 'navy', marker: 'pin', form: 'bogen', widmung: 'Für immer unser Ort', auftritt: 'pinsel' }
 ];
