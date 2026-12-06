@@ -160,7 +160,7 @@ export function attachSearch(inp, btn, box, onPick) {
 				r.innerHTML = '<div class="info">Nichts gefunden. Versuche Ort und Gemeinde, z. B. „Siegritz Heiligenstadt“.</div>';
 				return;
 			}
-			liste(j.features, q);
+			liste(ordnen(j.features, q).slice(0, 6), q);
 		} catch (e) {
 			if (meine !== nr) return;
 			// Suchdienst nicht erreichbar → in unserer eigenen Liste geprüfter Orte suchen

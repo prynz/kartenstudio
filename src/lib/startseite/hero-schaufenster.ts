@@ -5,6 +5,14 @@ import { LIVE_STILE } from '../karte/live-stile.js';
 
 export type Look = { id: string; name: string; vars: string };
 
+/** dunkles Papier? (#rrggbb, relative Helligkeit grob) */
+function dunkel(hex: string): boolean {
+	const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+	if (!m) return false;
+	const n = parseInt(m[1], 16);
+	return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 < 110;
+}
+
 /** Stil → CSS-Variablen für das Karten-SVG (siehe .lp-h4-linien in startseite-v2.css) */
 function lookAus(id: string): Look {
 	const s = LIVE_STILE.find((x: any) => x.id === id);
@@ -24,6 +32,8 @@ function lookAus(id: string): Look {
 		mittel: f.mittel,
 		haupt: f.haupt,
 		grenze: f.grenze || f.mittel,
+		// nasse Tusche beim „Ink Reveal“: auf dunklem Papier ist das Papier selbst die Tusche → keine Extra-Fläche
+		tusche: dunkel(f.bg) ? 'transparent' : '',
 		marker: { tusche: f.haupt, nachtgold: f.haupt, schwarz: f.haupt, navy: f.haupt, koenigsblau: f.wasser } [id as 'navy'] || ''
 	};
 	return { id, name: s.name, vars: Object.entries(v).filter(([, w]) => w).map(([k, w]) => `--hk-${k}:${w}`).join(';') };

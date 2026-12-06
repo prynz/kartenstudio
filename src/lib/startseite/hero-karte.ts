@@ -196,13 +196,62 @@ function verbinden(zuege: Zug[]): Strich[] {
 	return aus;
 }
 
-export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean; maske: string }> {
+/**
+ * „Ink Reveal“ (Feder): Tusche fließt in Pinselzügen über das Blatt und deckt die Karte auf – wie Tinte in Wasser.
+ * Jeder Zug = breiter Körper + feine Pinselhaare, die ihm vorauslaufen (rauchige Spitzen). Ränder ausgefranst
+ * über Rauschen (lang gezogen in Zugrichtung). Am Ende schließt eine Fläche letzte Lücken.
+ * Als kleines SVG-Bild mit SMIL-Animation → CSS-Maske über dem ganzen Karten-Element (kein Neumalen der Karte).
+ */
+function tinteMaske(): string {
+	const H = VB_H;
+	const n = 7;
+	const R = Math.random;
+	const reihen = [...Array(n).keys()].sort(() => R() - 0.5);
+	let koerper = '', haare = '';
+	const zug = (y: number, b: number, rechts: boolean, amp: number) => {
+		const xs = [-260, 80, 380, 640, 900, 1260];
+		const ph = R() * 6.28;
+		const pts = xs.map((x, i) => [x, y + Math.sin(i * 1.3 + ph) * amp]);
+		if (!rechts) pts.reverse();
+		return 'M' + pts.map((q) => q[0].toFixed(0) + ' ' + q[1].toFixed(0)).join('L');
+	};
+	const anim = (beg: number, dur: number) =>
+		`<animate attributeName="stroke-dashoffset" values="1;0" keyTimes="0;1" calcMode="spline" keySplines="0.3 0.15 0.35 1" begin="${beg.toFixed(2)}s" dur="${dur.toFixed(2)}s" fill="freeze"/>`;
+	reihen.forEach((r, i) => {
+		const h = H / n;
+		const y = (r + 0.5) * h + (R() - 0.5) * h * 0.35;
+		const b = h * (1.5 + R() * 0.45);
+		const rechts = R() < 0.72;
+		const beg = 0.2 + i * 0.17 + R() * 0.1;
+		const dur = 1.6 + R() * 0.6;
+		const d = zug(y, b, rechts, b * 0.12);
+		koerper += `<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" stroke-width="${b.toFixed(0)}" d="${d}">${anim(beg, dur)}</path>`;
+		// feine Pinselhaare: laufen voraus, ober- und unterhalb des Körpers
+		for (let k = 0; k < 7; k++) {
+			const dy = (k % 2 ? 1 : -1) * b * (0.12 + R() * 0.45);
+			const hw = b * (0.012 + R() * 0.05);
+			haare += `<path pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" stroke-width="${hw.toFixed(1)}" d="${zug(y + dy, hw, rechts, b * 0.22)}">${anim(beg - 0.12 - R() * 0.25, dur * (0.7 + R() * 0.2))}</path>`;
+		}
+	});
+	const seed = (R() * 99) | 0;
+	return (
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${H.toFixed(0)}" preserveAspectRatio="none">` +
+		`<filter id="k" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.028" numOctaves="4" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="75" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+		`<filter id="h" x="-20%" y="-50%" width="140%" height="200%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.06" numOctaves="3" seed="${seed + 7}"/><feDisplacementMap in="SourceGraphic" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+		`<g fill="none" stroke="#000" stroke-linecap="round" filter="url(#k)">${koerper}</g>` +
+		`<g fill="none" stroke="#000" stroke-linecap="round" filter="url(#h)">${haare}</g>` +
+		`<rect width="100%" height="100%" opacity="0"><animate attributeName="opacity" values="0;1" begin="2.9s" dur="0.9s" fill="freeze"/></rect></svg>`
+	);
+}
+
+export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promise<{ svg: string; vb: string; weit: boolean; maske: string; skizze: string }> {
 	const [x0, y0] = merc(b.w, b.n);
 	let [x1] = merc(b.e, b.s);
 	if (x1 < x0) x1 += 1;
 	const dx = x1 - x0;
 	// ≈ 2–3 Kacheln quer – genug Details, wenig Daten
 	const z = Math.max(3, Math.min(14, Math.round(Math.log2(2.6 / dx))));
+	const feder = auftritt === 'feder';
 	const tiles = await fetchTiles(b, { z });
 	feld = feldNeu();
 	const sc = VB_W / dx;
@@ -292,7 +341,6 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	});
 	// sichtbare Teile (Kartenfläche + etwas Rand) zusammensetzen
 	let skizze = '';
-	const feder = auftritt === 'feder';
 	for (const l of verbinden(zuegeAlle)) {
 		const m = l.p!;
 		let rein = false;
@@ -310,8 +358,9 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	const inhalt =
 		`<rect class="hk-bg" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` +
 		`<g class="hk-gruen"><path d="${gruen}"/></g>` +
+		// nasse Tusche: erscheint mit den Pinselzügen (Maske) und trocknet dann weg
+		(feder ? `<rect class="hk-tusche" x="-5" y="-5" width="${VB_W + 10}" height="${(VB_H + 10).toFixed(1)}"/>` : '') +
 		`<g class="hk-wasser"><path d="${wasserF}"/></g>` +
-		(skizze ? `<path class="hk-skizze" d="${skizze}"/>` : '') +
 		`<g class="hk-haus">${haeuser.join('')}</g>` +
 		// Startfenster je Klasse: große Straßen zuerst, aber alles überlappt stark → die Karte entsteht als Ganzes
 		`<g class="hk-linien${weit ? ' weit' : ''}">` +
@@ -328,7 +377,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 	// Pinsel: breite Zickzack-Züge mit ausgefransten Rändern als CSS-Maske über dem GANZEN Karten-Element.
 	// Früher eine SVG-Maske im Kartenbild → der Browser malte bei jedem Bild tausende Linien neu, Kachel für Kachel
 	// (sichtbares Schachbrett). Jetzt ist die Karte einmal fertig gemalt; nur das kleine Maskenbild bewegt sich (SMIL).
-	let maske = '';
+	let maske = feder ? `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(tinteMaske())}")` : '';
 	if (auftritt === 'pinsel') {
 		const pinselZuege = 6;
 		const hz = VB_H / pinselZuege;
@@ -343,5 +392,5 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder'): Promi
 		maske = `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(m)}")`;
 	}
 	const svg = `<defs>${clips.join('')}</defs>` + inhalt;
-	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit, maske };
+	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit, maske, skizze: skizze ? `<path class="hk-skizze" d="${skizze}"/>` : '' };
 }

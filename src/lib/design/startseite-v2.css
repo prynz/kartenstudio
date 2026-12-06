@@ -4306,7 +4306,7 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien .hk-fluss {
   fill: none;
   stroke: var(--hk-fluss, color-mix(in srgb, var(--c-soft) 38%, var(--c-surface)));
-  stroke-width: 3;
+  --sw: 3;
 }
 .lp-h4-linien .hk-haus path {
   fill: var(--hk-haus, none);
@@ -4315,39 +4315,39 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 .lp-h4-linien .hk-weg {
   stroke: var(--hk-weg, color-mix(in srgb, var(--c-ink) 60%, var(--c-surface)));
-  stroke-width: 0.9;
+  --sw: 0.9;
 }
 .lp-h4-linien .hk-bahn {
   stroke: var(--hk-bahn, color-mix(in srgb, var(--c-ink) 45%, var(--c-surface)));
-  stroke-width: 1.6;
+  --sw: 1.6;
 }
 .lp-h4-linien .hk-neben {
   stroke: var(--hk-neben, var(--c-ink));
-  stroke-width: 1.7;
+  --sw: 1.7;
 }
 .lp-h4-linien .hk-mittel {
   stroke: var(--hk-mittel, var(--c-ink));
-  stroke-width: 2.6;
+  --sw: 2.6;
 }
 .lp-h4-linien .hk-rot {
   stroke: var(--hk-haupt, var(--c-accent-ink));
-  stroke-width: 4.2;
+  --sw: 4.2;
 }
 /* Länderkarten: dünnere Straßen, Grenzen, große Städte als Punkte */
 .lp-h4-linien .weit .hk-mittel {
-  stroke-width: 1.4;
+  --sw: 1.4;
 }
 .lp-h4-linien .weit .hk-rot {
-  stroke-width: 2;
+  --sw: 2;
 }
 .lp-h4-linien .hk-land {
   stroke: var(--hk-grenze, var(--c-ink));
-  stroke-width: 2.6;
+  --sw: 2.6;
   stroke-dasharray: 12 6;
 }
 .lp-h4-linien .hk-region {
   stroke: var(--hk-grenze, color-mix(in srgb, var(--c-ink) 55%, var(--c-surface)));
-  stroke-width: 1.3;
+  --sw: 1.3;
   stroke-dasharray: 2 5;
 }
 .lp-h4-linien .hk-orte circle {
@@ -4367,8 +4367,41 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien.feder .hk-gruen path {
   animation: hk-aquarell 2s cubic-bezier(0.2, 0.6, 0.3, 1) 1.9s both;
 }
+/* Strichstärke = Grundstärke der Klasse (--sw) × --hk-dick: die Feder zieht die Linie erst dünn, dann wird sie kräftig */
+@property --hk-dick {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+.lp-h4-linien .hk-linien path {
+  stroke-width: calc(var(--sw, 1) * var(--hk-dick));
+}
 .lp-h4-linien.feder .hk-linien path {
-  animation: hk-feder var(--t) cubic-bezier(0.37, 0.08, 0.3, 1) var(--v) both;
+  animation:
+    hk-feder var(--t) cubic-bezier(0.37, 0.08, 0.3, 1) var(--v) both,
+    hk-dick calc(var(--t) * 0.9 + 0.5s) cubic-bezier(0.4, 0, 0.3, 1) calc(var(--v) + var(--t) * 0.45) both;
+}
+@keyframes hk-dick {
+  from {
+    --hk-dick: 0.3;
+  }
+}
+.lp-h4-linien .hk-tusche {
+  fill: var(--hk-tusche, var(--hk-haupt, color-mix(in srgb, var(--c-ink) 55%, var(--c-accent-ink))));
+  opacity: 0;
+  animation: hk-nass 4.4s ease-out both;
+}
+@keyframes hk-nass {
+  from,
+  45% {
+    opacity: 0.17;
+  }
+}
+/* „Ink Reveal“: Tusche-Pinselzüge mit feinen Haaren decken die Karte auf (Maske aus hero-karte.ts, tinteMaske) */
+.lp-h4-linien.feder {
+  -webkit-mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
+  mask: var(--hk-maske) 0 0 / 100% 100% no-repeat;
+  will-change: transform;
 }
 /* gestrichelte Grenzen behalten ihr Muster → nur eintuschen */
 .lp-h4-linien.feder .hk-linien .hk-land,
@@ -4379,21 +4412,20 @@ header:has(~ .app #landing:not(.hidden)) {
   animation: hk-tinte 1.3s ease-out var(--v) both;
 }
 /* Bleistift-Vorzeichnung: zart, leicht versetzt; erscheint zuerst und bleibt schwach unter der Tusche stehen */
-.lp-h4-linien .hk-skizze {
+.lp-h4-skizze .hk-skizze {
   fill: none;
   stroke: var(--hk-neben, var(--c-ink));
   stroke-width: 0.55;
-  opacity: 0.2;
-}
-.lp-h4-linien.feder .hk-skizze {
-  animation: hk-skizze 3.2s ease-out 0.05s both;
+  opacity: 0.18;
+  animation: hk-skizze 4.6s ease-out both;
 }
 @keyframes hk-skizze {
   from {
     opacity: 0;
   }
-  25% {
-    opacity: 0.42;
+  14%,
+  55% {
+    opacity: 0.45;
   }
 }
 .lp-h4-linien.feder .hk-orte circle {
@@ -4545,7 +4577,8 @@ header:has(~ .app #landing:not(.hidden)) {
   .lp-h4-ortung.an {
     animation: none;
   }
-  .lp-h4-linien.pinsel {
+  .lp-h4-linien.pinsel,
+  .lp-h4-linien.feder {
     -webkit-mask: none;
     mask: none;
   }
