@@ -4441,6 +4441,9 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-herz.pinsel {
   animation-delay: 4.1s;
 }
+.lp-h4-herz.pinsel.voll {
+  animation-delay: 2.9s; /* ganzes Poster: nur 2–3 Wische, schneller fertig */
+}
 /* ——— Auftritt „Blende“ (Standard): ruhiges Überblenden, die neue Karte stellt sich mit leichtem Zoom scharf ——— */
 .lp-h4-linien.blende {
   animation: hk-blende 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; /* nicht „both“: sonst springt die Deckkraft beim Ausblenden sofort auf 0 */

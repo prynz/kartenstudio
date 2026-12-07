@@ -285,7 +285,7 @@ export function tinteAus(): string {
 }
 export const tinteUrl = (svg: string) => `--hk-maske:url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
-export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach = 0): Promise<{ svg: string; vb: string; weit: boolean; maske: string; skizze: string }> {
+export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach = 0, voll = false): Promise<{ svg: string; vb: string; weit: boolean; maske: string; skizze: string }> {
 	const [x0, y0] = merc(b.w, b.n);
 	let [x1] = merc(b.e, b.s);
 	if (x1 < x0) x1 += 1;
@@ -420,7 +420,8 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach =
 		// Leichte Abwechslung: Richtung (quer von oben/unten, hoch von links/rechts) und Anzahl der Züge zufällig
 		const R = Math.random;
 		const hoch = R() < 0.4, umgekehrt = R() < 0.5;
-		const pinselZuege = 5 + ((R() * 3) | 0);
+		// ganzes Poster: 2–3 breite Wische (schneller fertig); runde Formen (Kreis/Bogen): 5–7 Züge
+		const pinselZuege = voll ? 2 + ((R() * 2) | 0) : 5 + ((R() * 3) | 0);
 		const lang = hoch ? VB_W : VB_H, quer = hoch ? VB_H : VB_W;
 		const hz = lang / pinselZuege;
 		const pt = (a: number, b: number) => {
@@ -429,7 +430,7 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach =
 		};
 		let zz = `M${pt(-hz * 0.2, -80)}`;
 		for (let i = 0; i < pinselZuege; i++) zz += `L${pt((i + 0.8) * hz, i % 2 ? -80 : quer + 80)}`;
-		const dauer = 3.5 + R() * 0.6;
+		const dauer = voll ? 2.4 + R() * 0.4 : 3.5 + R() * 0.6;
 		const m =
 			`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB_W} ${VB_H.toFixed(0)}" preserveAspectRatio="none">` +
 			`<filter id="p" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="${hoch ? '0.06 0.022' : '0.022 0.06'}" numOctaves="3" seed="${(R() * 99) | 0}"/>` +
