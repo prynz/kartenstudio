@@ -116,12 +116,12 @@
 	let karteNr = 0;
 	let karteSchluessel = '';
 	const reinesFoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-	// Übergang zwischen den Postern im Hero: Standard „blende“ (ruhiges Überblenden mit leichtem Zoom);
-	// zum Vergleich per Link ?uebergang=druck (Druck-Effekt) bzw. ?uebergang=tinte (Tintenflecken, Sicherung)
+	// Übergang zwischen den Postern im Hero: Standard „pinsel“ (breite Pinselzüge, am Ende immer ganz gedeckt);
+	// zum Vergleich per Link ?uebergang=blende / druck / tinte
 	type Uebergang = 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck';
 	function uebergang(): Uebergang {
 		const w = new URLSearchParams(location.search).get('uebergang');
-		return w === 'druck' || w === 'tinte' || w === 'pinsel' ? w : 'blende';
+		return w === 'druck' || w === 'tinte' || w === 'blende' ? w : 'pinsel';
 	}
 	/** Lage ausblenden – Tinten-Karten lösen sich in Flecken auf (neue Maske), andere blenden aus */
 	function aufloesen(x: Lage, m: any): Lage {
@@ -191,7 +191,7 @@
 				heroKarten = heroKarten.map((x) => (x === akt ? { ...x, look: l.id, vars: l.vars } : x));
 			}
 			stilRunde(false);
-		}, erste ? 4500 : 4200);
+		}, erste ? 5000 : 4200);
 	}
 	const aktLook = $derived(heroKarten.findLast((x) => !x.weg)?.look || 'poster');
 	const aktLookName = $derived.by(() => {
