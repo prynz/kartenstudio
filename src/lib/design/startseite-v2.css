@@ -4104,7 +4104,11 @@ header:has(~ .app #landing:not(.hidden)) {
   font-family: var(--f-ui);
   mix-blend-mode: multiply;
 }
-.lp-h4-druck > * {
+.lp-h4-satz {
+  position: absolute;
+  inset: 0;
+}
+.lp-h4-satz > * {
   position: absolute;
   left: 52.2%;
   translate: -50% 0;
@@ -4444,7 +4448,33 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-herz.pinsel.voll {
   animation-delay: 2.9s; /* ganzes Poster: nur 2–3 Wische, schneller fertig */
 }
-/* ——— Auftritt „Blende“ (Standard): ruhiges Überblenden, die neue Karte stellt sich mit leichtem Zoom scharf ——— */
+/* ——— Auftritt „Galerie“ (Standard): reines, ruhiges Überblenden – keine Masken, kein Zoom, kein Hüpfen ——— */
+.lp-h4-linien.galerie {
+  animation: hk-galerie 0.9s cubic-bezier(0.4, 0, 0.2, 1) backwards; /* „backwards“, nicht „both“ (siehe Blende) */
+  will-change: opacity;
+}
+.lp-h4-linien.galerie.weg {
+  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
+}
+.lp-h4-herz.galerie {
+  animation: hk-herz-ruhig 0.7s var(--ease) 0.6s backwards;
+}
+@keyframes hk-galerie {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hk-herz-ruhig {
+  from {
+    opacity: 0;
+    transform: translateY(-14%);
+  }
+}
+/* im Schaufenster schreibt sich der Titel nicht „unscharf“ ein, der ganze Text blendet über */
+.lp-h4-satz.schau b {
+  animation: none;
+}
+/* ——— Auftritt „Blende“: ruhiges Überblenden, die neue Karte stellt sich mit leichtem Zoom scharf ——— */
 .lp-h4-linien.blende {
   animation: hk-blende 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; /* nicht „both“: sonst springt die Deckkraft beim Ausblenden sofort auf 0 */
   will-change: transform, opacity;
@@ -4638,5 +4668,222 @@ header:has(~ .app #landing:not(.hidden)) {
 @media (max-width: 860px) {
   .lp-h4-stil {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   Hero 4: Beispiel-Galerie – ruhiges Schild wie in einer Ausstellung.
+   Stadt + Kartenstil, Pfeile, eine Spur je Beispiel (die aktuelle füllt sich
+   und schaltet dann weiter), „Dieses Poster gestalten“. Hover/Fokus = Pause.
+   ========================================================================== */
+.lp-h4-galerie {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--rahmen-aussen, 0px) + var(--s-5));
+  bottom: var(--s-5);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--s-4);
+  row-gap: 10px;
+  width: 400px;
+  padding: 14px 16px 8px 20px;
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--sh-2);
+  color: var(--c-ink);
+  font-family: var(--f-ui);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 8px;
+  transition:
+    opacity 0.5s var(--ease),
+    translate 0.5s var(--ease),
+    visibility 0s linear 0.5s;
+}
+.lp-h4-galerie.an {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition:
+    opacity 0.6s var(--ease) 0.2s,
+    translate 0.6s var(--ease) 0.2s,
+    visibility 0s;
+}
+.lp-h4-g-pfeil {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease),
+    color var(--t-2) var(--ease);
+}
+.lp-h4-g-pfeil svg,
+.lp-h4-g-los svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .lp-h4-g-pfeil:hover {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: var(--c-surface);
+  }
+}
+.lp-h4-g-pfeil:focus-visible,
+.lp-h4-g-teil:focus-visible,
+.lp-h4-g-los:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+.lp-h4-g-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  animation: lp-h4-g-text 0.6s var(--ease) 0.15s backwards;
+}
+.lp-h4-g-text b {
+  font: 500 24px / 1.1 var(--f-display);
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
+}
+.lp-h4-g-text span {
+  font-size: 13px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lp-h4-g-aktion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@keyframes lp-h4-g-text {
+  from {
+    opacity: 0;
+  }
+}
+/* Spur: ein Strich je Beispiel – fertige grün, aktuelle füllt sich */
+.lp-h4-g-spur {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+.lp-h4-g-teil {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lp-h4-g-teil::before,
+.lp-h4-g-teil > i {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--c-line);
+  transition: background-color var(--t-2) var(--ease);
+}
+.lp-h4-g-teil.fertig::before {
+  background: color-mix(in srgb, var(--c-primary) 45%, var(--c-line));
+}
+.lp-h4-g-teil.jetzt::before {
+  background: var(--c-primary);
+}
+.lp-h4-g-teil:has(> i)::before {
+  background: var(--c-line);
+}
+.lp-h4-g-teil > i {
+  right: auto;
+  width: 100%;
+  background: var(--c-primary);
+  transform-origin: 0 50%;
+  animation: lp-h4-g-lauf 8s linear both;
+}
+.lp-h4-galerie.halt .lp-h4-g-teil > i {
+  animation-play-state: paused;
+}
+@keyframes lp-h4-g-lauf {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (hover: hover) {
+  .lp-h4-g-teil:hover::before {
+    background: color-mix(in srgb, var(--c-primary) 70%, var(--c-line));
+  }
+}
+.lp-h4-g-los {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  margin-right: 4px;
+  padding: 0 14px 0 16px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-surface);
+  font: 600 13px / 1 var(--f-ui);
+  cursor: pointer;
+}
+.lp-h4-g-los svg {
+  transition: translate var(--t-2) var(--ease);
+}
+@media (hover: hover) {
+  .lp-h4-g-los:hover svg {
+    translate: 3px 0;
+  }
+}
+@media (max-width: 860px) {
+  .lp-h4-galerie {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: min(100%, 420px);
+    margin: -44px auto 0;
+    padding: 12px 12px 6px 16px;
+  }
+  .lp-h4-g-text b {
+    font-size: 21px;
+  }
+  .lp-hero4 > .lp-h-txt {
+    margin-top: var(--s-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-h4-galerie,
+  .lp-h4-g-text,
+  .lp-h4-linien.galerie,
+  .lp-h4-herz.galerie {
+    animation: none;
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .lp-h4-g-text span {
+    white-space: normal;
   }
 }

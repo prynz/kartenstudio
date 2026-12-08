@@ -12,6 +12,7 @@
 	import { TOP_ORTE, ANZAHL_ORTE } from '#lib/seo/top-orte.js';
 	import { app as editorApp } from '#lib/editor/app.js';
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
 	import { istNeu } from '#lib/editor/modus.js';
@@ -116,12 +117,12 @@
 	let karteNr = 0;
 	let karteSchluessel = '';
 	const reinesFoto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-	// Übergang zwischen den Postern im Hero: Standard „pinsel“ (breite Pinselzüge, am Ende immer ganz gedeckt);
-	// zum Vergleich per Link ?uebergang=blende / druck / tinte
-	type Uebergang = 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck';
+	// Übergang zwischen den Postern im Hero: Standard „galerie“ (ruhiges Überblenden wie in einer Bildergalerie);
+	// zum Vergleich per Link ?uebergang=pinsel / blende / druck / tinte
+	type Uebergang = 'feder' | 'pinsel' | 'tinte' | 'blende' | 'druck' | 'galerie';
 	function uebergang(): Uebergang {
 		const w = new URLSearchParams(location.search).get('uebergang');
-		return w === 'druck' || w === 'tinte' || w === 'blende' ? w : 'pinsel';
+		return w === 'druck' || w === 'tinte' || w === 'blende' || w === 'pinsel' ? w : 'galerie';
 	}
 	/** Lage ausblenden – Tinten-Karten lösen sich in Flecken auf (neue Maske), andere blenden aus */
 	function aufloesen(x: Lage, m: any): Lage {
@@ -200,32 +201,65 @@
 	});
 	// Schaufenster: ohne Eingabe wechseln beliebte Städte durch – jede in einem anderen Stil, mal mit Herz, Pin oder ohne
 	let schau = $state<import('#lib/startseite/hero-schaufenster.ts').Schaufenster | null>(null);
-	let schauNr = -1;
+	let schauNr = $state(-1);
+	/** zuletzt angeforderte Stadt (beim schnellen Weiterklicken schon weiter als schauNr) */
+	let schauZiel = -1;
+	/** Zähler je gezeigter Stadt → Fortschrittsbalken startet neu */
+	let schauRunde = $state(0);
+	let schauAuto = $state(false);
+	let schauLaedt = $state(false);
 	let schauUhr = 0;
-	let fotoSichtbar = true;
+	let fotoSichtbar = $state(true);
+	const schauStil = $derived(schau ? LIVE_STILE.find((x: any) => x.id === schau!.stil)?.name || 'Klassisch' : '');
 	function schauPause() {
 		clearTimeout(schauUhr);
 	}
 	function schauWeiter(ms: number) {
 		clearTimeout(schauUhr);
-		if (reinesFoto() || (navigator as any).connection?.saveData) return;
-		schauUhr = window.setTimeout(schauNaechste, ms);
+		if ((navigator as any).connection?.saveData) return;
+		schauUhr = window.setTimeout(() => schauGehe(1), ms);
 	}
-	async function schauNaechste() {
+	/**
+	 * Galerie: nächste/vorige Beispiel-Stadt zeigen (rel = +1/−1) oder direkt eine (ziel).
+	 * Weiter geht es automatisch, wenn der Fortschrittsbalken voll ist (animationend) – bei
+	 * „Bewegung reduzieren“ nie von selbst, nur per Knopf.
+	 */
+	async function schauGehe(rel = 1, ziel?: number) {
 		if (heroTitel.trim()) return;
+		const vonHand = ziel !== undefined || rel !== 1;
 		// nicht im Bild oder Tab im Hintergrund → später nochmal schauen (spart Daten)
-		if (!fotoSichtbar || document.hidden) return schauWeiter(1500);
+		if (ziel === undefined && (!fotoSichtbar || document.hidden)) return schauWeiter(1500);
+		clearTimeout(schauUhr);
 		const { SCHAUFENSTER } = await import('#lib/startseite/hero-schaufenster.ts');
-		const nr = (schauNr + 1) % SCHAUFENSTER.length;
+		const L = SCHAUFENSTER.length;
+		const nr = ziel ?? (((schauZiel + rel) % L) + L) % L;
+		if (nr === schauNr && schau) return;
+		schauZiel = nr;
+		schauLaedt = true;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang() }, () => !heroTitel.trim());
-		if (heroTitel.trim()) return;
+		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang() }, () => !heroTitel.trim() && schauZiel === nr);
+		if (heroTitel.trim() || schauZiel !== nr) return;
+		schauLaedt = false;
 		if (ok) {
 			schauNr = nr;
 			schau = s;
+			schauAuto = !reinesFoto() && !(navigator as any).connection?.saveData;
+			schauRunde++;
+		} else {
+			schauZiel = schauNr;
+			if (!vonHand) schauWeiter(4000);
 		}
-		schauWeiter(ok ? 9000 : 4000);
 	}
+	/** „Dieses Poster gestalten“: Editor mit der gezeigten Stadt und ihrem Kartenstil öffnen */
+	async function schauGestalten() {
+		const s = schau;
+		if (!s) return;
+		if (s.stil !== 'poster') (editorApp as any).stilPending = s.stil;
+		const { pickPlace } = await import('#lib/karte/ortswahl-start.js');
+		pickPlace({ type: 'Feature', properties: { name: s.name, osm_key: 'place', osm_value: 'city', country: s.sub }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } }, s.name);
+	}
+	/** Fortschrittsbalken pausiert, solange man mit der Galerie beschäftigt ist */
+	let schauHalt = $state(false);
 	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
 	async function heroGestalten(e: MouseEvent) {
 		if (!(e.target as HTMLElement).closest('#lgo')) return;
@@ -515,7 +549,7 @@
 		const fotoEl = document.querySelector('.lp-h4-foto');
 		const beob = fotoEl && 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => (fotoSichtbar = e.isIntersecting)) : null;
 		if (fotoEl) beob?.observe(fotoEl);
-		if (!navigator.webdriver) schauWeiter(2200);
+		if (!navigator.webdriver) schauWeiter(600);
 		document.fonts?.ready.then(titelPassen);
 		const landingEl = document.getElementById('landing');
 		const bewegungAus = landingEl ? startseiteBewegung(landingEl) : () => {};
@@ -1053,12 +1087,22 @@
 <div class="lp-h4-raum" aria-hidden="true">
 <div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
-<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span>{#key aktLookName}{#if aktLookName}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
+<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span>{#key aktLookName}{#if aktLookName && heroTitel.trim()}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
 <span class="lp-h4-licht"></span>
-<span class="lp-h4-druck" bind:this={heroDruck}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>
-<span class="lp-h4-hinweis" class:weg={!!heroTitel.trim()}><i></i>Tipp deinen Ort ein – das Poster schreibt mit</span>
+<span class="lp-h4-druck" bind:this={heroDruck}>{#key heroTitel.trim() ? 'tipp' : schau?.name || ''}<span class="lp-h4-satz" class:schau={!heroTitel.trim()} in:fade={{ duration: reinesFoto() ? 0 : 700, delay: 150 }} out:fade={{ duration: reinesFoto() ? 0 : 450 }}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>{/key}</span>
 </div>
 </div>
+{#await import('#lib/startseite/hero-schaufenster.ts') then { SCHAUFENSTER }}
+<div class="lp-h4-galerie" class:an={!!schau && !heroTitel.trim()} class:halt={schauHalt || !fotoSichtbar} role="group" aria-label="Beispiel-Poster" onpointerenter={() => (schauHalt = true)} onpointerleave={() => (schauHalt = false)} onfocusin={() => (schauHalt = true)} onfocusout={() => (schauHalt = false)}>
+{#key schauNr}<div class="lp-h4-g-text" aria-live="polite"><b>{schau?.name}</b><span>{schau?.sub} · {schauStil}</span></div>{/key}
+<div class="lp-h4-g-aktion">
+<button type="button" class="lp-h4-g-los" onclick={schauGestalten}>Gestalten<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+<button type="button" data-sofort class="lp-h4-g-pfeil" aria-label="Vorheriges Beispiel" onclick={() => schauGehe(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+<button type="button" data-sofort class="lp-h4-g-pfeil" aria-label="Nächstes Beispiel" onclick={() => schauGehe(1, (schauZiel + 1) % SCHAUFENSTER.length)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+</div>
+<div class="lp-h4-g-spur">{#each SCHAUFENSTER as s, i (s.name)}<button type="button" data-sofort class="lp-h4-g-teil" class:fertig={i < schauNr} class:jetzt={i === schauNr} aria-label="{s.name} zeigen ({i + 1} von {SCHAUFENSTER.length})" aria-current={i === schauNr} onclick={() => schauGehe(1, i)}>{#if i === schauNr && schauAuto}{#key schauRunde}<i onanimationend={() => schauGehe(1)}></i>{/key}{/if}</button>{/each}</div>
+</div>
+{/await}
 <div class="lp-h-txt">
 <h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
 <p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
