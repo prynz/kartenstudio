@@ -30,7 +30,10 @@ export function liveBounds(p, lon, lat, a) {
   // Breite in Metern ohne Ausdehnung (oder als Untergrenze)
   const ohne = { adresse: 500, strasse: 900, dorf: 1600, stadt: 6000, gebiet: 300000, land: 1200000 }[art];
   const cos = Math.cos(lat * Math.PI / 180);
-  dx = ohne / (welt * cos);
+  // Dörfer ohne Fläche näher heran: Weiler/Höfe ≈ 600 m, Dörfer ≈ 800 m (Ortsteile von Städten bleiben weiter)
+  const v = p.osm_value || '';
+  const nah = /^(hamlet|isolated_dwelling|farm)$/.test(v) ? 600 : v === 'village' ? 800 : ohne;
+  dx = nah / (welt * cos);
   if (p.extent && art !== 'adresse') {
     const e = p.extent; // [west, nord, ost, süd]
     let [x0, y0] = merc(e[0], e[1]), [x1, y1] = merc(e[2], e[3]);
@@ -45,8 +48,10 @@ export function liveBounds(p, lon, lat, a) {
     // Etwas Luft drumherum; große Gebiete mittig auf ihre Fläche (nicht auf die Hauptstadt)
     const luft = art === 'land' || art === 'gebiet' ? 1.08 : art === 'strasse' ? 1.25 : 1.05;
     const d = Math.max(w, h / a) * luft;
-    const min = { strasse: 400, dorf: 900, stadt: 1500 }[art] || 0;
+    const min = { strasse: 400, dorf: nah === ohne ? 900 : nah, stadt: 1500 }[art] || 0;
     dx = Math.max(d, min / (welt * cos));
+    // Gemeindeflächen von Dörfern sind oft viel größer als der Ort selbst → höchstens 1,4 km
+    if (nah !== ohne) dx = Math.min(dx, 1400 / (welt * cos));
     if (art === 'land' || art === 'gebiet') { cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; }
   }
   dx = Math.min(dx, 0.9); // höchstens fast die ganze Welt
