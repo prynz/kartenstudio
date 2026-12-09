@@ -4054,6 +4054,20 @@ header:has(~ .app #landing:not(.hidden)) {
   border-bottom-left-radius: 0;
   container-type: size;
   pointer-events: none;
+  /*
+   * Foto passt sich dem Platz an: Rahmen (im Foto y 12–72 %, Mitte x 52,1 %) soll immer ganz zu sehen
+   * sein, darunter bleibt Platz für das Galerie-Schild. --S = Fotogröße, --oben = Lage, --g-* = Schild.
+   */
+  --g-h: 96px;
+  --g-w: min(400px, 100cqw - 32px);
+  --S: min(max(100cqw, 100cqh), (100cqh - 24px - var(--g-h) - 34px) / 0.6);
+  --oben: min(0px, (100cqh - var(--g-h) - 34px + 24px) / 2 - 0.42 * var(--S));
+  animation: lp-h4-auf 1.3s var(--ease) 0.05s both;
+}
+.lp-h4-bild {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   /* nach links weich in die weiße Fläche, unten ein Hauch */
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
@@ -4063,14 +4077,16 @@ header:has(~ .app #landing:not(.hidden)) {
     linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
     linear-gradient(0deg, transparent 0%, #000 12%);
   mask-composite: intersect;
-  animation: lp-h4-auf 1.3s var(--ease) 0.05s both;
 }
 .lp-h4-foto {
   position: absolute;
   right: 0;
-  /* senkrecht leicht über der Mitte (ohne translate – das würde am Handy übernommen) */
-  top: calc(46cqh - 0.46 * max(100cqw, 100cqh));
-  width: max(100cqw, 100cqh);
+  /* Größe/Lage aus --S/--oben (ohne translate – das würde am Handy übernommen) */
+  top: var(--oben);
+  width: var(--S);
+  /* ist das Foto schmaler als der Platz (niedrige, breite Bildschirme), läuft seine linke Kante weich aus */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%);
+  mask-image: linear-gradient(90deg, transparent, #000 14%);
   aspect-ratio: 1;
   container-type: inline-size;
   /* Parallax: nur verschieben (fertiges Bild), nie vergrößern */
@@ -4107,6 +4123,11 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-satz {
   position: absolute;
   inset: 0;
+  transition: opacity 0.5s var(--ease);
+}
+/* Posterschrift gehört zur Kartenlage: wechselt mit ihr (gleiche Klassen, gleiche Zeiten) */
+.lp-h4-satz.weg {
+  opacity: 0;
 }
 .lp-h4-satz > * {
   position: absolute;
@@ -4216,23 +4237,26 @@ header:has(~ .app #landing:not(.hidden)) {
     position: relative;
     inset: auto;
     width: auto;
-    aspect-ratio: 1 / 1.02;
-    max-height: 560px;
+    /* Höhe wächst mit der Breite – genug für Poster + Schild darunter, Tablet höchstens 660 px */
+    height: min(0.88 * (100vw - 32px) + 54px + var(--g-h), 660px);
     margin: 0 calc(var(--rahmen-x) * -1);
     border-radius: inherit;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
-    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
     animation-name: lp-auf;
+    /* näher heran: Poster mittig und groß, aber nie breiter als nötig */
+    --S: max(100cqw, min(150cqw, (100cqh - 24px - var(--g-h) - 34px) / 0.6));
   }
-  /* näher heran: Poster in die Mitte, damit die Schrift lesbar bleibt */
+  .lp-h4-bild {
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  }
   .lp-h4-foto {
     right: auto;
-    left: calc(50cqw - 0.522 * 140cqw);
-    top: -12cqw;
-    width: 140cqw;
+    left: calc(50cqw - 0.521 * var(--S));
     transform: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .lp-h4-hinweis {
     right: auto;
@@ -4449,15 +4473,19 @@ header:has(~ .app #landing:not(.hidden)) {
   animation-delay: 2.9s; /* ganzes Poster: nur 2–3 Wische, schneller fertig */
 }
 /* ——— Auftritt „Galerie“ (Standard): reines, ruhiges Überblenden – keine Masken, kein Zoom, kein Hüpfen ——— */
-.lp-h4-linien.galerie {
-  animation: hk-galerie 0.9s cubic-bezier(0.4, 0, 0.2, 1) backwards; /* „backwards“, nicht „both“ (siehe Blende) */
+.lp-h4-linien.galerie,
+.lp-h4-satz.galerie {
+  animation: hk-galerie 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards; /* „backwards“, nicht „both“ (siehe Blende) */
   will-change: opacity;
 }
-.lp-h4-linien.galerie.weg {
-  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
+.lp-h4-linien.galerie.weg,
+.lp-h4-herz.galerie.weg,
+.lp-h4-satz.galerie.weg {
+  /* alte Karte geht etwas später und gleich weich – Karte, Herz und Posterschrift wechseln im selben Takt */
+  transition: opacity 1.2s cubic-bezier(0.45, 0, 0.25, 1) 0.3s;
 }
 .lp-h4-herz.galerie {
-  animation: hk-herz-ruhig 0.7s var(--ease) 0.6s backwards;
+  animation: hk-herz-ruhig 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards;
 }
 @keyframes hk-galerie {
   from {
@@ -4467,7 +4495,6 @@ header:has(~ .app #landing:not(.hidden)) {
 @keyframes hk-herz-ruhig {
   from {
     opacity: 0;
-    transform: translateY(-14%);
   }
 }
 /* im Schaufenster schreibt sich der Titel nicht „unscharf“ ein, der ganze Text blendet über */
@@ -4679,14 +4706,18 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-galerie {
   position: absolute;
   z-index: 2;
-  right: calc(var(--rahmen-aussen, 0px) + var(--s-5));
-  bottom: var(--s-5);
+  pointer-events: auto;
+  box-sizing: border-box;
+  /* mittig unter dem Rahmen, aber nie über den Rand hinaus; direkt unter dem Regal, sonst am unteren Rand */
+  left: clamp(16px, 100cqw - 0.479 * var(--S) - var(--g-w) / 2, 100cqw - var(--g-w) - 16px);
+  bottom: max(18px, 100cqh - var(--oben) - 0.72 * var(--S) - 14px - var(--g-h));
+  min-height: var(--g-h);
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   column-gap: var(--s-4);
   row-gap: 10px;
-  width: 400px;
+  width: var(--g-w);
   padding: 14px 16px 8px 20px;
   border-radius: var(--r-lg);
   background: var(--c-surface);
@@ -4750,11 +4781,15 @@ header:has(~ .app #landing:not(.hidden)) {
   outline: 2px solid var(--c-primary);
   outline-offset: 2px;
 }
+.lp-h4-g-wechsel {
+  display: grid;
+  min-width: 0;
+}
 .lp-h4-g-text {
+  grid-area: 1 / 1;
   display: grid;
   gap: 3px;
   min-width: 0;
-  animation: lp-h4-g-text 0.6s var(--ease) 0.15s backwards;
 }
 .lp-h4-g-text b {
   font: 500 24px / 1.1 var(--f-display);
@@ -4772,11 +4807,6 @@ header:has(~ .app #landing:not(.hidden)) {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-@keyframes lp-h4-g-text {
-  from {
-    opacity: 0;
-  }
 }
 /* Spur: ein Strich je Beispiel – fertige grün, aktuelle füllt sich */
 .lp-h4-g-spur {
@@ -4858,12 +4888,12 @@ header:has(~ .app #landing:not(.hidden)) {
   }
 }
 @media (max-width: 860px) {
+  .lp-h4-raum {
+    --g-w: min(420px, 100cqw - 24px);
+  }
   .lp-h4-galerie {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    width: min(100%, 420px);
-    margin: -44px auto 0;
+    left: calc(50cqw - var(--g-w) / 2);
+    bottom: 14px;
     padding: 12px 12px 6px 16px;
   }
   .lp-h4-g-text b {
@@ -4875,15 +4905,33 @@ header:has(~ .app #landing:not(.hidden)) {
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-h4-galerie,
-  .lp-h4-g-text,
+  .lp-h4-satz,
   .lp-h4-linien.galerie,
   .lp-h4-herz.galerie {
     animation: none;
     transition: none;
   }
 }
+/* kleine Handys: Name + Pfeile oben, Spur, darunter „Gestalten“ über die ganze Breite */
 @media (max-width: 480px) {
-  .lp-h4-g-text span {
-    white-space: normal;
+  .lp-h4-raum {
+    --g-h: 146px;
+  }
+  .lp-h4-galerie {
+    grid-template-columns: 1fr auto auto;
+    column-gap: 6px;
+    padding: 12px 12px 12px 16px;
+  }
+  .lp-h4-g-aktion {
+    display: contents;
+  }
+  .lp-h4-g-spur {
+    grid-row: 2;
+  }
+  .lp-h4-g-los {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: center;
+    margin-right: 0;
   }
 }

@@ -13,6 +13,7 @@
 	import { app as editorApp } from '#lib/editor/app.js';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { cubicInOut } from 'svelte/easing';
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
 	import { istNeu } from '#lib/editor/modus.js';
@@ -110,7 +111,7 @@
 		karteUhr = window.setTimeout(() => karteLaden(f), 420);
 	}
 	// Echte Karte des Orts zeichnet sich ins Poster (hero-karte.ts). Mehrere Lagen → alte blendet aus.
-	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string; nach?: number };
+	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string; nach?: number; text?: { titel: string; sub: string; koord: string; widmung: string } };
 	let heroKarten = $state<Lage[]>([]);
 	let heroLaedt = $state(false);
 	let karteUhr = 0;
@@ -130,7 +131,7 @@
 		return x.art === 'tinte' ? { ...x, weg: true, maske: m.tinteUrl(m.tinteAus()) } : { ...x, weg: true };
 	}
 	/** Karte holen und als neue Lage einblenden; gibt false zurück, wenn inzwischen etwas anderes gewünscht ist */
-	async function karteZeigen(schl: string, holen: (m: any, art: Uebergang, nach: number, voll: boolean) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: Uebergang }, gilt: () => boolean) {
+	async function karteZeigen(schl: string, holen: (m: any, art: Uebergang, nach: number, voll: boolean) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: Uebergang; text?: Lage['text'] }, gilt: () => boolean) {
 		if (schl === karteSchluessel) return true;
 		karteSchluessel = schl;
 		const nr = ++karteNr;
@@ -146,7 +147,7 @@
 			// Neue Lage zuerst einhängen; die alte geht erst, wenn die neue gemalt ist (großes SVG braucht einen Moment –
 			// sonst blendet die alte schon aus, bevor die neue zu sehen ist → kurz leeres Papier)
 			requestAnimationFrame(() => requestAnimationFrame(() => (heroKarten = heroKarten.map((x) => (x.id < nr ? aufloesen(x, m) : x)))));
-			heroKarten = [...heroKarten, { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach }];
+			heroKarten = [...heroKarten, { id: nr, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach, text: art.text }];
 			setTimeout(() => (heroKarten = heroKarten.filter((x) => !x.weg || x.id > nr)), 1800);
 			return true;
 		} catch (e) {
@@ -237,7 +238,7 @@
 		schauZiel = nr;
 		schauLaedt = true;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang() }, () => !heroTitel.trim() && schauZiel === nr);
+		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang(), text: { titel: s.name.toUpperCase(), sub: s.sub, koord: `${gradMin(s.lat, 'N', 'S')}  ${gradMin(s.lon, 'O', 'W')}`, widmung: s.widmung } }, () => !heroTitel.trim() && schauZiel === nr);
 		if (heroTitel.trim() || schauZiel !== nr) return;
 		schauLaedt = false;
 		if (ok) {
@@ -275,15 +276,17 @@
 	// Lange Ortsnamen: Titel so verkleinern, dass er aufs Papier passt (gemessen, nicht geschätzt)
 	let heroDruck: HTMLElement | undefined = $state();
 	function titelPassen() {
-		const b = heroDruck?.querySelector('b') as HTMLElement | null;
 		const foto = heroDruck?.parentElement;
-		if (!b || !foto) return;
-		b.style.setProperty('--k', '1');
-		const w = b.offsetWidth;
-		if (w) b.style.setProperty('--k', String(Math.max(0.28, Math.min(1, (foto.clientWidth * 0.265) / w))));
+		if (!heroDruck || !foto) return;
+		for (const b of heroDruck.querySelectorAll('b')) {
+			b.style.setProperty('--k', '1');
+			const w = b.offsetWidth;
+			if (w) b.style.setProperty('--k', String(Math.max(0.28, Math.min(1, (foto.clientWidth * 0.265) / w))));
+		}
 	}
 	$effect(() => {
 		heroPoster.titel;
+		heroKarten.length;
 		heroDruck;
 		queueMicrotask(titelPassen);
 	});
@@ -1084,17 +1087,18 @@
 </div>
 </nav>
 <section class="lp-hero lp-hero3 lp-hero4">
-<div class="lp-h4-raum" aria-hidden="true">
+<div class="lp-h4-raum">
+<div class="lp-h4-bild" aria-hidden="true">
 <div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 100vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
 <span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span>{#key aktLookName}{#if aktLookName && heroTitel.trim()}<span class="lp-h4-stil">Stil: {aktLookName}</span>{/if}{/key}</span>
 <span class="lp-h4-licht"></span>
-<span class="lp-h4-druck" bind:this={heroDruck}>{#key heroTitel.trim() ? 'tipp' : schau?.name || ''}<span class="lp-h4-satz" class:schau={!heroTitel.trim()} in:fade={{ duration: reinesFoto() ? 0 : 700, delay: 150 }} out:fade={{ duration: reinesFoto() ? 0 : 450 }}>{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>{/key}</span>
+<span class="lp-h4-druck" bind:this={heroDruck}>{#if heroTitel.trim() || !heroKarten.some((k) => k.text)}<span class="lp-h4-satz">{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>{:else}{#each heroKarten as k (k.id)}{#if k.text}<span class="lp-h4-satz schau {k.art}" class:weg={k.weg}><b>{k.text.titel}</b><i>{k.text.sub}</i><small>{k.text.koord}</small><em>{k.text.widmung}</em></span>{/if}{/each}{/if}</span>
 </div>
 </div>
 {#await import('#lib/startseite/hero-schaufenster.ts') then { SCHAUFENSTER }}
 <div class="lp-h4-galerie" class:an={!!schau && !heroTitel.trim()} class:halt={schauHalt || !fotoSichtbar} role="group" aria-label="Beispiel-Poster" onpointerenter={() => (schauHalt = true)} onpointerleave={() => (schauHalt = false)} onfocusin={() => (schauHalt = true)} onfocusout={() => (schauHalt = false)}>
-{#key schauNr}<div class="lp-h4-g-text" aria-live="polite"><b>{schau?.name}</b><span>{schau?.sub} · {schauStil}</span></div>{/key}
+<div class="lp-h4-g-wechsel" aria-live="polite">{#key schauNr}<div class="lp-h4-g-text" in:fade={{ duration: reinesFoto() ? 0 : 900, easing: cubicInOut }} out:fade={{ duration: reinesFoto() ? 0 : 700, easing: cubicInOut }}><b>{schau?.name}</b><span>{schau?.sub} · {schauStil}</span></div>{/key}</div>
 <div class="lp-h4-g-aktion">
 <button type="button" class="lp-h4-g-los" onclick={schauGestalten}>Gestalten<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
 <button type="button" data-sofort class="lp-h4-g-pfeil" aria-label="Vorheriges Beispiel" onclick={() => schauGehe(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
@@ -1103,6 +1107,7 @@
 <div class="lp-h4-g-spur">{#each SCHAUFENSTER as s, i (s.name)}<button type="button" data-sofort class="lp-h4-g-teil" class:fertig={i < schauNr} class:jetzt={i === schauNr} aria-label="{s.name} zeigen ({i + 1} von {SCHAUFENSTER.length})" aria-current={i === schauNr} onclick={() => schauGehe(1, i)}>{#if i === schauNr && schauAuto}{#key schauRunde}<i onanimationend={() => schauGehe(1)}></i>{/key}{/if}</button>{/each}</div>
 </div>
 {/await}
+</div>
 <div class="lp-h-txt">
 <h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
 <p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
