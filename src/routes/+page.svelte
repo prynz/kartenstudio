@@ -10,6 +10,7 @@
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
 	import { LIVE_STILE } from '#lib/karte/live-stile.js';
 	import { TOP_ORTE, ANZAHL_ORTE } from '#lib/seo/top-orte.js';
+	import { ANLAESSE } from '#lib/themen/anlaesse.js';
 	import { app as editorApp } from '#lib/editor/app.js';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -55,6 +56,93 @@
 	// Navigation der Startseite: Schatten nach dem Scrollen, Menü am Handy
 	let navUnten = $state(false);
 	let navMenue = $state(false);
+	// Aufklapp-Felder der Navigation (PC: beim Überfahren, Handy: im Menü als Akkordeon)
+	let navDd = $state('');
+	let navDdUhr: ReturnType<typeof setTimeout> | undefined;
+	const mausPC = () => matchMedia('(hover: hover) and (min-width: 961px)').matches;
+	function ddAuf(id: string) {
+		if (!mausPC()) return;
+		clearTimeout(navDdUhr);
+		navDd = id;
+	}
+	function ddZu() {
+		if (!mausPC()) return;
+		clearTimeout(navDdUhr);
+		navDdUhr = setTimeout(() => (navDd = ''), 180);
+	}
+	/** Aktion aus der Navigation: Felder + Handy-Menü schließen, dann ausführen */
+	function navTu(f: () => void) {
+		navDd = '';
+		navMenue = false;
+		f();
+	}
+	/** Startet die Suche mit einem Ziel nach dem Laden: 2er-Set mit Sternenhimmel oder eigenes Wandfoto */
+	function gestaltenMit(art: 'himmel' | 'wand') {
+		(editorApp as any).setPending = art;
+		zurSuche();
+	}
+	// Anlässe: für wen? (Filter über den Anlass-Knöpfen)
+	const FUER = [
+		['', 'Alle'],
+		['paar', 'Partner/in'],
+		['familie', 'Familie'],
+		['freunde', 'Freunde'],
+		['selbst', 'Für mich'],
+		['firma', 'Firma & Verein']
+	] as const;
+	let anlFuer = $state('');
+	const ANL_LISTE = Object.entries(ANLAESSE as Record<string, any>).map(([k, a]) => ({ k, name: a.name as string, desc: (a.neu?.desc || a.desc) as string, icon: a.icon as string }));
+	function anlassFuer(f: string) {
+		anlFuer = f;
+		navTu(() => zuAbschnitt('.lp-anlass'));
+	}
+	// Saison-Band über der Navigation: je Jahreszeit ein Anlass, wegklickbar (gemerkt je Saison und Jahr)
+	type Saison = { id: string; von: string; bis: string; text: string; mehr: string; knopf: string; aktion: string };
+	const SAISONS: Saison[] = [
+		{ id: 'valentin', von: '01-20', bis: '02-14', text: 'Valentinstag', mehr: 'Euer Ort mit Herz – dort, wo alles begann.', knopf: 'Idee ansehen', aktion: 'anlass:liebe' },
+		{ id: 'muttertag', von: '04-20', bis: '05-12', text: 'Muttertag', mehr: 'Mamas Lieblingsort als Poster.', knopf: 'Idee ansehen', aktion: 'anlass:heimat' },
+		{ id: 'hochzeit', von: '05-13', bis: '09-15', text: 'Hochzeitssaison', mehr: 'Das Geschenk mit Bedeutung: der Ort eurer Hochzeit.', knopf: 'Idee ansehen', aktion: 'anlass:hochzeit' },
+		{ id: 'weihnachten', von: '11-10', bis: '12-24', text: 'Last-Minute-Geschenk', mehr: 'Gutschein sofort als Karte zum Ausdrucken.', knopf: 'Gutschein ansehen', aktion: 'gutschein' }
+	];
+	const SAISON_KEY = 'kartenstudio.saison.v1';
+	let saison = $state<Saison | null>(null);
+	function saisonFinden(d = new Date()) {
+		const md = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+		return SAISONS.find((x) => x.von <= md && md <= x.bis) || null;
+	}
+	const saisonSchluessel = (x: Saison) => `${x.id}-${new Date().getFullYear()}`;
+	function saisonZu() {
+		if (saison)
+			try {
+				localStorage.setItem(SAISON_KEY, saisonSchluessel(saison));
+			} catch {}
+		saison = null;
+	}
+	function saisonLos() {
+		const a = saison?.aktion || '';
+		if (a === 'gutschein') gutschein();
+		else if (a.startsWith('anlass:')) anlass(a.slice(7));
+	}
+	// Welche Größe passt? Poster in echter Größe über Sofa oder Sideboard (Wand 340 × 230 cm)
+	const GROESSEN = [
+		['a4', 'A4', 21, 29.7],
+		['30x40', '30 × 40', 30, 40],
+		['40x50', '40 × 50', 40, 50],
+		['50x70', '50 × 70', 50, 70],
+		['70x100', '70 × 100', 70, 100]
+	] as const;
+	const MOEBEL = { sofa: { name: 'Sofa', b: 210, h: 84 }, sideboard: { name: 'Sideboard', b: 160, h: 76 } } as const;
+	let grK = $state<string>('50x70');
+	let grMoebel = $state<'sofa' | 'sideboard'>('sofa');
+	const grG = $derived(GROESSEN.find((x) => x[0] === grK) || GROESSEN[3]);
+	const grAnteil = $derived(Math.round((grG[2] / MOEBEL[grMoebel].b) * 100));
+	const grHinweis = $derived(
+		grAnteil < 30
+			? 'Wirkt über dem Möbel eher klein – schön als Teil einer Bildergruppe oder auf einem Regal.'
+			: grAnteil <= 70
+				? 'Passt gut: Bilder wirken über Möbeln am ruhigsten, wenn sie etwa ein Drittel bis zwei Drittel so breit sind.'
+				: 'Großer Auftritt – ein echtes Statement. Lass rechts und links etwas Wand frei.'
+	);
 	// Werbe-Fenster (Geschenkidee): erscheint einmal nach kurzer Zeit, dann 14 Tage Ruhe
 	let aktionAuf = $state(false);
 	let aktionOrt = $state('');
@@ -583,6 +671,20 @@
 	 */
 	onMount(() => {
 		updateHinweis();
+		const s0 = saisonFinden();
+		try {
+			if (s0 && localStorage.getItem(SAISON_KEY) !== saisonSchluessel(s0)) saison = s0;
+		} catch {
+			saison = s0;
+		}
+		const ddWeg = (e: Event) => {
+			if (navDd && !(e.target as HTMLElement)?.closest?.('.lp-dd')) navDd = '';
+		};
+		const ddEsc = (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && navDd) navDd = '';
+		};
+		document.addEventListener('pointerdown', ddWeg);
+		document.addEventListener('keydown', ddEsc);
 		messungStarten();
 		addEventListener('ks-vorschlag', heroVorschlag);
 		// Schaufenster nur, solange das Foto zu sehen ist
@@ -1103,16 +1205,54 @@
 <div id="marq"></div>
 
 <div class="landing lp" id="landing">
+{#if saison}<aside class="lp-saison" aria-label="Aktuelle Geschenkidee" transition:fade={{ duration: 250 }}><span class="lp-saison-punkt" aria-hidden="true"></span><b>{saison.text}</b><span class="lp-saison-mehr">{saison.mehr}</span><button type="button" class="lp-saison-los" data-sofort onclick={saisonLos}>{saison.knopf} <span aria-hidden="true">›</span></button><button type="button" class="lp-saison-zu" data-sofort aria-label="Hinweis schließen" onclick={saisonZu}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></aside>{/if}
 <nav class="lp-nav" class:unten={navUnten} class:auf={navMenue} aria-label="Hauptnavigation">
 <button type="button" class="lp-nav-marke" data-sofort onclick={() => ((navMenue = false), gleiten(0))} aria-label="Kartenstudio – nach oben"><span class="lp-nav-logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span>Kartenstudio</button>
-<div class="lp-nav-links" id="lpNavLinks">
-<button type="button" data-sofort onclick={() => navZu('#lpDesigns')}>Beispiele</button>
-<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-orte')}>Orte</button>
-<button type="button" data-sofort onclick={() => navZu('#lpProdukte')}>Produkte &amp; Preise</button>
-<button type="button" data-sofort data-nur-neu onclick={() => navZu('.lp-gs')}>Gutscheine</button>
-<button type="button" data-sofort onclick={() => navZu('.lp-faq')}>Fragen</button>
-<button type="button" class="lp-nav-handy" data-meine data-nur-neu onclick={() => (navMenue = false)}>Meine Poster</button>
-<button type="button" class="lp-nav-handy" data-sofort onclick={() => ((navMenue = false), document.getElementById('chatBtn')?.click())}>Hilfe-Chat</button>
+<div class="lp-nav-links" id="lpNavLinks" data-lenis-prevent>
+<div role="presentation" class="lp-dd lp-dd-gestalten" class:auf={navDd === 'gestalten'} onpointerenter={() => ddAuf('gestalten')} onpointerleave={ddZu}>
+<button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'gestalten'} aria-controls="lpDd-gestalten" onclick={() => (navDd = navDd === 'gestalten' ? '' : 'gestalten')}>Gestalten<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="lp-dd-feld" id="lpDd-gestalten" data-lenis-prevent>
+<div class="lp-dd-karten">
+<button type="button" class="lp-dd-karte" onclick={() => navTu(zurSuche)}><span class="lp-dd-bild"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>Stadtkarte</b><small>Jeder Ort der Welt – Stadt, Dorf oder Adresse</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('himmel'))}><span class="lp-dd-bild lp-dd-zwei"><img src={asset('startseite/stil-navy.webp' as any)} alt="" loading="lazy" decoding="async" /><i><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="var(--c-primary)"/><g fill="var(--c-surface)"><circle cx="13" cy="14" r="1.2"/><circle cx="24" cy="10" r=".9"/><circle cx="29" cy="19" r="1.4"/><circle cx="18" cy="24" r="1"/><circle cx="11" cy="26" r=".8"/><circle cx="26" cy="29" r="1"/><circle cx="21" cy="17" r=".7"/></g><path d="M13 14l8 3 8 2M18 24l8 5" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></i></span><b>Karte + Sternenhimmel</b><small>Ort und Himmel eines Tages als Set</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('wand'))}><span class="lp-dd-bild"><img src={asset('startseite/raum-frau-700.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>An deiner Wand</b><small>Poster in echter Größe auf deinem Wandfoto</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gutschein())}><span class="lp-dd-bild lp-dd-ico"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="4" fill="var(--c-accent)"/><path d="M20 26c-4-2.6-7-5-7-8a3 3 0 0 1 7-1.4 3 3 0 0 1 7 1.4c0 3-3 5.4-7 8z" fill="var(--c-surface)"/></svg></span><b>Gutschein</b><small>Gestaltet wird später selbst</small></button>
+</div>
+<button type="button" class="lp-dd-mehr" onclick={() => navTu(() => zuAbschnitt('#lpDesigns'))}>Oder fertige Beispiele ansehen <span aria-hidden="true">›</span></button>
+</div>
+</div>
+<div role="presentation" class="lp-dd lp-dd-anlass" class:auf={navDd === 'anlass'} onpointerenter={() => ddAuf('anlass')} onpointerleave={ddZu} data-nur-neu>
+<button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'anlass'} aria-controls="lpDd-anlass" onclick={() => (navDd = navDd === 'anlass' ? '' : 'anlass')}>Anlässe<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="lp-dd-feld" id="lpDd-anlass" data-lenis-prevent>
+<div class="lp-dd-liste lp-dd-zwei-spalten">
+{#each ANL_LISTE as a (a.k)}<button type="button" onclick={() => navTu(() => anlass(a.k))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@html a.icon}</svg><span><b>{a.name}</b><small>{a.desc}</small></span></button>{/each}
+</div>
+<div class="lp-dd-fuer"><span>Für wen?</span>{#each FUER.slice(1) as [k, name] (k)}<button type="button" onclick={() => anlassFuer(k)}>{name}</button>{/each}</div>
+</div>
+</div>
+<button type="button" class="lp-nav-flach" data-sofort onclick={() => navTu(() => zuAbschnitt('#lpDesigns'))}>Beispiele</button>
+<button type="button" class="lp-nav-flach" data-sofort data-nur-neu onclick={() => navTu(() => zuAbschnitt('.lp-orte'))}>Orte</button>
+<div role="presentation" class="lp-dd lp-dd-produkte" class:auf={navDd === 'produkte'} onpointerenter={() => ddAuf('produkte')} onpointerleave={ddZu}>
+<button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'produkte'} aria-controls="lpDd-produkte" onclick={() => (navDd = navDd === 'produkte' ? '' : 'produkte')}>Produkte &amp; Preise<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="lp-dd-feld" id="lpDd-produkte" data-lenis-prevent>
+<div class="lp-dd-liste">
+{#each PROD as [k, name, d] (k)}<button type="button" onclick={() => navTu(() => zuAbschnitt('#lpProdukte'))}><svg viewBox="0 0 40 40" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">{@html PICON[k]}</svg><span><b>{name}</b><small>{d}</small></span><em>ab {abNeu(k)}</em></button>{/each}
+</div>
+<div class="lp-dd-fuss"><button type="button" data-nur-neu onclick={() => navTu(() => zuAbschnitt('#lpGroesse'))}>Welche Größe passt? ›</button><button type="button" data-nur-neu onclick={() => navTu(() => zuAbschnitt('.lp-gs'))}>Gutscheine ›</button></div>
+</div>
+</div>
+<div role="presentation" class="lp-dd lp-dd-hilfe" class:auf={navDd === 'hilfe'} onpointerenter={() => ddAuf('hilfe')} onpointerleave={ddZu}>
+<button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'hilfe'} aria-controls="lpDd-hilfe" onclick={() => (navDd = navDd === 'hilfe' ? '' : 'hilfe')}>Hilfe<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div class="lp-dd-feld" id="lpDd-hilfe" data-lenis-prevent>
+<div class="lp-dd-liste">
+<button type="button" onclick={() => navTu(() => zuAbschnitt('.lp-how'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><span><b>So funktioniert's</b><small>In vier Schritten zum Wandbild</small></span></button>
+<button type="button" onclick={() => navTu(() => zuAbschnitt('.lp-faq'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg><span><b>Häufige Fragen</b><small>Dateien, Konto, Bestellung</small></span></button>
+<button type="button" onclick={() => navTu(() => zuAbschnitt('#lpProdukte'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span><b>Produkte &amp; Preise</b><small>Material, Größen und Endpreise</small></span></button>
+<button type="button" onclick={() => navTu(() => document.getElementById('chatBtn')?.click())}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg><span><b>Hilfe-Chat</b><small>Fragen direkt beantwortet</small></span></button>
+</div>
+</div>
+</div>
+<button type="button" class="lp-nav-handy" data-meine data-nur-neu onclick={() => navTu(() => {})}>Meine Poster</button>
 </div>
 <div class="lp-nav-rechts">
 <button type="button" class="lp-nav-ico" data-meine data-nur-neu title="Meine Poster" aria-label="Meine Poster"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="11" height="14" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7.5"/></svg></button>
@@ -1177,13 +1317,29 @@
 
 <section class="lp-sec lp-anlass">
 <div class="lp-head lp-head-mitte"><h2>Für jeden Anlass</h2><p>Anlass wählen, Ort eintippen – Stil, Markierung und Widmung sind schon passend gesetzt.</p></div>
-<div class="occ occ-landing" data-occ aria-label="Anlass (optional)"></div>
+<div class="lp-fuer" role="group" aria-label="Für wen?" data-nur-neu>{#each FUER as [k, name] (k)}<button type="button" class:on={anlFuer === k} aria-pressed={anlFuer === k} onclick={() => (anlFuer = k)}>{name}</button>{/each}</div>
+<div class="occ occ-landing" data-occ data-fuer={anlFuer} aria-label="Anlass (optional)"></div>
 </section>
 
 <section class="lp-sec" data-nur-alt>
 <div class="lp-head"><h2>Mehr als eine Karte</h2><p>Sechs Motive, alle im gleichen Editor.</p></div>
 <div class="lp-motive">
 {#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" /><b>{titel}</b><span>{text}</span></button>{/each}
+</div>
+</section>
+
+<section class="lp-sec lp-wand" id="lpWand" data-nur-neu>
+<div class="lp-wand-bild" aria-hidden="true"><div class="lp-wand-handy"><div class="lp-wand-foto">
+<span class="lp-wand-tuer"></span>
+<span class="lp-wand-mass"><i></i><b>80 cm</b><i></i></span>
+<span class="lp-wand-poster"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" loading="lazy" decoding="async" /></span>
+<span class="lp-wand-kommode"></span>
+<span class="lp-wand-etikett">30 × 40 cm · echte Größe</span>
+</div><div class="lp-wand-leiste"><span>Holz Natur</span><span class="an">Schwarz</span><span>Weiß</span></div></div></div>
+<div class="lp-wand-txt">
+<div class="lp-head"><h2>Probier es an <em>deiner</em> Wand</h2><p>Fotografiere die Wand, an die das Poster soll – wir zeigen es dort in echter Größe, mit dem Rahmen deiner Wahl.</p></div>
+<ol class="lp-wand-schritte"><li><b>Foto machen</b><span>Einfach die Wand fotografieren, gern mit Sofa oder Kommode im Bild.</span></li><li><b>Maßstab setzen</b><span>Zwei Punkte an etwas mit bekannter Länge, etwa der Tür.</span></li><li><b>Schieben &amp; vergleichen</b><span>Größe, Rahmen und Platz ausprobieren, bis es passt.</span></li></ol>
+<div class="lp-wand-aktion"><button type="button" class="btn primary" onclick={() => gestaltenMit('wand')}>An meiner Wand ausprobieren</button><small>Dein Foto bleibt auf deinem Gerät.</small></div>
 </div>
 </section>
 
@@ -1200,6 +1356,25 @@
 {#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
 </div>
 <p class="lp-note">Endpreise, keine Umsatzsteuer nach § 19 UStG. Bestellen startet in Kürze – die Druckdatei kannst du schon heute herunterladen.</p>
+</section>
+
+<section class="lp-sec lp-groesse" id="lpGroesse" data-nur-neu>
+<div class="lp-head lp-head-zeile"><div><h2>Welche Größe passt?</h2><p>Alle Formate maßstabsgetreu an einer 3,40 m breiten Wand.</p></div></div>
+<div class="lp-gr">
+<div class="lp-gr-wahl">
+<div class="lp-gr-gruppe" role="radiogroup" aria-label="Format">{#each GROESSEN as [k, name] (k)}<button type="button" role="radio" aria-checked={grK === k} class:on={grK === k} onclick={() => (grK = k)}>{name}</button>{/each}</div>
+<div class="lp-gr-gruppe lp-gr-moebel" role="radiogroup" aria-label="Möbel darunter">{#each Object.entries(MOEBEL) as [k, m] (k)}<button type="button" role="radio" aria-checked={grMoebel === k} class:on={grMoebel === k} onclick={() => (grMoebel = k as 'sofa' | 'sideboard')}>über {m.name === 'Sofa' ? 'dem Sofa' : 'dem Sideboard'}</button>{/each}</div>
+<dl class="lp-gr-daten"><div><dt>Format</dt><dd>{grG[1]} cm</dd></div><div><dt>Poster</dt><dd>{preisVon('poster', grK)}</dd></div><div><dt>Mit Holzrahmen</dt><dd>{preisVon('gerahmt', grK)}</dd></div></dl>
+<p class="lp-gr-tipp"><b>{grAnteil} % der {MOEBEL[grMoebel].name}breite.</b> {grHinweis}</p>
+<button type="button" class="btn primary" onclick={zurSuche}>Poster in {grG[1]} gestalten</button>
+</div>
+<div class="lp-gr-wand" aria-hidden="true" style:--b={grG[2]} style:--h={grG[3]} style:--mb={MOEBEL[grMoebel].b} style:--mh={MOEBEL[grMoebel].h}>
+<span class="lp-gr-poster"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /><small>{grG[1]}</small></span>
+<span class="lp-gr-m lp-gr-{grMoebel}"><i></i></span>
+<span class="lp-gr-pflanze"></span>
+<span class="lp-gr-boden"></span>
+</div>
+</div>
 </section>
 
 <section class="lp-sec lp-gs" data-nur-neu>
@@ -1278,9 +1453,14 @@
 </section>
 
 <footer class="lp-foot">
-<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Kartenposter für {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte in Deutschland und Österreich ›</a>
-<div class="legal"><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a> · <a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a> · <a href={resolve('/agb')} data-sveltekit-reload>AGB</a> · <a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></div>
-<small>Kartendaten © OpenStreetMap-Mitwirkende</small>
+<div class="lp-foot-spalten">
+<div class="lp-foot-marke"><span class="lp-nav-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span><b>Kartenstudio</b><p>Kartenposter von jedem Ort der Welt – selbst gestaltet, vor dem Kauf an der eigenen Wand geprüft.</p><button type="button" class="btn primary" onclick={zurSuche}>Poster gestalten</button></div>
+<nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
+<nav aria-label="Anlässe" data-nur-neu><h3>Anlässe</h3>{#each ANL_LISTE.slice(0, 6) as a (a.k)}<button type="button" onclick={() => anlass(a.k)}>{a.name}</button>{/each}</nav>
+<nav aria-label="Beliebte Orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ›</a></nav>
+<nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>
+</div>
+<div class="lp-foot-unten"><small>© {new Date().getFullYear()} Kartenstudio</small><small>Kartendaten © OpenStreetMap-Mitwirkende</small></div>
 </footer>
 </div>
 </section>

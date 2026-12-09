@@ -531,6 +531,17 @@ export function wizardAfterLoad() {
 	}
 	// Beispiel aus der Galerie geöffnet → dessen Look anwenden
 	if (beispielNachLaden()) return;
+	// Auf der Startseite gewählt (Navigation „Gestalten“): 2er-Set mit Sternenhimmel bzw. eigene Wand → direkt zu „Fertig“
+	if (app.setPending && istNeu()) {
+		const was = app.setPending;
+		app.setPending = '';
+		if (was === 'himmel') change(() => (app.S.set2 = { ...setWahl(), an: true }));
+		if (!advOpen) {
+			goStep('fertig', false);
+			fertigReiter('produkt');
+		}
+		return;
+	}
 	// Kartenstil auf der Startseite vorgemerkt (Chips „Kartenstile“) → jetzt anwenden
 	if (app.stilPending && istNeu()) {
 		const id = app.stilPending;
@@ -1567,6 +1578,7 @@ export function initWizard() {
 			const b = document.createElement('button');
 			b.type = 'button';
 			b.dataset.k = k;
+			b.dataset.fuer = (A.fuer || []).join(' ');
 			b.title = istNeu() ? A.neu.desc : A.desc;
 			b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${A.icon}</svg><span>${A.name}</span>`;
 			b.onclick = () => {

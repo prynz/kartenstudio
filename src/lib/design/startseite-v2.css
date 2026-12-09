@@ -4932,3 +4932,960 @@ header:has(~ .app #landing:not(.hidden)) {
     margin-right: 0;
   }
 }
+
+/* ======================================================================
+   Runde „Navigation & Abschnitte nach Marktvergleich“
+   ====================================================================== */
+
+/* ---------- Navigation: Aufklapp-Felder ---------- */
+.lp-dd {
+  position: relative;
+}
+.lp-nav-links .lp-dd-knopf,
+.lp-nav-links .lp-nav-flach {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lp-dd-pfeil {
+  opacity: 0.6;
+  transition: rotate var(--t-2) var(--ease);
+}
+.lp-dd.auf .lp-dd-pfeil {
+  rotate: 180deg;
+}
+.lp-dd.auf > .lp-dd-knopf {
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+}
+@media (min-width: 961px) {
+  .lp-dd-feld {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 50%;
+    z-index: 30;
+    width: max-content;
+    max-width: min(640px, calc(100vw - 48px));
+    padding: 14px;
+    border: 1px solid var(--c-line);
+    border-radius: 24px;
+    background: var(--c-surface);
+    box-shadow: var(--sh-3);
+    opacity: 0;
+    translate: -50% -6px;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--t-2) var(--ease),
+      translate var(--t-2) var(--ease),
+      visibility 0s var(--t-2);
+  }
+  /* Brücke über den Spalt, damit die Maus auf dem Weg ins Feld nichts schließt */
+  .lp-dd-feld::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 16px;
+  }
+  .lp-dd.auf > .lp-dd-feld {
+    opacity: 1;
+    translate: -50% 0;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+  }
+  .lp-dd-karten {
+    display: grid;
+    grid-template-columns: repeat(4, 140px);
+    gap: 10px;
+  }
+  .lp-dd-zwei-spalten {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+  }
+}
+.lp-nav .lp-dd-karte {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 6px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--c-ink);
+  text-align: left;
+  transition: background-color var(--t-2) var(--ease);
+}
+.lp-dd-bild {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-bg);
+}
+.lp-dd-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--t-3) var(--ease);
+}
+.lp-dd-zwei img {
+  width: 70%;
+}
+.lp-dd-zwei i {
+  position: absolute;
+  right: 6%;
+  bottom: 14%;
+  width: 46%;
+  aspect-ratio: 1;
+  padding: 4%;
+  border-radius: 8px;
+  background: var(--c-surface);
+  box-shadow: var(--sh-2);
+}
+.lp-dd-ico {
+  display: grid;
+  place-items: center;
+  padding: 28%;
+  background: color-mix(in srgb, var(--c-accent) 14%, var(--c-surface));
+}
+.lp-dd-karte b,
+.lp-dd-liste b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lp-dd-karte small,
+.lp-dd-liste small {
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.lp-dd-liste {
+  display: grid;
+  gap: 2px;
+  min-width: 300px;
+}
+.lp-nav .lp-dd-liste button {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--c-ink);
+  text-align: left;
+  transition: background-color var(--t-2) var(--ease);
+}
+.lp-dd-liste svg {
+  justify-self: center;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c-primary) 7%, var(--c-surface));
+  color: var(--c-primary);
+}
+.lp-dd-liste span {
+  display: grid;
+  gap: 1px;
+}
+.lp-dd-liste em {
+  color: var(--c-accent-ink);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lp-nav .lp-dd-mehr,
+.lp-dd-fuss button {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--c-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lp-dd-fuss {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--c-line);
+}
+.lp-dd-fuer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 12px 10px 2px;
+  border-top: 1px solid var(--c-line);
+}
+.lp-dd-fuer span {
+  margin-right: 4px;
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.lp-nav .lp-dd-fuer button {
+  padding: 6px 12px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .lp-nav .lp-dd-karte:hover,
+  .lp-nav .lp-dd-liste button:hover {
+    background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+  }
+  .lp-dd-karte:hover .lp-dd-bild img {
+    scale: 1.04;
+  }
+  .lp-nav .lp-dd-fuer button:hover {
+    border-color: var(--c-primary);
+  }
+  .lp-nav .lp-dd-mehr:hover,
+  .lp-dd-fuss button:hover {
+    background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+  }
+}
+body:not(.neu) .lp-nav [data-nur-neu] {
+  display: none;
+}
+/* Mittlere Breiten: Links etwas enger, damit alles in eine Zeile passt */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .lp-nav-links button {
+    padding: 10px 9px;
+    font-size: 14px;
+  }
+  .lp .lp-nav .lp-nav-cta {
+    padding: 0 16px;
+  }
+}
+/* Handy/Tablet: Felder klappen im Menü als Akkordeon auf */
+@media (max-width: 960px) {
+  .lp-nav-links {
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .lp-dd > .lp-dd-knopf {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .lp-dd-feld {
+    display: none;
+    padding: 0 6px 10px;
+  }
+  .lp-dd.auf > .lp-dd-feld {
+    display: block;
+  }
+  .lp-dd-karten {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .lp-dd-karte .lp-dd-bild {
+    aspect-ratio: 16 / 10;
+  }
+  .lp-dd-liste {
+    min-width: 0;
+  }
+  .lp-nav .lp-dd-liste button {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    padding: 8px;
+  }
+}
+
+/* ---------- Saison-Band über der Navigation ---------- */
+.lp > .lp-saison {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: var(--rahmen-weite, calc(100% - 32px));
+  margin: 10px auto -4px;
+  padding: 8px 10px 8px 18px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-surface);
+  font: 500 13.5px/1.3 var(--f-ui);
+}
+.lp-saison-punkt {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-accent) 30%, transparent);
+}
+.lp-saison b {
+  font-weight: 650;
+}
+.lp-saison-mehr {
+  color: color-mix(in srgb, var(--c-surface) 78%, transparent);
+}
+.lp-saison button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.lp-saison-los {
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-weight: 600 !important;
+  transition: background-color var(--t-2) var(--ease);
+}
+.lp-saison-zu {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+}
+@media (hover: hover) {
+  .lp-saison-los:hover {
+    background: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface));
+  }
+  .lp-saison-zu:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--c-surface) 14%, transparent);
+  }
+}
+@media (max-width: 720px) {
+  .lp-saison-mehr {
+    display: none;
+  }
+  .lp > .lp-saison {
+    justify-content: space-between;
+  }
+}
+
+/* ---------- Anlässe: für wen? ---------- */
+.lp-fuer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 22px;
+}
+.lp-fuer button {
+  padding: 8px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 500 14px var(--f-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--t-2) var(--ease),
+    color var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease);
+}
+.lp-fuer button.on {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-surface);
+}
+body:not(.neu) .lp-fuer {
+  display: none;
+}
+.occ-landing[data-fuer="paar"] button:not([data-fuer~="paar"]),
+.occ-landing[data-fuer="familie"] button:not([data-fuer~="familie"]),
+.occ-landing[data-fuer="freunde"] button:not([data-fuer~="freunde"]),
+.occ-landing[data-fuer="selbst"] button:not([data-fuer~="selbst"]),
+.occ-landing[data-fuer="firma"] button:not([data-fuer~="firma"]) {
+  display: none;
+}
+
+/* ---------- An deiner Wand ---------- */
+.lp-wand {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+}
+.lp-wand-bild {
+  display: grid;
+  place-items: center;
+}
+.lp-wand-handy {
+  width: min(300px, 100%);
+  padding: 10px;
+  border-radius: 38px;
+  background: var(--c-ink);
+  box-shadow: var(--sh-3);
+}
+.lp-wand-foto {
+  position: relative;
+  aspect-ratio: 9 / 15;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, transparent 74%, color-mix(in srgb, var(--c-ink) 14%, var(--c-bg)) 74%),
+    linear-gradient(160deg, color-mix(in srgb, var(--c-accent) 10%, var(--c-bg)), var(--c-bg));
+  container-type: inline-size;
+}
+.lp-wand-tuer {
+  position: absolute;
+  left: 6%;
+  bottom: 26%;
+  width: 26%;
+  height: 52%;
+  border: 2px solid color-mix(in srgb, var(--c-ink) 22%, transparent);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+.lp-wand-mass {
+  position: absolute;
+  left: 6%;
+  bottom: 80%;
+  display: flex;
+  align-items: center;
+  width: 26%;
+}
+.lp-wand-mass i {
+  flex: 1;
+  height: 0;
+  border-top: 1.5px dashed var(--c-accent-ink);
+}
+.lp-wand-mass i::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 30%, transparent);
+  animation: lp-wand-punkt 2.4s var(--ease) infinite;
+}
+.lp-wand-mass i:last-child::before {
+  margin-left: auto;
+  animation-delay: 1.2s;
+}
+@keyframes lp-wand-punkt {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-accent) 12%, transparent);
+  }
+}
+.lp-wand-mass b {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-accent-ink);
+  font: 700 10px var(--f-ui);
+}
+.lp-wand-poster {
+  position: absolute;
+  left: 50%;
+  bottom: 44%;
+  width: 34%;
+  aspect-ratio: 3 / 4;
+  border: 2.2cqw solid var(--c-ink);
+  background: var(--c-surface);
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--c-ink) 60%, transparent);
+  animation: lp-wand-schieb 6s var(--ease) infinite;
+}
+.lp-wand-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@keyframes lp-wand-schieb {
+  0%, 20% { translate: 0 0; }
+  45%, 70% { translate: 14% 0; }
+}
+.lp-wand-poster::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 1.5px dashed var(--c-primary);
+  border-radius: 4px;
+}
+.lp-wand-kommode {
+  position: absolute;
+  left: 38%;
+  right: 8%;
+  bottom: 22%;
+  height: 16%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c-ink) 62%, var(--c-bg));
+}
+.lp-wand-kommode::before,
+.lp-wand-kommode::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 4px;
+  height: 10px;
+  background: color-mix(in srgb, var(--c-ink) 70%, var(--c-bg));
+}
+.lp-wand-kommode::before {
+  left: 8%;
+}
+.lp-wand-kommode::after {
+  right: 8%;
+}
+.lp-wand-etikett {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  translate: -50% 0;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 600 10.5px var(--f-ui);
+  white-space: nowrap;
+  box-shadow: var(--sh-1);
+}
+.lp-wand-leiste {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0 4px;
+}
+.lp-wand-leiste span {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  font: 500 10.5px var(--f-ui);
+}
+.lp-wand-leiste .an {
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+.lp-wand-txt h2 em {
+  color: var(--c-accent-ink);
+}
+.lp-wand-schritte {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 26px;
+  padding: 0;
+  list-style: none;
+  counter-reset: wand;
+}
+.lp-wand-schritte li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 14px;
+  counter-increment: wand;
+}
+.lp-wand-schritte li::before {
+  content: counter(wand);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-primary) 9%, var(--c-surface));
+  color: var(--c-primary);
+  font: 700 15px var(--f-ui);
+}
+.lp-wand-schritte b {
+  font: 600 16px var(--f-ui);
+}
+.lp-wand-schritte span {
+  color: var(--c-muted);
+  font-size: 14.5px;
+}
+.lp-wand-aktion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+.lp-wand-aktion small {
+  color: var(--c-muted);
+  font-size: 13px;
+}
+@media (max-width: 860px) {
+  .lp-wand {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-wand-handy {
+    width: min(250px, 72%);
+  }
+}
+
+/* ---------- Welche Größe passt? ---------- */
+.lp-gr {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+.lp-gr-wahl {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.lp-gr-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lp-gr-gruppe button {
+  padding: 9px 16px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 500 14px var(--f-ui);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--t-2) var(--ease),
+    color var(--t-2) var(--ease),
+    border-color var(--t-2) var(--ease);
+}
+.lp-gr-gruppe button.on {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+  color: var(--c-surface);
+}
+.lp-gr-moebel button.on {
+  background: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
+  color: var(--c-primary);
+}
+.lp-gr-daten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 4px 0 0;
+}
+.lp-gr-daten dt {
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+.lp-gr-daten dd {
+  margin: 2px 0 0;
+  font: 600 19px var(--f-ui);
+  font-variant-numeric: lining-nums;
+}
+.lp-gr-tipp {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.lp-gr-tipp b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .lp-gr-gruppe button:not(.on):hover,
+  .lp-fuer button:not(.on):hover {
+    border-color: var(--c-primary);
+  }
+}
+/* Wand: 340 × 230 cm, alles in echten Zentimetern (--u = 1 cm) */
+.lp-gr-wand {
+  --u: calc(100cqw / 340);
+  --zeit: 0.5s;
+  position: relative;
+  aspect-ratio: 340 / 230;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c-accent) 8%, var(--c-bg)), var(--c-bg));
+  container-type: inline-size;
+}
+.lp-gr-boden {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(8 * var(--u));
+  background: color-mix(in srgb, var(--c-ink) 12%, var(--c-bg));
+}
+.lp-gr-poster {
+  position: absolute;
+  left: 50%;
+  bottom: calc((8 + var(--mh) + 22) * var(--u));
+  width: calc(var(--b) * var(--u));
+  height: calc(var(--h) * var(--u));
+  translate: -50% 0;
+  border: calc(1.6 * var(--u)) solid var(--c-ink);
+  background: var(--c-surface);
+  box-shadow: 0 calc(3 * var(--u)) calc(6 * var(--u)) calc(-2 * var(--u)) color-mix(in srgb, var(--c-ink) 45%, transparent);
+  transition:
+    width var(--zeit) var(--ease),
+    height var(--zeit) var(--ease),
+    bottom var(--zeit) var(--ease);
+}
+.lp-gr-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lp-gr-poster small {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 600 11px var(--f-ui);
+  white-space: nowrap;
+  box-shadow: var(--sh-1);
+  z-index: 2;
+}
+.lp-gr-m {
+  position: absolute;
+  left: 50%;
+  bottom: calc(8 * var(--u));
+  width: calc(var(--mb) * var(--u));
+  height: calc(var(--mh) * var(--u));
+  translate: -50% 0;
+  transition:
+    width var(--zeit) var(--ease),
+    height var(--zeit) var(--ease);
+}
+/* Sofa: Sitz, Lehne, Armlehnen, Füße */
+.lp-gr-sofa {
+  border-radius: calc(6 * var(--u)) calc(6 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u));
+  background: color-mix(in srgb, var(--c-primary) 72%, var(--c-bg));
+}
+.lp-gr-sofa::before,
+.lp-gr-sofa::after {
+  content: "";
+  position: absolute;
+  bottom: calc(6 * var(--u));
+  width: calc(16 * var(--u));
+  height: calc(60 * var(--u));
+  border-radius: calc(6 * var(--u));
+  background: color-mix(in srgb, var(--c-primary) 84%, var(--c-ink));
+}
+.lp-gr-sofa::before {
+  left: calc(-4 * var(--u));
+}
+.lp-gr-sofa::after {
+  right: calc(-4 * var(--u));
+}
+.lp-gr-sofa i {
+  position: absolute;
+  left: calc(14 * var(--u));
+  right: calc(14 * var(--u));
+  bottom: calc(6 * var(--u));
+  height: calc(36 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: color-mix(in srgb, var(--c-primary) 60%, var(--c-bg));
+}
+/* Sideboard: Korpus mit Türen und Beinen */
+.lp-gr-sideboard {
+  bottom: calc(8 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 1px), color-mix(in srgb, var(--c-ink) 30%, transparent) 0 calc(33.3% + 1px), transparent 0 calc(66.6% - 1px), color-mix(in srgb, var(--c-ink) 30%, transparent) 0 calc(66.6% + 1px), transparent 0) 0 calc(12 * var(--u)) / 100% calc(100% - 20 * var(--u)) no-repeat,
+    color-mix(in srgb, var(--c-accent) 28%, color-mix(in srgb, var(--c-ink) 40%, var(--c-bg)));
+}
+.lp-gr-sideboard i {
+  position: absolute;
+  inset: auto 0 calc(-0.1 * var(--u)) 0;
+  height: calc(12 * var(--u));
+  background:
+    linear-gradient(90deg, transparent calc(8 * var(--u)), var(--c-ink) 0 calc(10.5 * var(--u)), transparent 0 calc(100% - 10.5 * var(--u)), var(--c-ink) 0 calc(100% - 8 * var(--u)), transparent 0);
+  background-color: var(--c-bg);
+  opacity: 0.85;
+}
+.lp-gr-pflanze {
+  position: absolute;
+  right: calc(18 * var(--u));
+  bottom: calc(8 * var(--u));
+  width: calc(26 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: calc(4 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u));
+  background: color-mix(in srgb, var(--c-accent) 40%, var(--c-bg));
+}
+.lp-gr-pflanze::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 85%;
+  width: calc(60 * var(--u));
+  height: calc(90 * var(--u));
+  translate: -50% 0;
+  border-radius: 50% 50% 45% 45%;
+  background: color-mix(in srgb, var(--c-primary) 55%, var(--c-bg));
+  opacity: 0.85;
+}
+@media (max-width: 860px) {
+  .lp-gr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-gr-wand {
+    order: -1;
+  }
+}
+
+/* ---------- Fußzeile mit Spalten ---------- */
+.lp-foot-spalten {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  text-align: left;
+}
+.lp-foot-marke {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 10px;
+}
+.lp-foot-marke b {
+  color: var(--c-ink);
+  font: 650 18px var(--f-ui);
+  letter-spacing: -0.015em;
+}
+.lp-foot-marke p {
+  max-width: 30ch;
+  margin: 0 0 6px;
+  color: var(--c-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lp-foot-spalten nav {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+}
+.lp-foot-spalten h3 {
+  margin: 0 0 8px;
+  color: var(--c-ink);
+  font: 600 13px var(--f-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lp-foot-spalten nav a,
+.lp-foot-spalten nav button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+  font: 400 14px var(--f-ui);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--t-2) var(--ease);
+}
+.lp-foot-spalten nav .orte-link {
+  margin-top: 4px;
+  color: var(--c-primary);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .lp-foot-spalten nav a:hover,
+  .lp-foot-spalten nav button:hover {
+    color: var(--c-ink);
+  }
+}
+.lp-foot-unten {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--c-line);
+  color: var(--c-muted);
+}
+body:not(.neu) .lp-foot-spalten [data-nur-neu] {
+  display: none;
+}
+@media (max-width: 960px) {
+  .lp-foot-spalten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-foot-marke {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-wand-poster,
+  .lp-wand-mass i::before {
+    animation: none;
+  }
+  .lp-gr-wand {
+    --zeit: 0s;
+  }
+}
+.lp > footer.lp-foot {
+  display: block;
+  text-align: left;
+  font-size: 13px;
+}
+
+/* Feinschliff Navigation/Saison: Editor-Regeln (aside, nav-Knöpfe) überstimmen */
+.lp > aside.lp-saison {
+  flex-direction: row;
+  order: 0;
+  overflow: visible;
+  border: 0;
+  text-align: left;
+}
+.lp-nav .lp-dd-karte,
+.lp-nav .lp-dd-liste button {
+  white-space: normal;
+}
+.lp-nav .lp-dd-karte {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.lp-dd-bild {
+  width: 100%;
+}
+.lp-dd-bild img {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.lp-dd-zwei img {
+  max-width: 70%;
+}
+.lp-dd-liste span {
+  min-width: 0;
+}
+@media (min-width: 961px) {
+  .lp-dd-zwei-spalten {
+    grid-template-columns: repeat(2, 280px);
+  }
+}
+.lp-dd-ico svg {
+  width: 56px;
+  height: 56px;
+}
+@media (max-width: 720px) {
+  .lp > aside.lp-saison {
+    gap: 8px;
+    padding: 6px 6px 6px 14px;
+    font-size: 12.5px;
+  }
+  .lp-saison b,
+  .lp-saison-los {
+    white-space: nowrap;
+  }
+  .lp-saison-los {
+    padding: 6px 12px;
+  }
+}

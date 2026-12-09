@@ -21,7 +21,7 @@ function lookAus(id: string): Look {
 	// auf dunklem Papier zur hellen Seite hin aufgehellt, Feldwege näher an die Nebenstraßen
 	const dunkel = hell(f.bg) < 0.25;
 	// hell: zur dunkelsten Farbe des Stils hin (Königsblau → kräftiges Blau statt Grau), dunkel: zu Weiß
-	const tief = [f.hausRand, f.neben, f.wasser].filter((x) => x && x.startsWith('#')).sort((x, y) => hell(x) - hell(y))[0] || '#000000';
+	const tief = [f.hausRand, f.neben, f.wasser].filter((x): x is string => !!x && x.startsWith('#')).sort((x, y) => hell(x) - hell(y))[0] || '#000000';
 	const gegen = dunkel ? '#ffffff' : tief;
 	const rand = f.hausRand ? `color-mix(in srgb, ${f.hausRand} ${dunkel ? 62 : 55}%, ${gegen})` : '';
 	const haus = f.haus || (f.hausRand ? `color-mix(in srgb, ${f.hausRand} ${dunkel ? 28 : 16}%, ${f.bg})` : '');
