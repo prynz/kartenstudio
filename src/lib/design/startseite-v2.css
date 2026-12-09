@@ -4089,9 +4089,7 @@ header:has(~ .app #landing:not(.hidden)) {
   mask-image: linear-gradient(90deg, transparent, #000 14%);
   aspect-ratio: 1;
   container-type: inline-size;
-  /* Parallax: nur verschieben (fertiges Bild), nie vergrößern */
-  transform: translate3d(calc(var(--nx) * -12px), calc(var(--p) * 80px + var(--ny) * -6px), 0);
-  will-change: transform;
+  /* bewusst KEIN Parallax/will-change: als verschobene Ebene wird das Foto samt Poster weich (Bruchteil-Pixel) */
 }
 .lp-h4-foto > img {
   display: block;
@@ -4476,7 +4474,6 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien.galerie,
 .lp-h4-satz.galerie {
   animation: hk-galerie 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards; /* „backwards“, nicht „both“ (siehe Blende) */
-  will-change: opacity;
 }
 .lp-h4-linien.galerie.weg,
 .lp-h4-herz.galerie.weg,

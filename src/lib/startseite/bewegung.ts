@@ -31,7 +31,8 @@ export function startseiteBewegung(landing: HTMLElement) {
   const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const maus = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const hero = landing.querySelector<HTMLElement>(".lp-hero3");
-  const buehne = landing.querySelector<HTMLElement>(".lp-buehne, .lp-h4-raum");
+  // Neigung mit der Maus nur für die alte Bühne – das Raumfoto (Hero 4) bleibt still und scharf
+  const buehne = landing.querySelector<HTMLElement>(".lp-buehne");
   const band = landing.querySelector<HTMLElement>(".lp-laufband");
   const spur = band?.querySelector<HTMLElement>(".lp-lb-spur");
   const aufraeumen: (() => void)[] = [];
