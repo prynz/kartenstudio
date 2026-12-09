@@ -4337,7 +4337,7 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-linien .hk-haus path {
   fill: var(--hk-haus, none);
   stroke: var(--hk-hausrand, color-mix(in srgb, var(--c-ink) 55%, var(--c-surface)));
-  stroke-width: 0.8;
+  stroke-width: var(--hk-hausdick, 0.8);
 }
 .lp-h4-linien .hk-weg {
   stroke: var(--hk-weg, color-mix(in srgb, var(--c-ink) 60%, var(--c-surface)));

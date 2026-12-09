@@ -5,22 +5,38 @@ import { LIVE_STILE } from '../karte/live-stile.js';
 
 export type Look = { id: string; name: string; vars: string };
 
+/** relative Helligkeit 0…1 einer #rrggbb-Farbe */
+function hell(hex: string) {
+	const n = parseInt(hex.slice(1), 16);
+	return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+}
+
 /** Stil → CSS-Variablen für das Karten-SVG (siehe .lp-h4-linien in startseite-v2.css) */
 function lookAus(id: string): Look {
 	const s = LIVE_STILE.find((x: any) => x.id === id);
 	const f = s?.farben;
 	// „poster“ = der Look aus dem Foto (Farben aus den Design-Tokens, keine Variablen nötig)
 	if (!f) return { id: 'poster', name: 'Poster', vars: '' };
+	// Kleine Karten (Dörfer) im Foto: Häuser und Wege sonst zu schwach → Häuser als Flächen + kräftigerer Rand,
+	// auf dunklem Papier zur hellen Seite hin aufgehellt, Feldwege näher an die Nebenstraßen
+	const dunkel = hell(f.bg) < 0.25;
+	// hell: zur dunkelsten Farbe des Stils hin (Königsblau → kräftiges Blau statt Grau), dunkel: zu Weiß
+	const tief = [f.hausRand, f.neben, f.wasser].filter((x) => x && x.startsWith('#')).sort((x, y) => hell(x) - hell(y))[0] || '#000000';
+	const gegen = dunkel ? '#ffffff' : tief;
+	const rand = f.hausRand ? `color-mix(in srgb, ${f.hausRand} ${dunkel ? 62 : 55}%, ${gegen})` : '';
+	const haus = f.haus || (f.hausRand ? `color-mix(in srgb, ${f.hausRand} ${dunkel ? 28 : 16}%, ${f.bg})` : '');
+	const weg = dunkel ? `color-mix(in srgb, ${f.weg} 45%, ${f.neben})` : f.weg;
 	const v: Record<string, string> = {
 		bg: f.bg,
 		gruen: f.gruen || 'transparent',
 		wasser: f.wasser || 'transparent',
 		fluss: f.fluss || f.wasserRand || f.wasser || 'transparent',
-		haus: f.haus || 'none',
-		hausrand: f.hausRand || 'none',
-		weg: f.weg,
+		haus: haus || 'none',
+		hausrand: rand || 'none',
+		weg,
+		hausdick: dunkel ? '1.15' : '0.95',
 		bahn: f.bahn,
-		neben: f.neben,
+		neben: dunkel ? `color-mix(in srgb, ${f.neben} 65%, ${f.haupt})` : f.neben,
 		mittel: f.mittel,
 		haupt: f.haupt,
 		grenze: f.grenze || f.mittel,

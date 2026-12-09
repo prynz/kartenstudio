@@ -288,6 +288,7 @@
 	}
 	/** Fortschrittsbalken pausiert, solange man mit der Galerie beschäftigt ist */
 	let schauHalt = $state(false);
+	let schauFokus = $state(false); // nur Tastatur-Fokus hält an – nach einem Klick bleibt der Knopf fokussiert
 	/** „Poster gestalten“ mit gefundenem Ort → direkt in den Editor, gleicher Ausschnitt, gerade gezeigter Stil */
 	async function heroGestalten(e: MouseEvent) {
 		if (!(e.target as HTMLElement).closest('#lgo') || !trefferPasst()) return;
@@ -1132,7 +1133,7 @@
 </div>
 </div>
 {#await import('#lib/startseite/hero-schaufenster.ts') then { SCHAUFENSTER }}
-<div class="lp-h4-galerie" class:an={tippModus ? heroKarten.some((x) => !x.weg) : !!schau} class:halt={schauHalt || !fotoSichtbar} role="group" aria-label={tippModus ? 'Designs für deinen Ort' : 'Beispiel-Poster'} onpointerenter={() => (schauHalt = true)} onpointerleave={() => (schauHalt = false)} onfocusin={() => (schauHalt = true)} onfocusout={() => (schauHalt = false)}>
+<div class="lp-h4-galerie" class:an={tippModus ? heroKarten.some((x) => !x.weg) : !!schau} class:halt={schauHalt || schauFokus || !fotoSichtbar} role="group" aria-label={tippModus ? 'Designs für deinen Ort' : 'Beispiel-Poster'} onpointerenter={() => (schauHalt = true)} onpointerleave={() => (schauHalt = false)} onfocusin={(e) => (schauFokus = (e.target as HTMLElement).matches(':focus-visible'))} onfocusout={() => (schauFokus = false)}>
 <div class="lp-h4-g-wechsel" aria-live="polite">{#key tippModus ? `d${designNr}` : schauNr}<div class="lp-h4-g-text" in:fade={{ duration: reinesFoto() ? 0 : 900, easing: cubicInOut }} out:fade={{ duration: reinesFoto() ? 0 : 700, easing: cubicInOut }}>{#if tippModus}<b>{tippName.name}</b><span>{[tippName.sub, aktStilName].filter(Boolean).join(' · ')}</span>{:else}<b>{schau?.name}</b><span>{schau?.sub} · {schauStil}</span>{/if}</div>{/key}</div>
 <div class="lp-h4-g-aktion">
 <button type="button" class="lp-h4-g-los" onclick={() => (tippModus ? ortGestalten() : schauGestalten())}>Gestalten<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
