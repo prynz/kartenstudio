@@ -262,7 +262,10 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 	const R = Math.min(m * 0.44, Math.max(m * 0.25, (h * 0.96 - symH - symAbst) / 2));
 	const block = 2 * R + symAbst + symH;
 	const cx = x + w / 2,
-		cy = sym ? y + (h - block) / 2 + R : y + h / 2;
+		// Freier Platz kommt nach oben: das Monogramm rückt nah an den Titel darunter (sonst wirkt
+		// die Lücke zwischen Symbol und Text zu groß), die Unterkante des Blocks liegt auf der Unterkante der Fläche
+		frei = Math.max(0, h - block),
+		cy = sym ? y + frei + R : y + h / 2;
 	// Größe: im Kreis passt der äußerste Stern mit Abstand hinein, sonst füllt es 78 % der Fläche
 	const s = kreis ? (R * 0.8) / f.rmax : Math.min((w * 0.78) / Math.max(f.b, 0.2), ((sym ? 2 * R : h) * 0.82) / Math.max(f.h, 0.2));
 	const X = (/** @type {number} */ u) => cx + u * s,
