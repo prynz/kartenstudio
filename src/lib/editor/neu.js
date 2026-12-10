@@ -64,7 +64,7 @@ export function neuAnwenden(S) {
 	const c = app.DATA && app.DATA.center;
 	if (st.luftbild && c && !inBayern(c[0], c[1])) st = liveStil('stadtplan');
 	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen) };
-	if (S.preset !== st.vorlage || S.design !== 'stadtplan') stilFarben(S, st.vorlage);
+	if (S.preset !== st.vorlage || S.design !== 'stadtplan' || (st.papier && S.bg !== st.papier)) stilFarben(S, st.vorlage, st);
 	// Himmel-Motive: Papier und Schrift aus ihrer Farbwelt (2er-Set-Himmel bringt eigene Farben mit)
 	if (himmelMotiv(S) && !(S.sky && S.sky.theme === 'eigen' && !S.sky.fid && S.motif === 'sterne')) farbeAnwenden(S);
 	return S;
@@ -72,20 +72,23 @@ export function neuAnwenden(S) {
 
 /**
  * Papier- und Schriftfarbe des Posters passend zum Kartenstil (aus der alten Vorlage des Stils).
- * @param {any} S @param {string} vorlage
+ * @param {any} S @param {string} vorlage @param {import('../karte/live-stile.js').LiveStil} [st] Stil (eigenes Papier/eigene Schrift)
  */
-function stilFarben(S, vorlage) {
+function stilFarben(S, vorlage, st) {
 	const P = /** @type {any} */ (PRESETS)[vorlage] || PRESETS.stadtplan;
 	S.preset = vorlage;
 	S.bg = !P.bg || P.bg === 'none' ? '#ffffff' : P.bg;
 	applyDesign(S, 'stadtplan', P, true);
+	// Stile mit eigenem Papier/eigener Schrift (z. B. Topografie) – ohne eigene Vorlage im alten Editor
+	if (st && st.papier) S.bg = st.papier;
+	if (st && st.schrift) S.title.color = S.sub.color = st.schrift;
 }
 
 /** Kartenstil wählen (Bereich „Stil“) @param {any} S @param {string} id */
 export function stilSetzen(S, id) {
 	const st = liveStil(id);
 	S.karte = { ...(S.karte || {}), stil: st.id };
-	stilFarben(S, st.vorlage);
+	stilFarben(S, st.vorlage, st);
 }
 
 /** Aktueller Kartenstil + Höhenlinien */

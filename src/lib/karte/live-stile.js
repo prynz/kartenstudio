@@ -14,7 +14,7 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string }} LiveStil
  */
 
 /** @type {LiveStil[]} */
@@ -53,6 +53,27 @@ export const LIVE_STILE = [
 		id: 'waldgruen', name: 'Waldgrün', desc: 'Tannengrün, Moos und Nebel.', art: 'gezeichnet', vorlage: 'wald', archiv: 'wald',
 		farben: { bg: '#eef0e6', gruen: '#b7cba0', wasser: '#9fc4c9', wasserRand: '#7fa8ae', fluss: '#7fa8ae', haus: '#c7d1bb', hausRand: '#2f4a36', haupt: '#1f3a2b', mittel: '#4f6b55', neben: '#4f6b55', weg: '#8ea18f', bahn: '#4f6b55', grenze: '#8ea18f', hoehe: 'rgba(47,74,54,.35)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
 	},
+	{
+		id: 'glut', name: 'Glut', desc: 'Straßen glühen orange auf Schwarz – wie eine Stadt bei Nacht von oben.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b0907', schrift: '#f3d9a6',
+		farben: { bg: '#0b0907', gruen: '#120d09', wasser: '#1c120c', fluss: '#3a2414', haus: null, hausRand: '#2a1a10', haupt: '#ff7a2e', mittel: '#f26a1f', neben: '#a8481a', weg: '#5a2c14', bahn: '#5a2c14', grenze: '#5a2c14', hoehe: 'rgba(255,122,46,.3)', glut: '#ff6a1a', b: { haupt: 1.1, neben: 0.9, weg: 1.2, haus: 0.6 } }
+	},
+	{
+		id: 'mosaik', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
+		farben: { bg: '#f1e8d8', gruen: '#1fa56b', gruenKlassen: ['grass'], wasser: '#f1e8d8', wasserRand: '#1c1c1c', fluss: '#1c1c1c', flaechen: { commercial: '#e7317a', retail: '#e7317a', industrial: '#f6b13d', railway: '#f6b13d', school: '#18a7b5', university: '#18a7b5', college: '#18a7b5', kindergarten: '#18a7b5', hospital: '#e7317a', cemetery: '#1fa56b', stadium: '#f6b13d', pitch: '#1fa56b', playground: '#f6b13d', garages: '#18a7b5' }, haus: null, hausRand: '#1c1c1c', haupt: '#1c1c1c', mittel: '#1c1c1c', neben: '#1c1c1c', weg: '#1c1c1c', bahn: '#1c1c1c', grenze: '#1c1c1c', hoehe: 'rgba(28,28,28,.3)', b: { haupt: 1.8, neben: 1.6, weg: 1.1, haus: 0.5 } }
+	},
+	{
+		id: 'kontrast', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
+		farben: { bg: '#121212', gruen: null, wasser: '#262626', wasserRand: '#5a5a5a', fluss: '#5a5a5a', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f2f2f2', weg: '#bdbdbd', bahn: '#8a8a8a', grenze: '#6a6a6a', hoehe: 'rgba(255,255,255,.25)', b: { haupt: 1.8, neben: 1.9, weg: 1.3 } }
+	},
+	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
+	{
+		id: 'topoNacht', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
+		farben: { bg: '#0d0f12', gruen: null, wasser: '#14171c', wasserRand: '#2c323b', fluss: '#2c323b', haus: null, hausRand: null, haupt: '#b8862b', mittel: '#3a3e45', neben: '#25282e', weg: '#1d2025', bahn: '#25282e', grenze: '#3a3e45', hoehe: 'rgba(220,220,220,.5)', b: { haupt: 0.75, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(215,215,215,.30)', mittel: 'rgba(225,225,225,.55)', haupt: 'rgba(240,240,240,.78)', b: 1 } }
+	},
+	{
+		id: 'topoGrau', name: 'Topografie Grau', desc: 'Weiße Höhenlinien auf Schiefergrau, feine Linien gestrichelt – klar wie eine Wanderkarte.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4a4b4e', schrift: '#ffffff',
+		farben: { bg: '#4a4b4e', gruen: null, wasser: '#424346', wasserRand: 'rgba(255,255,255,.35)', fluss: 'rgba(255,255,255,.35)', haus: null, hausRand: null, haupt: 'rgba(255,255,255,.4)', mittel: 'rgba(255,255,255,.22)', neben: 'rgba(255,255,255,.13)', weg: 'rgba(255,255,255,.08)', bahn: 'rgba(255,255,255,.13)', grenze: 'rgba(255,255,255,.3)', hoehe: 'rgba(255,255,255,.6)', b: { haupt: 0.8, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(255,255,255,.55)', mittel: 'rgba(255,255,255,.8)', haupt: '#ffffff', b: 1.1, strich: true } }
+	},
 	// ---------- Landkarte ----------
 	{ id: 'strassenkarte', name: 'Straßenkarte', desc: 'Wie eine gedruckte Straßenkarte: Gebäude, Parks, Wasser in natürlichen Farben.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'liberty', url: 'liberty', hoehe: 'rgba(140,110,70,.45)' },
 	{ id: 'hellgrau', name: 'Hellgrau', desc: 'Dezente Grautöne – ruhig und modern, passt zu jedem Raum.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'positron', url: 'positron', hoehe: 'rgba(120,120,120,.4)', hausRand: '#bdbdb8' },
@@ -81,7 +102,7 @@ let demLib = null;
  * Höhenlinien-Quelle einmalig vorbereiten (lädt den kleinen Rechenbaustein erst bei Bedarf).
  * @param {any} lib MapLibre
  */
-async function hoehenQuelle(lib) {
+async function hoehenQuelle(lib, topo = false) {
 	if (!DEM) {
 		const mod = /** @type {any} */ (await import('maplibre-contour'));
 		const mlc = mod.default || mod;
@@ -96,7 +117,10 @@ async function hoehenQuelle(lib) {
 		tiles: [
 			DEM.contourProtocolUrl({
 				// [feine, kräftige] Linie in Metern je Zoomstufe
-				thresholds: { 7: [200, 1000], 9: [100, 500], 11: [50, 250], 12: [20, 100], 14: [10, 50] },
+				// Topografie-Stile: dichter, mit drei Stufen (fein · mittel · kräftig)
+				thresholds: topo
+					? { 7: [50, 250, 500], 9: [25, 100, 250], 11: [10, 50, 100], 12: [5, 25, 50], 14: [5, 25, 50] }
+					: { 7: [200, 1000], 9: [100, 500], 11: [50, 250], 12: [20, 100], 14: [10, 50] },
 				elevationKey: 'ele',
 				levelKey: 'level',
 				contourLayer: 'hoehen'
@@ -201,7 +225,25 @@ export async function stilJSON(id, d, hoehen, lib, mitte) {
 		delete st.sprite;
 		delete st.glyphs;
 	}
-	if (hoehen) {
+	const topo = S.farben && S.farben.topo;
+	if (topo) {
+		// Höhenlinien sind hier das eigentliche Motiv → immer an und über allem
+		st.sources.topo = await hoehenQuelle(lib, true);
+		const f = topo.b || 1;
+		/** @param {string} id @param {number} lv @param {string} farbe @param {number[][]} w @param {number[]} [strich] */
+		const linie = (id, lv, farbe, w, strich) => {
+			/** @type {any} */
+			const l = { id, type: 'line', source: 'topo', 'source-layer': 'hoehen', filter: ['==', ['get', 'level'], lv], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': farbe, 'line-width': ['interpolate', ['linear'], ['zoom'], ...w.flatMap(([z, x]) => [z, +(x * f).toFixed(2)])] } };
+			if (strich) l.paint['line-dasharray'] = strich;
+			return l;
+		};
+		st.layers.push(
+			linie('topo-fein', 0, topo.fein, [[8, 0.35], [12, 0.55], [14, 0.8], [17, 1.2]], topo.strich ? [2.5, 2] : undefined),
+			linie('topo-mittel', 1, topo.mittel, [[8, 0.6], [12, 0.9], [14, 1.3], [17, 1.9]]),
+			linie('topo-haupt', 2, topo.haupt, [[8, 1], [12, 1.5], [14, 2.1], [17, 3]])
+		);
+	}
+	if (hoehen && !topo) {
 		st.sources.hoehen = await hoehenQuelle(lib);
 		const farbe = S.farben ? S.farben.hoehe : S.hoehe || 'rgba(140,110,70,.45)';
 		// Höhenlinien über Flächen, unter Häusern und Straßen

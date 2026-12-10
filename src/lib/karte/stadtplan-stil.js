@@ -12,7 +12,9 @@ import { KONFIG } from '../konfig.js';
  *   bg: string, gruen: string|null, wasser: string|null, wasserRand?: string|null, fluss: string,
  *   haus: string|null, hausRand: string|null, haupt: string, mittel: string, neben: string, weg: string,
  *   bahn: string, grenze: string, hoehe: string,
- *   b?: { haupt?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[]
+ *   b?: { haupt?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
+ *   topo?: { fein: string, mittel: string, haupt: string, b?: number, strich?: boolean },
+ *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>
  * }} Farben
  */
 
@@ -76,6 +78,11 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', L.gruenKlassen || ['grass', 'wood']]], paint: { 'fill-color': L.gruen } });
 		layers.push({ id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': L.gruen } });
 	}
+	// „Mosaik“: Nutzungsflächen (Gewerbe, Schulen, Friedhöfe …) als bunte Blöcke
+	if (L.flaechen) {
+		const k = Object.keys(L.flaechen);
+		layers.push({ id: 'flaechen', type: 'fill', source: 'omt', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', k]], paint: { 'fill-color': ['match', ['get', 'class'], ...k.flatMap((x) => [x, /** @type {any} */ (L.flaechen)[x]]), L.bg] } });
+	}
 	if (L.wasser) layers.push({ id: 'wasser', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': L.wasser } });
 	if (L.wasserRand) layers.push({ id: 'wasser-rand', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': L.wasserRand, 'line-width': breite([[10, 0.4], [14, 0.9], [18, 2]]) } });
 	layers.push(
@@ -86,7 +93,9 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		{ id: 'grenzen', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': L.grenze, 'line-width': breite([[3, 0.6], [8, 1.2], [14, 1.6]]) } }
 	);
 	if (L.haus) {
-		layers.push({ id: 'haeuser', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: sicht(opt.haeuser), paint: { 'fill-color': L.haus, 'fill-antialias': true } });
+		// „Mosaik“: einzelne Häuser bunt – Farbe nach Kennung (wirkt zufällig, bleibt aber bei jedem Neuzeichnen gleich)
+		const fuell = L.hausBunt ? ['match', ['%', ['to-number', ['id'], 0], L.hausBunt.length + 3], ...L.hausBunt.flatMap((c, i) => [i, c]), L.haus] : L.haus;
+		layers.push({ id: 'haeuser', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: sicht(opt.haeuser), paint: { 'fill-color': fuell, 'fill-antialias': true } });
 		// Rand als eigene, geglättete Linie – „fill-outline-color“ zeichnet MapLibre nur als
 		// ungeglättete 1-Pixel-Linie (wirkt treppig, auch im Druck)
 		if (L.hausRand)
@@ -94,6 +103,20 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 	} else if (L.hausRand) {
 		// Häuser nur als Umriss (wie beim Siegritz-Design)
 		layers.push({ id: 'haeuser', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 13, layout: { 'line-join': 'round', ...sicht(opt.haeuser) }, paint: { 'line-color': L.hausRand, 'line-width': breite([[13, 0.3], [15, 0.7], [18, 1.6]], b.haus || 1) } });
+	}
+	// „Glut“: weicher Lichtschein unter den Straßen (wie leuchtende Linien bei Nacht)
+	if (L.glut) {
+		const schein = (/** @type {any} */ l, /** @type {number} */ f, /** @type {number} */ op) => ({ ...l, id: l.id + '-glut', paint: { 'line-color': L.glut, 'line-width': breite(/** @type {any} */ (l)._st, f), 'line-blur': breite(/** @type {any} */ (l)._st, f * 0.8), 'line-opacity': op } });
+		const g = (/** @type {string} */ id, /** @type {string[]} */ k, /** @type {number[][]} */ st, /** @type {number} */ min) => ({ ...strasse(id, k, L.glut || '', st, min), _st: st });
+		for (const [l, f, op] of /** @type {[any, number, number][]} */ ([
+			[g('neben', ['minor', 'service'], [[11, 0.25], [14, 0.8], [16, 2], [18, 5]], 11), 3, 0.25],
+			[g('mittel', ['tertiary', 'secondary'], [[9, 0.4], [12, 0.9], [14, 1.6], [16, 3.5], [18, 8]], 8), 3.5, 0.45],
+			[g('haupt', ['primary', 'trunk', 'motorway'], [[7, 0.6], [10, 1.2], [12, 1.8], [14, 2.8], [16, 5], [18, 11]], 0), 4, 0.6]
+		])) {
+			const s = schein(l, f, op);
+			delete s._st;
+			layers.push(s);
+		}
 	}
 	layers.push(
 		strasse('bahn', ['rail', 'transit'], L.bahn, [[10, 0.4], [14, 0.8], [18, 2]], 10),

@@ -28,6 +28,7 @@ import { syncTools } from './bedienung.js';
 import { nachladenPruefen } from './nachladen.js';
 import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
+import { liveStil } from '../karte/live-stile.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
 // Berechnet, wo Karte, Balken und Text im Poster liegen – je nach Design (app.S.lay).
@@ -1226,6 +1227,7 @@ export function buildSVG(forExport) {
     let at = app.S.mode === 'std' ? (BASES[app.S.base].sat || (liveAn() && app.S.karte && app.S.karte.stil === 'luftbild')) ? 'Luftbild © Bayer. Vermessungsverwaltung (CC BY 4.0) · © OpenMapTiles · © OpenStreetMap-Mitwirkende' : '© OpenMapTiles · © OpenStreetMap-Mitwirkende' : '© OpenStreetMap-Mitwirkende';
     if (((app.S.hoehen && app.S.hoehen.on) || (app.S.fx && app.S.fx.relief && !perspektiveAn())) && app.S.mode !== 'std') at += ' · Höhen © EU-DEM';
     if (std3d() && (app.S.fx.relief || app.S.fx.gelaende)) at += ' · Höhen © EU-DEM';
+    if (liveAn() && app.S.karte && (app.S.karte.hoehen || (liveStil(app.S.karte.stil).farben || {}).topo)) at += ' · Höhen © EU-DEM';
     o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="11" fill="${col}" fill-opacity="0.75">${at}</text>`;
   }
   return o + '</svg>';

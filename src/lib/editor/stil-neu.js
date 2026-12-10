@@ -63,5 +63,9 @@ export function syncStilNeu() {
 			el.title = lb ? 'Amtliches Luftbild (40 cm) – Bayerische Vermessungsverwaltung' : 'Luftbilder gibt es bisher nur für Orte in Bayern';
 		}
 	});
-	/** @type {HTMLInputElement} */ ($('nsHoehen')).checked = !!(S.karte && S.karte.hoehen);
+	// Topografie-Stile haben ihre Höhenlinien schon eingebaut
+	const topo = !!(liveStil(akt).farben || {}).topo;
+	const h = /** @type {HTMLInputElement} */ ($('nsHoehen'));
+	h.checked = topo || !!(S.karte && S.karte.hoehen);
+	h.disabled = topo;
 }
