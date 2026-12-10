@@ -1044,10 +1044,10 @@
 </section>
 <section class="wz-pane" data-step="extras">
 <h3>Extras</h3>
-<div class="lab">Orte markieren</div>
-<p class="wz-hint">Herz, Pin oder Stern ins Poster setzen, an die richtige Stelle ziehen und auf Wunsch beschriften – z. B. „Unser erstes Date“.</p>
-<div class="wz-pinadd" id="wzPinAdd"></div>
-<div class="wz-pins" id="wzPins"></div>
+<div class="lab" data-nur-alt>Orte markieren</div>
+<p class="wz-hint" data-nur-alt>Herz, Pin oder Stern ins Poster setzen, an die richtige Stelle ziehen und auf Wunsch beschriften – z. B. „Unser erstes Date“.</p>
+<div class="wz-pinadd" id="wzPinAdd" data-nur-alt></div>
+<div class="wz-pins" id="wzPins" data-nur-alt></div>
 <div class="wz-sublab hidden" id="wzPinTextLab">Beschriftung zeigen</div>
 <div class="oa-seg wz-pintext hidden" id="wzPinText" role="group" aria-label="Beschriftung zeigen"><button type="button" data-v="karte">An der Markierung</button><button type="button" data-v="legende">Nummern + Legende unten</button></div>
 <div class="wz-haus" id="wzHausBox">
@@ -1056,8 +1056,8 @@
 <div class="wz-haus-akt"><button type="button" class="btn sm" id="wzHaus" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Haus im Poster antippen</span></button><button type="button" class="btn sm ghost hidden" id="wzHausWeg">Alle entfernen</button></div>
 <small class="wz-haus-info" id="wzHausInfo" aria-live="polite"></small>
 </div>
-<div class="wz-sublab" id="wzPinColLab">Farbe der Markierungen</div>
-<div class="mk-sw wz-pincol" id="wzPinCol"></div>
+<div class="wz-sublab" id="wzPinColLab" data-nur-alt>Farbe der Markierungen</div>
+<div class="mk-sw wz-pincol" id="wzPinCol" data-nur-alt></div>
 <div data-nur-alt>
 <div class="lab">Oberfläche &amp; Licht</div>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="fxPaper"><span>Papier-Struktur<small>Feine Körnung wie auf Naturpapier</small></span></label>

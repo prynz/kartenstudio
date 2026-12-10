@@ -13,6 +13,7 @@ import { liveStil } from '../karte/live-stile.js';
 import { DESIGNS } from '../themen/designs.js';
 import { TEXT_LAYOUTS } from './textlayout.js';
 import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
+import { markerSync } from './marker.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -69,8 +70,13 @@ const ZEILEN = [
 	{ id: 'koord', name: 'Koordinaten', icon: I.koord, schritt: 'text', el: 'koordinaten', auge: true, hinweis: 'Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an. Mit dem Auge blendest du sie ein oder aus.' },
 	{ id: 'note', name: 'Datum & Widmung', icon: I.widmung, schritt: 'text', inhalt: ['#wzNote', '#wzNoteIdeen'], el: 'widmung', auge: true },
 	{ id: 'pins', name: 'Markierungen', icon: I.pins, schritt: 'extras', inhalt: ['.wz-pane[data-step="extras"]'], el: 'pins', auge: true },
-	{ id: 'route', name: 'Route & Wanderung', icon: I.route, schritt: 'extras', inhalt: ['#rtFeat'], auge: true },
-	{ id: 'quelle', name: 'Quellenangabe', icon: I.schloss, schritt: '', el: 'quelle', fest: true, hinweis: '„© OpenStreetMap-Mitwirkende“ muss laut Lizenz auf jedem Druck stehen. Sie ist klein und dezent.' }
+	{ id: 'route', name: 'Route & Wanderung', icon: I.route, schritt: 'extras', inhalt: ['#rtFeat'], auge: true }
+];
+/** Gruppen = sichtbare Abschnitte der Liste (je eine Karte mit Nummer) */
+const GRUPPEN = [
+	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil'] },
+	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'koord', 'note'] },
+	{ id: 'extras', name: 'Persönlich', satz: 'Orte markieren, Wege zeigen', zeilen: ['pins', 'route'] }
 ];
 /** Bereichsname → Zeile, die goStep öffnet */
 const ZEILE_FUER = /** @type {Record<string,string>} */ ({ ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
@@ -115,7 +121,7 @@ function zustand(id) {
 	} else if (id === 'route') {
 		const da = !!(S.route && S.route.pts && S.route.pts.length);
 		Object.assign(r, { info: da ? 'eigene Strecke' : 'GPS-Datei laden oder selbst zeichnen', an: !(S.aus && S.aus.route), auge: da, sichtbar: karte });
-	} else if (id === 'quelle') r.info = 'Pflicht für Kartendaten – bleibt immer';
+	}
 	return r;
 }
 
@@ -140,28 +146,42 @@ function textTeil(k) {
 function bauen() {
 	const panes = document.querySelector('.wz-panes');
 	if (!panes || liste) return;
-	liste = document.createElement('ul');
-	liste.id = 'ebListe';
+	const L = document.createElement('div');
+	liste = L;
+	L.id = 'ebListe';
 	liste.className = 'eb-liste';
 	liste.setAttribute('aria-label', 'Ebenen deines Posters');
-	for (const Z of ZEILEN) {
-		const li = document.createElement('li');
-		li.className = 'eb-ebene';
-		li.dataset.id = Z.id;
-		li.innerHTML = `<div class="eb-zeile"><button type="button" class="eb-wahl" aria-expanded="false" data-eb-wahl="${Z.id}"><span class="eb-ico">${ico(Z.icon)}</span><span class="eb-name"><b>${Z.name}</b><small></small></span>${ico(I.pfeil, 16).replace('<svg', '<svg class="eb-pfeil"')}</button>${Z.auge ? `<button type="button" class="eb-auge" data-auge="${Z.id}">${ico(I.auge, 17)}</button>` : Z.fest ? `<span class="eb-fest" title="Immer im Poster">${ico(I.schloss, 14)}</span>` : ''}</div><div class="eb-koerper" hidden><div class="eb-einst" data-k="${Z.id}"></div></div>`;
-		const einst = /** @type {HTMLElement} */ (li.querySelector('.eb-einst'));
-		// vorhandene Einstellungen umhängen (bei Eingabefeldern das ganze Feld mit Beschriftung)
-		for (const sel of Z.inhalt || []) {
-			// auch in schon gebauten Zeilen suchen (die Liste hängt erst am Ende in der Seite)
-			let el = /** @type {HTMLElement|null} */ (liste.querySelector(sel) || document.querySelector(sel));
-			if (!el) continue;
-			if (el.matches('input')) el = /** @type {HTMLElement} */ (el.closest('label') || el);
-			einst.appendChild(el);
+	GRUPPEN.forEach((G, gi) => {
+		const sec = document.createElement('section');
+		sec.className = 'eb-gruppe';
+		sec.dataset.gruppe = G.id;
+		sec.setAttribute('aria-labelledby', 'ebG-' + G.id);
+		sec.innerHTML = `<div class="eb-gruppe-kopf"><span class="eb-nr" aria-hidden="true">${gi + 1}</span><b id="ebG-${G.id}">${G.name}</b><small>${G.satz}</small></div><ul class="eb-gruppe-liste"></ul>`;
+		const ul = /** @type {HTMLElement} */ (sec.querySelector('ul'));
+		// gleich einhängen: spätere Zeilen suchen ihre Inhalte auch in früheren (z. B. #rtFeat in „Markierungen“)
+		L.appendChild(sec);
+		for (const id of G.zeilen) {
+			const Z = /** @type {any} */ (ZEILEN.find((z) => z.id === id));
+			const li = document.createElement('li');
+			li.className = 'eb-ebene';
+			li.dataset.id = Z.id;
+			li.innerHTML = `<div class="eb-zeile"><button type="button" class="eb-wahl" aria-expanded="false" data-eb-wahl="${Z.id}"><span class="eb-ico">${ico(Z.icon)}</span><span class="eb-name"><b>${Z.name}</b><small></small></span>${ico(I.pfeil, 16).replace('<svg', '<svg class="eb-pfeil"')}</button>${Z.auge ? `<button type="button" class="eb-auge" data-auge="${Z.id}">${ico(I.auge, 17)}</button>` : ''}</div><div class="eb-koerper" hidden><div class="eb-einst" data-k="${Z.id}"></div></div>`;
+			const einst = /** @type {HTMLElement} */ (li.querySelector('.eb-einst'));
+			// vorhandene Einstellungen umhängen (bei Eingabefeldern das ganze Feld mit Beschriftung)
+			for (const sel of Z.inhalt || []) {
+				// auch in schon gebauten Zeilen suchen (die Liste hängt erst am Ende in der Seite)
+				let el = /** @type {HTMLElement|null} */ (L.querySelector(sel) || document.querySelector(sel));
+				if (!el) continue;
+				if (el.matches('input')) el = /** @type {HTMLElement} */ (el.closest('label') || el);
+				einst.appendChild(el);
+			}
+			if (Z.hinweis) einst.insertAdjacentHTML('beforeend', `<p class="eb-p">${Z.hinweis}</p>`);
+			if (Z.gen) einst.insertAdjacentHTML('beforeend', '<div class="eb-gen"></div>');
+			ul.appendChild(li);
 		}
-		if (Z.hinweis) einst.insertAdjacentHTML('beforeend', `<p class="eb-p">${Z.hinweis}</p>`);
-		if (Z.gen) einst.insertAdjacentHTML('beforeend', '<div class="eb-gen"></div>');
-		liste.appendChild(li);
-	}
+	});
+	// Quellenangabe: keine eigene Zeile mehr – sie steht immer ganz klein im Poster
+	liste.insertAdjacentHTML('beforeend', `<p class="eb-quelle">${ico(I.schloss, 13)}<span>Die Quellenangabe der Kartendaten steht laut Lizenz immer ganz klein am Rand – kaum sichtbar.</span></p>`);
 	panes.insertBefore(liste, document.getElementById('wzKopf')?.nextSibling || panes.firstChild);
 	bedienung();
 }
@@ -208,6 +228,11 @@ function aktualisieren() {
 			}
 		}
 	}
+	if (offen === 'pins') markerSync();
+	liste.querySelectorAll('.eb-gruppe').forEach((g) => {
+		const leer = !g.querySelector('.eb-ebene:not([hidden])');
+		if (/** @type {HTMLElement} */ (g).hidden !== leer) /** @type {HTMLElement} */ (g).hidden = leer;
+	});
 	rahmen();
 }
 

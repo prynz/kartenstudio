@@ -968,7 +968,11 @@ export const PIN_SHAPES = {
   herz: { name: 'Herz', d: 'M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z' },
   pin: { name: 'Pin', d: 'M0 0C-3-7-14-15-14-25A14 14 0 1 1 14-25C14-15 3-7 0 0ZM0-30A5 5 0 1 0 0-20A5 5 0 1 0 0-30Z' },
   stern: { name: 'Stern', d: 'M0-18L5-6L18-6L8 2L12 15L0 7L-12 15L-8 2L-18-6L-5-6Z' },
-  punkt: { name: 'Punkt', d: 'M0-11A11 11 0 1 1 0 11A11 11 0 1 1 0-11Z' }
+  punkt: { name: 'Punkt', d: 'M0-11A11 11 0 1 1 0 11A11 11 0 1 1 0-11Z' },
+  haus: { name: 'Zuhause', d: 'M0-18L18-3H13V15H-13V-3H-18ZM-4 15V4H4V15Z' },
+  ringe: { name: 'Ringe', d: 'M-17 3A11 11 0 1 1 5 3A11 11 0 1 1-17 3ZM-14 3A8 8 0 1 0 2 3A8 8 0 1 0-14 3ZM-5-3A11 11 0 1 1 17-3A11 11 0 1 1-5-3ZM-2-3A8 8 0 1 0 14-3A8 8 0 1 0-2-3Z' },
+  flagge: { name: 'Fahne', d: 'M-12 16V-18H-8V16ZM-8-17H15L10-9L15-1H-8Z' },
+  baum: { name: 'Baum', d: 'M0-18L13 1H6L15 11H3V17H-3V11H-15L-6 1H-13Z' }
 };
 /** Route im Kartenfeld (gekippt/gedreht oder 3D-Ansicht) */
 function routeFeld(K, pf) {
@@ -1071,7 +1075,10 @@ function pinsSVG(g, forExport) {
     const s = (k * sz).toFixed(4);
     o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" style="cursor:grab"`}>`;
     if (!forExport) o += `<circle r="26" cy="${p.i === 'pin' ? -20 : 0}" fill="transparent"/>`;
-    o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}</g>`;
+    o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}`;
+    // Beim Ziehen: kleines Kreuz am genauen Punkt (nur Bildschirm)
+    if (!forExport && app.drag && app.drag.pin === i && app.drag.moved) o += '<path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#1b2a23" stroke-width="2" stroke-linecap="round"/>';
+    o += '</g>';
   });
   return o + '</g></g></g></g>';
 }
@@ -1238,14 +1245,16 @@ export function buildSVG(forExport) {
   if (app.S.attr.on && app.S.motif !== 'sterne' && app.S.motif !== 'sternbild' && app.S.motif !== 'koord' && app.S.motif !== 'wolke') {
     const inBar = g.L.kind === 'bar' && app.S.bar.on && g.barH > 0;
     const onPaper = (!inBar && g.L.kind !== 'top' && g.L.kind !== 'bartop') || !!g.L.papier;
-    const col = inBar || onPaper ? app.S.title.color : app.S.mode === 'std' ? BASES[app.S.base].sat || app.S.base === 'dark' || app.S.base === 'fiord' ? '#ffffff' : '#333333' : app.S.cls.haupt.s;
+    // Live-Karte: Schriftfarbe des Stils (hell auf dunklen Stilen) – sonst wäre sie auf Schwarz unsichtbar bzw. zu laut
+    const stilSchrift = liveAn() && app.S.karte ? liveStil(app.S.karte.stil).schrift : '';
+    const col = inBar || onPaper ? app.S.title.color : stilSchrift ? stilSchrift : app.S.mode === 'std' ? BASES[app.S.base].sat || app.S.base === 'dark' || app.S.base === 'fiord' ? '#ffffff' : '#333333' : app.S.cls.haupt.s;
     const x = g.W - g.sw - g.p - 4 - (g.L.kind === 'steckbrief' ? 10 : 0);
     const y = inBar ? g.H - g.sw - 8 : g.L.kind === 'below' || g.L.foot || g.L.kind === 'steckbrief' ? g.H - g.sw - Math.min(14, g.p / 2 + 4) - (g.L.kind === 'steckbrief' ? 18 : 0) : g.my + g.MH - 6;
     let at = app.S.mode === 'std' ? (BASES[app.S.base].sat || (liveAn() && app.S.karte && app.S.karte.stil === 'luftbild')) ? 'Luftbild © Bayer. Vermessungsverwaltung (CC BY 4.0) · © OpenMapTiles · © OpenStreetMap-Mitwirkende' : '© OpenMapTiles · © OpenStreetMap-Mitwirkende' : '© OpenStreetMap-Mitwirkende';
     if (((app.S.hoehen && app.S.hoehen.on) || (app.S.fx && app.S.fx.relief && !perspektiveAn())) && app.S.mode !== 'std') at += ' · Höhen © EU-DEM';
     if (std3d() && (app.S.fx.relief || app.S.fx.gelaende)) at += ' · Höhen © EU-DEM';
     if (liveAn() && app.S.karte && (app.S.karte.hoehen || (liveStil(app.S.karte.stil).farben || {}).topo)) at += ' · Höhen © EU-DEM';
-    o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="11" fill="${col}" fill-opacity="0.75">${at}</text>`;
+    o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="${liveAn() ? 6.5 : 11}" letter-spacing="${liveAn() ? 0.2 : 0}" fill="${col}" fill-opacity="${liveAn() ? 0.42 : 0.75}">${at}</text>`;
   }
   return o + '</svg>';
 }

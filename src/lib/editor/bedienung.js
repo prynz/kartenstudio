@@ -50,6 +50,8 @@ export function endDrag(ev) {
     // Markierung nur angetippt (nicht gezogen): Werkzeug entscheidet (Beschriftung / Entfernen)
     if (!d.moved && app.pinTippen) app.pinTippen(d.pin, ev);
     commit();
+    // Kreuz am Zielpunkt wieder weg
+    if (d.moved) render();
     return;
   }
   if (app.tool === 'move') {

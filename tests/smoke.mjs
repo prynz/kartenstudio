@@ -1056,7 +1056,7 @@ if (ONLINE)
 		await page.uncheck('#nsHoehen');
 		// Markieren: Herz setzen, wandert beim Ziehen mit der Karte
 		await page.click('#wzSteps button[data-step="extras"]');
-		await page.click('#wzPinAdd button >> nth=0');
+		await page.click('#mkMarker [data-sym="herz"]');
 		await page.waitForTimeout(500);
 		const pinPos = () => page.evaluate(() => { const r = document.querySelector('#pins [data-pin]')?.getBoundingClientRect(); return r ? [r.x, r.y] : null; });
 		const pp0 = await pinPos();
@@ -1153,8 +1153,8 @@ if (ONLINE)
 		ok(p1.includes('Hier haben wir Ja gesagt') && p1.includes('Für immer verbunden') && stil === 'vintage', 'Hochzeit: Vintage, beschriftetes Herz, Widmung');
 		// zweite Markierung beschriften, Legende einschalten
 		await page.click('#wzSteps button[data-step="extras"]');
-		await page.click('#wzPinAdd button >> nth=1');
-		await page.fill('#wzPins [data-pt="1"]', 'Unser erstes Café');
+		await page.click('#mkMarker [data-sym="pin"]');
+		await page.fill('#mkMarker [data-i="1"] [data-label]', 'Unser erstes Café');
 		await page.click('#wzPinText button[data-v="legende"]');
 		await page.waitForTimeout(500);
 		const p2 = await page.innerHTML('#poster');
@@ -1483,13 +1483,57 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	ok(await page.$eval('#wzLayout [data-tl="tl-karte"]', (b) => b.classList.contains('on')), 'Auswahl bleibt markiert');
 });
 
+await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('pins'));
+	await page.waitForSelector('#mkMarker .mk2-symbole', { state: 'visible' });
+	ok(!(await page.isVisible('#wzPinAdd')), 'Alte Knöpfe „+ Herz …“ im neuen Editor ausgeblendet');
+	const n = () => page.$$eval('#poster [data-pin]', (e) => e.length);
+	await page.click('#mkMarker [data-sym="haus"]');
+	await page.waitForTimeout(300);
+	ok((await n()) === 1 && (await page.$$('#mkMarker .mk2-liste li')).length === 1, 'Symbol antippen setzt eine Markierung (Liste + Poster)');
+	// Symbol aufs Poster ziehen
+	const s = await page.locator('#mkMarker [data-sym="stern"]').boundingBox();
+	const pb = await page.locator('#poster').boundingBox();
+	if (s && pb) {
+		await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
+		await page.mouse.down();
+		for (let k = 1; k <= 10; k++) await page.mouse.move(s.x + ((pb.x + pb.width * 0.4 - s.x) * k) / 10, s.y + ((pb.y + pb.height * 0.3 - s.y) * k) / 10);
+		ok(await page.isVisible('.mk2-geist'), 'Beim Ziehen hängt das Symbol am Zeiger');
+		await page.mouse.up();
+	}
+	await page.waitForTimeout(300);
+	ok((await n()) === 2, 'Gezogenes Symbol landet als Markierung im Poster');
+	// Suche
+	await page.fill('#mkMarker .mk2-suche input', 'Kirche');
+	await page.waitForSelector('#mkMarker [data-treffer="0"]', { timeout: 5000 });
+	await page.click('#mkMarker [data-treffer="0"]');
+	await page.waitForTimeout(300);
+	ok((await n()) === 3, 'Gesuchte Adresse wird markiert');
+	await page.fill('#mkMarker [data-i="0"] [data-label]', 'Zuhause');
+	await page.waitForTimeout(200);
+	ok(((await page.innerHTML('#poster')) || '').includes('Zuhause'), 'Beschriftung aus der Liste steht im Poster');
+	await page.click('#mkMarker [data-i="0"] [data-symwahl]');
+	await page.click('#mkMarker [data-i="0"] [data-neuform="flagge"]');
+	await page.waitForTimeout(200);
+	ok((await page.$$eval('#mkMarker [data-i="0"] [data-neuform="flagge"].an', (e) => e.length)) === 1, 'Symbol einer Markierung nachträglich ändern');
+	await page.click('#mkMarker [data-i="2"] [data-weg]');
+	await page.waitForTimeout(200);
+	ok((await n()) === 2, 'Markierung löschen');
+});
+
 await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
 	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
 	ok(!(await page.isVisible('#wzSteps')), 'Keine alte Symbolleiste mehr');
 	const namen = await page.$$eval('#ebListe .eb-ebene:not([hidden]) .eb-name b', (e) => e.map((x) => x.textContent));
-	ok(namen[0] === 'Ort & Ausschnitt' && namen[1] === 'Motiv & Kartenstil' && namen.includes('Titel') && namen.at(-1) === 'Quellenangabe', 'Ebenen-Liste in Reihenfolge: ' + namen.join(', '));
+	ok(namen[0] === 'Ort & Ausschnitt' && namen[1] === 'Motiv & Kartenstil' && namen.includes('Titel') && namen.at(-1) === 'Route & Wanderung', 'Ebenen-Liste in Reihenfolge: ' + namen.join(', '));
+	const gruppen = await page.$$eval('#ebListe .eb-gruppe:not([hidden]) .eb-gruppe-kopf b', (e) => e.map((x) => x.textContent));
+	ok(gruppen.join() === 'Karte,Text,Persönlich', 'Drei getrennte Abschnitte: ' + gruppen.join(', '));
 	ok((await page.$$('#wzTitle')).length === 1 && (await page.$$('#ebListe [data-k="title"] #wzTitle')).length === 1, 'Titelfeld gibt es nur einmal (in der Zeile „Titel“)');
 	// nur eine Zeile offen
 	await page.click('#ebListe [data-eb-wahl="ort"]');

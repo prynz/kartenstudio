@@ -1,0 +1,343 @@
+/* Markierungs-Menü (neuer Editor) – nur Tokens */
+.mk2 {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 4px 0 6px;
+}
+.mk2-suche {
+	position: relative;
+}
+.mk2-suche label {
+	position: relative;
+	display: block;
+}
+.mk2-suche label svg {
+	position: absolute;
+	left: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--c-soft);
+	pointer-events: none;
+}
+.mk2-suche .inp {
+	width: 100%;
+	box-sizing: border-box;
+	padding-left: 36px;
+	border-radius: var(--r-pill);
+}
+.mk2-treffer {
+	position: absolute;
+	z-index: 30;
+	left: 0;
+	right: 0;
+	top: calc(100% + 6px);
+	display: flex;
+	flex-direction: column;
+	padding: 4px;
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-md);
+	box-shadow: var(--sh-3);
+	max-height: 280px;
+	overflow: auto;
+}
+.mk2-treffer[hidden] {
+	display: none;
+}
+.mk2-treffer button {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: var(--r-sm);
+	cursor: pointer;
+}
+.mk2-treffer button span {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.mk2-treffer b {
+	font-weight: 600;
+	font-size: 14px;
+}
+.mk2-treffer small,
+.mk2-info {
+	color: var(--c-muted);
+	font-size: 12px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.mk2-info {
+	padding: 8px 10px;
+	white-space: normal;
+}
+.mk2-treffer button:hover,
+.mk2-treffer button:focus-visible {
+	background: var(--c-primary-soft);
+}
+.mk2-sub {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin-top: 6px;
+	font: 600 12px/1.2 var(--f-ui);
+	color: var(--c-ink);
+}
+.mk2-sub small {
+	margin-left: auto;
+	font-weight: 400;
+	color: var(--c-soft);
+	font-size: 11.5px;
+	text-align: right;
+}
+/* Symbole: kompaktes Raster, ziehbar */
+.mk2-symbole {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 4px;
+	padding: 4px;
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-md);
+}
+.mk2-symbole button {
+	all: unset;
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border-radius: var(--r-sm);
+	color: var(--c-ink);
+	cursor: grab;
+	touch-action: none;
+	transition:
+		background-color var(--t-1) var(--ease),
+		transform var(--t-1) var(--ease),
+		color var(--t-1) var(--ease);
+}
+.mk2-symbole button[aria-checked='true'] {
+	background: var(--c-primary-soft);
+	color: var(--mk2-farbe, var(--c-accent));
+}
+@media (hover: hover) {
+	.mk2-symbole button:hover {
+		background: var(--c-surface-2);
+		color: var(--mk2-farbe, var(--c-accent));
+		transform: translateY(-1px);
+	}
+}
+.mk2-symbole button:focus-visible,
+.mk2-liste button:focus-visible,
+.mk2-farben button:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 1px;
+}
+/* Liste „Deine Markierungen“ */
+.mk2-liste {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.mk2-liste li {
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-md);
+	transition: border-color var(--t-1) var(--ease);
+}
+.mk2-liste li:hover {
+	border-color: var(--c-line-2);
+}
+.mk2-z {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+}
+.mk2-z .inp {
+	flex: 1;
+	min-width: 0;
+	height: 34px;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	font-size: 13.5px;
+}
+.mk2-z .inp:focus {
+	background: var(--c-surface-2);
+}
+.mk2-sym,
+.mk2-k {
+	all: unset;
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: var(--r-sm);
+	color: var(--c-muted);
+	cursor: pointer;
+	flex: none;
+}
+.mk2-sym {
+	background: var(--c-surface-2);
+}
+.mk2-liste li.wahl .mk2-sym {
+	box-shadow: inset 0 0 0 1.5px var(--c-primary);
+}
+@media (hover: hover) {
+	.mk2-k:hover,
+	.mk2-sym:hover {
+		background: var(--c-primary-soft);
+		color: var(--c-primary);
+	}
+	.mk2-k[data-weg]:hover {
+		background: var(--c-accent-soft);
+		color: var(--c-accent-ink);
+	}
+}
+.mk2-formen {
+	display: none;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 2px;
+	padding: 0 4px 4px;
+}
+.mk2-liste li.wahl .mk2-formen {
+	display: grid;
+}
+.mk2-formen button {
+	all: unset;
+	display: grid;
+	place-items: center;
+	height: 28px;
+	border-radius: var(--r-sm);
+	color: var(--c-muted);
+	cursor: pointer;
+}
+.mk2-formen button.an {
+	background: var(--c-primary-soft);
+	color: var(--c-primary);
+}
+.mk2-leer {
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px dashed var(--c-line-2);
+	border-radius: var(--r-md);
+	color: var(--c-muted);
+	font-size: 12px;
+	line-height: 1.4;
+}
+.mk2-leer[hidden] {
+	display: none;
+}
+/* Farbe + Größe in einer Zeile */
+.mk2-stil {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-top: 4px;
+}
+.mk2-farben {
+	display: flex;
+	gap: 5px;
+	align-items: center;
+}
+.mk2-farben button,
+.mk2-eigen {
+	all: unset;
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px var(--c-line-2);
+	cursor: pointer;
+}
+.mk2-farben button[aria-checked='true'] {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+.mk2-eigen {
+	position: relative;
+	overflow: hidden;
+	background: conic-gradient(#e74c3c, #f1c40f, #2ecc71, #3498db, #9b59b6, #e74c3c);
+}
+.mk2-eigen input {
+	position: absolute;
+	inset: -8px;
+	opacity: 0;
+	cursor: pointer;
+}
+.mk2-groesse {
+	flex: 1;
+	min-width: 120px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font: 600 12px/1 var(--f-ui);
+	color: var(--c-muted);
+}
+.mk2-groesse input {
+	flex: 1;
+	accent-color: var(--c-primary);
+}
+/* Symbol, das gerade aufs Poster gezogen wird */
+.mk2-geist {
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: 1000;
+	pointer-events: none;
+	display: grid;
+	place-items: center;
+	margin: -44px 0 0 -17px;
+	filter: drop-shadow(0 4px 8px rgba(27, 42, 35, 0.3));
+	opacity: 0.6;
+	transition: opacity var(--t-1) var(--ease);
+}
+.mk2-geist.ok {
+	opacity: 1;
+}
+/* Kreuz unter dem Symbol = genauer Punkt */
+.mk2-geist i {
+	width: 12px;
+	height: 12px;
+	margin-top: 4px;
+	background:
+		linear-gradient(45deg, transparent 43%, var(--c-ink) 43% 57%, transparent 57%),
+		linear-gradient(-45deg, transparent 43%, var(--c-ink) 43% 57%, transparent 57%);
+}
+body.mk2-zieht,
+body.mk2-zieht * {
+	cursor: grabbing !important;
+	user-select: none;
+}
+/* Markierung im Poster beim Überfahren der Liste hervorheben */
+#poster [data-pin] {
+	transition: filter var(--t-1) var(--ease);
+}
+#poster [data-pin].mk2-hervor,
+#poster [data-pin].mk2-blink {
+	filter: drop-shadow(0 0 6px var(--c-accent)) drop-shadow(0 0 2px var(--c-surface));
+}
+#poster [data-pin].mk2-blink {
+	animation: mk2-blink 1.2s var(--ease) 2;
+}
+@keyframes mk2-blink {
+	50% {
+		filter: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#poster [data-pin].mk2-blink {
+		animation: none;
+	}
+}
