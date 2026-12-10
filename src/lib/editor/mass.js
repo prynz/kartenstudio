@@ -34,7 +34,9 @@ function bauen() {
 			const lab = document.getElementById('wzFormatLab');
 			const box = document.querySelector('.oa-groessen');
 			if (!lab) return;
-			lab.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			// nur die Seitenleiste scrollen (scrollIntoView würde auch die ganze Seite verschieben)
+			const sc = matchMedia('(max-width: 900px)').matches ? document.getElementById('side') : document.querySelector('.wz-panes');
+			if (sc) sc.scrollTo({ top: sc.scrollTop + lab.getBoundingClientRect().top - sc.getBoundingClientRect().top - 70, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 			if (box) {
 				box.classList.remove('pm-hinweis');
 				void (/** @type {HTMLElement} */ (box).offsetWidth);

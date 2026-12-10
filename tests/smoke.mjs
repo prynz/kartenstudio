@@ -1525,6 +1525,21 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	ok((await n()) === 2, 'Markierung löschen');
 });
 
+await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('.pm-format', { state: 'visible', timeout: 15000 });
+	ok(((await page.textContent('.pm-format')) || '').includes('30 × 40 cm'), 'Maß unter dem Poster zeigt das Format');
+	await page.click('.pm-format');
+	await page.waitForTimeout(600);
+	ok(await page.$eval('#ebListe [data-id="ort"]', (l) => l.classList.contains('offen')), 'Maß antippen öffnet „Ort & Ausschnitt“');
+	ok(await page.isVisible('.oa-groessen button[data-k="40x50"]') && !(await page.isVisible('.oa-groessen button[data-k="30x30"]')), 'Größen passend zur Ausrichtung');
+	await page.click('.oa-groessen button[data-k="40x50"]');
+	await page.waitForTimeout(800);
+	ok(((await page.textContent('.pm-format')) || '').includes('40 × 50 cm'), 'Größe wechselt direkt im Bereich Ort');
+	ok(await page.evaluate(() => scrollY === 0 && document.querySelector('header').getBoundingClientRect().top > 0), 'Seite selbst verrutscht nicht');
+});
+
 await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
