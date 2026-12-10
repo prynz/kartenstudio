@@ -1608,11 +1608,11 @@ await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewpo
 	ok(/Geduldig/.test((await page.textContent('#widmung')) || ''), 'Eigenschaften als Widmung');
 	ok(!!(await page.$('#poster path.fo-b')), 'Monogramm unter dem Sternbild');
 	const mass = await page.$$eval('.pm-wert', (e) => e.map((x) => x.textContent));
-	ok(mass[0] === '30 cm' && mass[1] === '40 cm', 'Größenangabe 30 × 40 cm: ' + mass.join(' / '));
+	ok(mass[0] === '30 × 40 cm' && mass[1] === '40 cm', 'Größenangabe 30 × 40 cm: ' + mass.join(' / '));
 	await page.click('.pm-drehen');
 	await page.waitForTimeout(600);
 	const quer = await page.$$eval('.pm-wert', (e) => e.map((x) => x.textContent));
-	ok(quer[0] === '40 cm' && quer[1] === '30 cm', 'Drehknopf macht Querformat');
+	ok(quer[0] === '40 × 30 cm' && quer[1] === '30 cm', 'Drehknopf macht Querformat');
 	await page.locator('.ns-teil [data-folie="gold"]').first().click({ force: true });
 	await page.waitForTimeout(500);
 	ok(!!(await page.$('#poster linearGradient#folie')), 'Glanzfolie: Metallverlauf im Poster');

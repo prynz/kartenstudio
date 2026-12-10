@@ -458,6 +458,8 @@ body.av-an .eb-rahmen {
 /* ---------- Freistehend wie die Startseite: Kopfzeile als Pille, Seitenleiste als Karte ---------- */
 body.neu.wiz-on {
 	background: var(--c-bg-2);
+	/* Abstand der Kopf-Pille nicht über den body hinaus (sonst 10 px zu hoch → Seite verrutscht) */
+	display: flow-root;
 }
 body.neu.wiz-on header {
 	margin: 10px 12px 0;
