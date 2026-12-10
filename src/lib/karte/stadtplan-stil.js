@@ -12,7 +12,7 @@ import { KONFIG } from '../konfig.js';
  *   bg: string, gruen: string|null, wasser: string|null, wasserRand?: string|null, fluss: string,
  *   haus: string|null, hausRand: string|null, haupt: string, mittel: string, neben: string, weg: string,
  *   bahn: string, grenze: string, hoehe: string,
- *   b?: { haupt?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
+ *   b?: { haupt?: number, mittel?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
  *   topo?: { fein: string, mittel: string, haupt: string, b?: number, strich?: boolean },
  *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>
  * }} Farben
@@ -122,7 +122,7 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		strasse('bahn', ['rail', 'transit'], L.bahn, [[10, 0.4], [14, 0.8], [18, 2]], 10),
 		strasse('wege', ['path', 'track', 'pier'], L.weg, [[13, 0.25], [15, 0.6], [18, 1.6]], 13, b.weg),
 		strasse('neben', ['minor', 'service'], L.neben, [[11, 0.25], [14, 0.8], [16, 2], [18, 5]], 11, b.neben),
-		strasse('mittel', ['tertiary', 'secondary'], L.mittel, [[9, 0.4], [12, 0.9], [14, 1.6], [16, 3.5], [18, 8]], 8, b.neben),
+		strasse('mittel', ['tertiary', 'secondary'], L.mittel, [[9, 0.4], [12, 0.9], [14, 1.6], [16, 3.5], [18, 8]], 8, b.mittel ?? b.neben),
 		strasse('haupt', ['primary', 'trunk', 'motorway'], L.haupt, [[7, 0.6], [10, 1.2], [12, 1.8], [14, 2.8], [16, 5], [18, 11]], 0, b.haupt)
 	);
 	return {

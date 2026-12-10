@@ -65,6 +65,14 @@ export const LIVE_STILE = [
 		id: 'kontrast', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
 		farben: { bg: '#121212', gruen: null, wasser: '#262626', wasserRand: '#5a5a5a', fluss: '#5a5a5a', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f2f2f2', weg: '#bdbdbd', bahn: '#8a8a8a', grenze: '#6a6a6a', hoehe: 'rgba(255,255,255,.25)', b: { haupt: 1.8, neben: 1.9, weg: 1.3 } }
 	},
+	{
+		id: 'limette', name: 'Limette', desc: 'Kräftiges Limettengrün, feine Straßen in dunklerem Grün, Hauptstraßen schwarz – frisch und sportlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#a8cf3e', schrift: '#ffffff',
+		farben: { bg: '#a8cf3e', gruen: '#9bc434', wasser: '#92ba2f', wasserRand: '#7ea42a', fluss: '#7ea42a', haus: null, hausRand: null, haupt: '#121a08', mittel: '#121a08', neben: '#6f9626', weg: '#86ad2d', bahn: '#5d8220', grenze: '#5d8220', hoehe: 'rgba(40,60,15,.3)', b: { haupt: 1.7, mittel: 1.9, neben: 0.9, weg: 1.1 } }
+	},
+	{
+		id: 'abendblau', name: 'Abendblau', desc: 'Hellblaue Straßen auf Nachtblau, Flüsse in leuchtender Koralle, Parks in Altrosa – modern und edel.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: '', papier: '#2b3954', schrift: '#a9cff3',
+		farben: { bg: '#2b3954', gruen: '#6b5671', wasser: '#f2685c', fluss: '#f2685c', haus: null, hausRand: null, haupt: '#bcdcfb', mittel: '#a9cff3', neben: '#93bde6', weg: '#5f7ea6', bahn: '#7a9bc4', grenze: '#5f7ea6', hoehe: 'rgba(169,207,243,.25)', b: { haupt: 1.05, neben: 1.1, weg: 1.2 } }
+	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
 		id: 'topoNacht', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
