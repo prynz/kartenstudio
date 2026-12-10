@@ -1,17 +1,18 @@
-// Ebenen-Liste (neuer Editor): alle Teile des Posters als Liste neben dem Poster – wie in Canva.
-// Auge = ein-/ausblenden, Antippen = nur die Einstellungen dieser Ebene aufklappen, die Ebene wird im
-// Poster umrandet. Eigene Textgestaltung liegt in S.textStil (siehe textStilAnwenden() in neu.js),
-// ausgeblendete Markierungen/Route in S.aus.
+// Ebenen-Liste = die Seitenleiste des neuen Editors (wie Canva): alle Teile des Posters untereinander,
+// in der Reihenfolge, in der man gestaltet – Ort → Motiv & Stil → Text-Layout → Titel … → Markierungen.
+// Antippen klappt NUR diese Zeile auf, Auge = ein-/ausblenden, die gewählte Ebene wird im Poster umrandet.
+// Die vorhandenen Einstellungen (Bereiche Ort/Stil/Text/Markieren) werden beim ersten Anzeigen einmalig
+// in die Zeilen umgehängt (ihre Ereignisse bleiben erhalten) – nichts ist doppelt.
+// „Fertig“ (Produkt/Herunterladen/Teilen) bleibt ein eigener Schritt (goStep('fertig')).
 import './ebenen.css';
 import { app as appUntyped } from './app.js';
-import { $, esc } from './basis.js';
 import { begin, commit, change } from './zustand.js';
 import { render } from './zeichnen.js';
-import { liveAn, textStilAnwenden } from './neu.js';
+import { textStilAnwenden, layoutFuer } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
 import { DESIGNS } from '../themen/designs.js';
-import { goStep } from './assistent.js';
-import { zoom } from './ansicht.js';
+import { TEXT_LAYOUTS } from './textlayout.js';
+import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -39,54 +40,86 @@ const I = {
 	auge: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
 	zu: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 	schloss: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-	ebenen: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+	ort: '<path d="M12 21c-3.9-4-7-7.6-7-11.2a7 7 0 0 1 14 0C19 13.4 15.9 17 12 21z"/><circle cx="12" cy="9.8" r="2.6"/>',
+	stil: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.7-1.7 0-1.3-1-1.7-1-2.8 0-.9.8-1.6 1.7-1.6h2.1a4 4 0 0 0 4-4c0-3.8-3.8-6.9-8.5-6.9z"/><circle cx="7.6" cy="11.4" r="1" fill="currentColor"/><circle cx="10.2" cy="7.6" r="1" fill="currentColor"/><circle cx="14.6" cy="7.6" r="1" fill="currentColor"/>',
+	layout: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M4.5 14.5h15M9.5 17.5h5"/>',
 	titel: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
 	sub: '<path d="M4 9h16M4 14h11"/>',
 	koord: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>',
 	widmung: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
 	pins: '<path d="M12 21s-6-5.2-6-11a6 6 0 0 1 12 0c0 5.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
 	route: '<path d="M6 19c4 0 4-6 8-6s4-6 6-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
-	karte: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4ZM9 4v13.5M15 6.5V20"/>',
-	pfeil: '<path d="m9 6 6 6-6 6"/>',
-	x: '<path d="M6 6l12 12M18 6 6 18"/>'
+	pfeil: '<path d="m9 6 6 6-6 6"/>'
 };
 /** @param {string} d @param {number} [s] */
 const ico = (d, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
+/**
+ * Feste Zeilen der Liste (Reihenfolge = Ablauf beim Gestalten).
+ * schritt = alter Bereichsname (goStep), inhalt = vorhandene Elemente, die in die Zeile umziehen,
+ * gen = eigene, hier erzeugte Einstellungen (Schrift, Größe …), el = Element im Poster (Umrandung).
+ * @type {{id: string, name: string, icon: string, schritt: string, inhalt?: string[], gen?: boolean, el?: string, auge?: boolean, fest?: boolean, hinweis?: string}[]}
+ */
+const ZEILEN = [
+	{ id: 'ort', name: 'Ort & Ausschnitt', icon: I.ort, schritt: 'ort', inhalt: ['.wz-pane[data-step="ort"]', '.wz-pane[data-step="ausschnitt"]'] },
+	{ id: 'stil', name: 'Motiv & Kartenstil', icon: I.stil, schritt: 'stil', inhalt: ['.wz-pane[data-step="stil"]'] },
+	{ id: 'layout', name: 'Text-Layout', icon: I.layout, schritt: 'text', inhalt: ['#wzLayoutBox'] },
+	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
+	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
+	{ id: 'koord', name: 'Koordinaten', icon: I.koord, schritt: 'text', el: 'koordinaten', auge: true, hinweis: 'Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an. Mit dem Auge blendest du sie ein oder aus.' },
+	{ id: 'note', name: 'Datum & Widmung', icon: I.widmung, schritt: 'text', inhalt: ['#wzNote', '#wzNoteIdeen'], el: 'widmung', auge: true },
+	{ id: 'pins', name: 'Markierungen', icon: I.pins, schritt: 'extras', inhalt: ['.wz-pane[data-step="extras"]'], el: 'pins', auge: true },
+	{ id: 'route', name: 'Route & Wanderung', icon: I.route, schritt: 'extras', inhalt: ['#rtFeat'], auge: true },
+	{ id: 'quelle', name: 'Quellenangabe', icon: I.schloss, schritt: '', el: 'quelle', fest: true, hinweis: '„© OpenStreetMap-Mitwirkende“ muss laut Lizenz auf jedem Druck stehen. Sie ist klein und dezent.' }
+];
+/** Bereichsname → Zeile, die goStep öffnet */
+const ZEILE_FUER = /** @type {Record<string,string>} */ ({ ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
+
 /** @type {HTMLElement|null} */
-let feld = null;
-/** gerade aufgeklappte Ebene */
+let liste = null;
+/** gerade aufgeklappte Zeile */
 let offen = '';
-/** Ebene, über der die Maus steht (nur Umrandung) */
+/** Zeile, über der die Maus steht (nur Umrandung) */
 let ueber = '';
 
-/** Ist das Feld offen? */
-export const ebenenOffen = () => document.body.classList.contains('ebenen-an');
+/** Ist die Liste gerade die sichtbare Seitenleiste? */
+export const ebenenOffen = () => document.body.classList.contains('eb-liste-an');
 
-/**
- * Die Ebenen des aktuellen Posters (oberste zuerst, wie in Bildprogrammen).
- * @returns {{id: string, name: string, info: string, icon: string, an?: boolean, auge?: boolean, el?: string, fest?: boolean}[]}
- */
-function liste() {
+/* ---------- Zusammenfassung je Zeile ---------- */
+/** @param {string} id */
+function zustand(id) {
 	const S = app.S;
 	const karte = !S.motif || S.motif === 'karte';
-	/** @type {any[]} */
-	const L = [];
-	L.push({ id: 'title', name: 'Titel', info: S.title.text || 'leer', icon: I.titel, an: S.title.on !== false, auge: true, el: 'titel' });
-	L.push({ id: 'sub', name: 'Untertitel', info: S.sub.text || 'leer', icon: I.sub, an: S.sub.on !== false, auge: true, el: 'untertitel' });
-	if (karte) L.push({ id: 'koord', name: 'Koordinaten', info: 'Lage des Ortes', icon: I.koord, an: !!(S.lay && S.lay.coords), auge: true, el: 'koordinaten' });
-	L.push({ id: 'note', name: 'Widmung', info: (S.note && S.note.text) || 'leer – antippen zum Schreiben', icon: I.widmung, an: !!(S.note && S.note.on !== false && S.note.text), auge: !!(S.note && S.note.text), el: 'widmung' });
-	if (karte) {
-		const n = (S.pins || []).length;
-		L.push({ id: 'pins', name: 'Markierungen', info: n ? `${n} gesetzt` : 'noch keine', icon: I.pins, an: !(S.aus && S.aus.pins), auge: n > 0, el: 'pins' });
-		if (S.route && S.route.pts && S.route.pts.length) L.push({ id: 'route', name: 'Route', info: 'eigene Strecke', icon: I.route, an: !(S.aus && S.aus.route), auge: true });
-		L.push({ id: 'karte', name: 'Karte', info: liveStil(S.karte && S.karte.stil).name, icon: I.karte, fest: true });
-	}
-	L.push({ id: 'quelle', name: 'Quellenangabe', info: 'Pflicht für Kartendaten – bleibt immer', icon: I.schloss, fest: true, el: 'quelle' });
-	return L;
+	/** @type {{info: string, an?: boolean, auge?: boolean, sichtbar?: boolean}} */
+	const r = { info: '' };
+	if (id === 'ort') r.info = S.motif === 'sternbild' ? 'beim Sternzeichen nicht nötig' : (app.DATA && app.DATA.place) || '';
+	else if (id === 'stil') {
+		if (S.motif === 'sterne') r.info = 'Sternenhimmel';
+		else if (S.motif === 'sternbild') {
+			const z = [...STERNZEICHEN, ...STERNBILDER].find((x) => x.id === (S.sternbild && S.sternbild.id));
+			r.info = 'Sternzeichen' + (z ? ' · ' + z.name : '');
+		} else r.info = 'Stadtkarte · ' + liveStil(S.karte && S.karte.stil).name;
+	} else if (id === 'layout') {
+		const k = layoutFuer(S);
+		r.info = (TEXT_LAYOUTS.find((l) => l.k === k) || { name: 'Darunter' }).name;
+		r.sichtbar = karte;
+	} else if (id === 'title') Object.assign(r, { info: S.title.text || 'leer', an: S.title.on !== false });
+	else if (id === 'sub') Object.assign(r, { info: S.sub.text || 'leer', an: S.sub.on !== false });
+	else if (id === 'koord') Object.assign(r, { info: 'Lage des Ortes', an: !!(S.lay && S.lay.coords), sichtbar: karte });
+	else if (id === 'note') {
+		const t = S.note && S.note.text;
+		Object.assign(r, { info: t || 'leer – antippen zum Schreiben', an: !!(t && S.note.on !== false), auge: !!t });
+	} else if (id === 'pins') {
+		const n = (S.pins || []).length + (S.haeuser || []).length + (S.strassen || []).length;
+		Object.assign(r, { info: n ? `${n} gesetzt` : 'Herz, Pin, Haus hervorheben', an: !(S.aus && S.aus.pins), auge: n > 0, sichtbar: karte });
+	} else if (id === 'route') {
+		const da = !!(S.route && S.route.pts && S.route.pts.length);
+		Object.assign(r, { info: da ? 'eigene Strecke' : 'GPS-Datei laden oder selbst zeichnen', an: !(S.aus && S.aus.route), auge: da, sichtbar: karte });
+	} else if (id === 'quelle') r.info = 'Pflicht für Kartendaten – bleibt immer';
+	return r;
 }
 
-/* ---------- Einstellungen je Ebene ---------- */
+/* ---------- Einstellungen für Titel/Untertitel (erzeugt) ---------- */
 /** @param {'title'|'sub'} k */
 function textTeil(k) {
 	const S = app.S;
@@ -95,46 +128,86 @@ function textTeil(k) {
 	const basis = (D[k] && D[k].size) || (k === 'title' ? 66 : 24);
 	const f = Math.round((t.size / basis) * 100);
 	const T = (S.textStil && S.textStil[k]) || {};
-	return `<div class="eb-einst" data-k="${k}">
-<label class="eb-feld"><span>Text</span><input class="inp" type="text" data-text value="${esc(t.text || '')}" maxlength="60" autocomplete="off"></label>
-<div class="eb-sub">Schrift</div>
-<div class="eb-schriften" role="radiogroup" aria-label="Schrift">${SCHRIFTEN.map(([id, n]) => `<button type="button" role="radio" aria-checked="${t.font === id}" class="${t.font === id ? 'on' : ''}" data-font="${id}" style="font-family:${id}" title="${n}">${id === 'SgBE' ? 'ABC' : id === 'SgSC' || id === 'SgBR' ? 'Abc' : 'Abc'}<small>${n}</small></button>`).join('')}</div>
+	return `<div class="eb-sub">Schrift</div>
+<div class="eb-schriften" role="radiogroup" aria-label="Schrift">${SCHRIFTEN.map(([id, n]) => `<button type="button" role="radio" aria-checked="${t.font === id}" class="${t.font === id ? 'on' : ''}" data-font="${id}" style="font-family:${id}" title="${n}">${id === 'SgBE' ? 'ABC' : 'Abc'}<small>${n}</small></button>`).join('')}</div>
 <label class="eb-regler"><span>Größe <b data-wert="f">${f} %</b></span><input type="range" min="50" max="170" step="5" value="${f}" data-f></label>
 <label class="eb-regler"><span>Laufweite <b data-wert="ls">${Math.round(t.ls)}</b></span><input type="range" min="0" max="40" step="1" value="${Math.round(t.ls)}" data-ls></label>
 <div class="eb-sub">Farbe</div>
-<div class="eb-farben"><button type="button" class="eb-auto${T.color ? '' : ' on'}" data-farbe="" title="Passend zum Stil">Auto</button>${FARBEN.map(([c, n]) => `<button type="button" data-farbe="${c}" title="${n}" aria-label="${n}" style="background:${c}" class="${T.color === c ? 'on' : ''}"></button>`).join('')}<label class="eb-eigen" title="Eigene Farbe"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#000000'}" data-eigen aria-label="Eigene Farbe"></label></div>
-</div>`;
-}
-/** @param {string} id */
-function einstellungen(id) {
-	const S = app.S;
-	if (id === 'title' || id === 'sub') return textTeil(id);
-	if (id === 'note')
-		return `<div class="eb-einst" data-k="note"><label class="eb-feld"><span>Text</span><input class="inp" type="text" data-widmung value="${esc((S.note && S.note.text) || '')}" maxlength="80" placeholder="z. B. 12.06.2021 · Hier hat alles begonnen" autocomplete="off"></label></div>`;
-	if (id === 'koord') return `<div class="eb-einst"><p>Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an.</p></div>`;
-	if (id === 'pins') return `<div class="eb-einst"><p>Herzen, Pins und Beschriftungen setzt du im Bereich Markieren oder mit dem Werkzeug links.</p><button type="button" class="btn sm" data-geh="extras">Markieren öffnen</button></div>`;
-	if (id === 'route') return `<div class="eb-einst"><p>Farbe, Stärke und Linienart der Route stellst du im Bereich Markieren ein.</p><button type="button" class="btn sm" data-geh="extras">Route bearbeiten</button></div>`;
-	if (id === 'karte') return `<div class="eb-einst"><p>Den Look der Karte wählst du im Bereich Stil, den Ausschnitt im Bereich Ort.</p><div class="eb-knoepfe"><button type="button" class="btn sm" data-geh="stil">Kartenstil</button><button type="button" class="btn sm ghost" data-geh="ort">Ausschnitt</button><button type="button" class="btn sm ghost" data-geh="text">Text-Layout</button></div></div>`;
-	if (id === 'quelle') return `<div class="eb-einst"><p>„© OpenStreetMap-Mitwirkende“ muss laut Lizenz auf jedem Druck stehen. Sie ist klein und dezent.</p></div>`;
-	return '';
+<div class="eb-farben"><button type="button" class="eb-auto${T.color ? '' : ' on'}" data-farbe="" title="Passend zum Stil">Auto</button>${FARBEN.map(([c, n]) => `<button type="button" data-farbe="${c}" title="${n}" aria-label="${n}" style="background:${c}" class="${T.color === c ? 'on' : ''}"></button>`).join('')}<label class="eb-eigen" title="Eigene Farbe"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#000000'}" data-eigen aria-label="Eigene Farbe"></label></div>`;
 }
 
-/* ---------- Zeichnen ---------- */
-function aufbauen() {
-	if (!feld || !app.S) return;
-	const L = liste();
-	if (offen && !L.some((e) => e.id === offen)) offen = '';
-	const aktiv = /** @type {HTMLElement|null} */ (document.activeElement);
-	// beim Tippen im Feld nicht neu aufbauen (Cursor/Fokus bleiben)
-	if (aktiv && feld.contains(aktiv) && (aktiv.matches('input[type=text]') || aktiv.matches('input[type=range]'))) {
-		rahmen();
-		return;
+/* ---------- Aufbau (einmalig) ---------- */
+function bauen() {
+	const panes = document.querySelector('.wz-panes');
+	if (!panes || liste) return;
+	liste = document.createElement('ul');
+	liste.id = 'ebListe';
+	liste.className = 'eb-liste';
+	liste.setAttribute('aria-label', 'Ebenen deines Posters');
+	for (const Z of ZEILEN) {
+		const li = document.createElement('li');
+		li.className = 'eb-ebene';
+		li.dataset.id = Z.id;
+		li.innerHTML = `<div class="eb-zeile"><button type="button" class="eb-wahl" aria-expanded="false" data-eb-wahl="${Z.id}"><span class="eb-ico">${ico(Z.icon)}</span><span class="eb-name"><b>${Z.name}</b><small></small></span>${ico(I.pfeil, 16).replace('<svg', '<svg class="eb-pfeil"')}</button>${Z.auge ? `<button type="button" class="eb-auge" data-auge="${Z.id}">${ico(I.auge, 17)}</button>` : Z.fest ? `<span class="eb-fest" title="Immer im Poster">${ico(I.schloss, 14)}</span>` : ''}</div><div class="eb-koerper" hidden><div class="eb-einst" data-k="${Z.id}"></div></div>`;
+		const einst = /** @type {HTMLElement} */ (li.querySelector('.eb-einst'));
+		// vorhandene Einstellungen umhängen (bei Eingabefeldern das ganze Feld mit Beschriftung)
+		for (const sel of Z.inhalt || []) {
+			// auch in schon gebauten Zeilen suchen (die Liste hängt erst am Ende in der Seite)
+			let el = /** @type {HTMLElement|null} */ (liste.querySelector(sel) || document.querySelector(sel));
+			if (!el) continue;
+			if (el.matches('input')) el = /** @type {HTMLElement} */ (el.closest('label') || el);
+			einst.appendChild(el);
+		}
+		if (Z.hinweis) einst.insertAdjacentHTML('beforeend', `<p class="eb-p">${Z.hinweis}</p>`);
+		if (Z.gen) einst.insertAdjacentHTML('beforeend', '<div class="eb-gen"></div>');
+		liste.appendChild(li);
 	}
-	/** @type {HTMLElement} */ (feld.querySelector('.eb-liste')).innerHTML = L.map(
-		(e) => `<li class="eb-ebene${e.id === offen ? ' offen' : ''}${e.auge && !e.an ? ' aus' : ''}" data-id="${e.id}">
-<div class="eb-zeile"><button type="button" class="eb-wahl" aria-expanded="${e.id === offen}" data-wahl="${e.id}"><span class="eb-ico">${ico(e.icon)}</span><span class="eb-name"><b>${e.name}</b><small>${esc(e.info)}</small></span>${ico(I.pfeil, 16).replace('<svg', '<svg class="eb-pfeil"')}</button>${e.auge ? `<button type="button" class="eb-auge" data-auge="${e.id}" aria-pressed="${!e.an}" aria-label="${e.name} ${e.an ? 'ausblenden' : 'einblenden'}" title="${e.an ? 'Ausblenden' : 'Einblenden'}">${ico(e.an ? I.auge : I.zu, 17)}</button>` : e.fest ? `<span class="eb-fest" title="Immer im Poster">${ico(I.schloss, 14)}</span>` : ''}</div>
-${e.id === offen ? einstellungen(e.id) : ''}</li>`
-	).join('');
+	panes.insertBefore(liste, document.getElementById('wzKopf')?.nextSibling || panes.firstChild);
+	bedienung();
+}
+
+/** Köpfe und erzeugte Einstellungen auf den aktuellen Stand bringen */
+function aktualisieren() {
+	if (!liste || !app.S) return;
+	const aktiv = /** @type {HTMLElement|null} */ (document.activeElement);
+	const tippt = !!(aktiv && liste.contains(aktiv) && aktiv.matches('input[type=range]'));
+	for (const Z of ZEILEN) {
+		const li = /** @type {HTMLElement} */ (liste.querySelector(`[data-id="${Z.id}"]`));
+		const r = zustand(Z.id);
+		const sichtbar = r.sichtbar !== false;
+		if (li.hidden === sichtbar) li.hidden = !sichtbar;
+		if (!sichtbar && offen === Z.id) offen = '';
+		const auf = offen === Z.id;
+		li.classList.toggle('offen', auf);
+		const augeDa = !!Z.auge && r.auge !== false;
+		li.classList.toggle('aus', augeDa && r.an === false);
+		const sm = /** @type {HTMLElement} */ (li.querySelector('.eb-name small'));
+		if (sm.textContent !== r.info) sm.textContent = r.info;
+		li.querySelector('.eb-wahl')?.setAttribute('aria-expanded', String(auf));
+		const k = /** @type {HTMLElement} */ (li.querySelector('.eb-koerper'));
+		if (k.hidden === auf) k.hidden = !auf;
+		const a = /** @type {HTMLElement|null} */ (li.querySelector('.eb-auge'));
+		if (a) {
+			if (a.hidden === augeDa) a.hidden = !augeDa;
+			const an = r.an !== false;
+			if (a.dataset.an !== String(an)) {
+				a.dataset.an = String(an);
+				a.innerHTML = ico(an ? I.auge : I.zu, 17);
+				a.setAttribute('aria-pressed', String(!an));
+				a.setAttribute('aria-label', `${Z.name} ${an ? 'ausblenden' : 'einblenden'}`);
+				a.title = an ? 'Ausblenden' : 'Einblenden';
+			}
+		}
+		// erzeugte Einstellungen nur in der offenen Zeile und nicht, während dort ein Regler gezogen wird
+		if (Z.gen && auf && !(tippt && li.contains(aktiv))) {
+			const g = /** @type {HTMLElement} */ (li.querySelector('.eb-gen'));
+			const html = textTeil(/** @type {'title'|'sub'} */ (Z.id));
+			if (g.dataset.html !== html) {
+				g.dataset.html = html;
+				g.innerHTML = html;
+			}
+		}
+	}
 	rahmen();
 }
 
@@ -143,9 +216,10 @@ function rahmen() {
 	const huelle = /** @type {HTMLElement|null} */ (document.querySelector('.poster-huelle'));
 	let r = /** @type {HTMLElement|null} */ (document.getElementById('ebRahmen'));
 	const id = ueber || offen;
-	const E = id && ebenenOffen() ? liste().find((e) => e.id === id) : null;
-	const ziel = E && E.el ? document.querySelector(`#poster #${E.el}`) : E && E.id === 'karte' ? document.getElementById('liveKarte') : null;
-	if (!huelle || !ziel || !E || (E.auge && !E.an)) {
+	const Z = id && ebenenOffen() && app.S ? ZEILEN.find((e) => e.id === id) : null;
+	const z = Z ? zustand(Z.id) : null;
+	const ziel = Z && Z.el ? document.querySelector(`#poster #${Z.el}`) : null;
+	if (!huelle || !ziel || !Z || (z && z.an === false)) {
 		if (r) r.classList.remove('da');
 		return;
 	}
@@ -157,12 +231,7 @@ function rahmen() {
 	}
 	if (r.parentElement !== huelle) huelle.appendChild(r);
 	const h = huelle.getBoundingClientRect();
-	let b = ziel.getBoundingClientRect();
-	if (E.id === 'karte') {
-		// Kartenfläche = Poster-Fenster (die Live-Karte ragt etwas darunter)
-		const p = document.getElementById('poster')?.getBoundingClientRect();
-		if (p) b = { left: p.left, top: p.top, width: p.width, height: p.height, right: p.right, bottom: p.bottom, x: p.x, y: p.y, toJSON() {} };
-	}
+	const b = ziel.getBoundingClientRect();
 	if (!b.width && !b.height) {
 		r.classList.remove('da');
 		return;
@@ -172,37 +241,56 @@ function rahmen() {
 	r.style.top = b.top - h.top - pad + 'px';
 	r.style.width = b.width + 2 * pad + 'px';
 	r.style.height = b.height + 2 * pad + 'px';
-	/** @type {HTMLElement} */ (r.firstElementChild).textContent = E.name;
+	/** @type {HTMLElement} */ (r.firstElementChild).textContent = Z.name;
 	r.classList.add('da');
 }
 
-/** Nach jeder Änderung im Poster (aus zoom()) */
+/** Nach jeder Änderung im Poster (aus zoom() und syncWizard()) */
 export function ebenenSync() {
-	if (!feld) return;
-	const an = liveAn() && ebenenOffen();
-	if (!an) {
-		rahmen();
-		return;
-	}
-	aufbauen();
+	if (liste && ebenenOffen()) aktualisieren();
+	else rahmen();
 }
 
-/** Feld öffnen/schließen @param {boolean} [an] */
-export function ebenenUmschalten(an = !ebenenOffen()) {
-	document.body.classList.toggle('ebenen-an', an);
-	document.querySelector('[data-ebenen]')?.setAttribute('aria-pressed', String(an));
-	if (!an) ueber = '';
-	aufbauen();
-	zoom();
-	// Rahmen erst nach dem Neu-Einpassen des Posters
-	requestAnimationFrame(rahmen);
+/**
+ * Liste anzeigen (statt der alten Bereiche) und passende Zeile öffnen – aus goStep().
+ * @param {string} ziel Bereichs- oder Zeilenname
+ * @param {boolean} [scroll]
+ */
+export function ebenenZeigen(ziel, scroll = true) {
+	bauen();
+	document.body.classList.add('eb-liste-an');
+	let id = ZEILEN.some((z) => z.id === ziel) ? ziel : ZEILE_FUER[ziel] || '';
+	// Text-Layout gibt es nur bei der Stadtkarte → sonst gleich der Titel
+	if (id && app.S && zustand(id).sichtbar === false) id = id === 'layout' ? 'title' : '';
+	if (id) offen = id;
+	aktualisieren();
+	if (id && scroll) zeileZeigen(id);
 }
+/** Liste ausblenden (Bereich „Fertig“) */
+export function ebenenVerbergen() {
+	document.body.classList.remove('eb-liste-an');
+	ueber = '';
+	rahmen();
+}
+/** Bereichsname zu einer Zeile (z. B. „title“ → „text“), sonst '' @param {string} id */
+export const ebenenSchrittVon = (id) => (ZEILEN.find((z) => z.id === id) || { schritt: '' }).schritt;
+/** Alter Bereichsname der offenen Zeile (für Entwurf/Fortschritt) */
+export const ebenenSchritt = () => (ZEILEN.find((z) => z.id === offen) || { schritt: 'ort' }).schritt || 'ort';
 
-/** Ebene von außen wählen (z. B. Titel im Poster angetippt) @param {string} id */
-export function ebeneWaehlen(id) {
-	offen = id;
-	if (!ebenenOffen()) ebenenUmschalten(true);
-	else aufbauen();
+/** Zeile oben ins Bild holen @param {string} id */
+function zeileZeigen(id) {
+	const li = liste && /** @type {HTMLElement|null} */ (liste.querySelector(`[data-id="${id}"]`));
+	if (!li) return;
+	requestAnimationFrame(() => {
+		const handy = matchMedia('(max-width: 900px)').matches;
+		const sc = /** @type {HTMLElement|null} */ (handy ? document.getElementById('side') : document.querySelector('.wz-panes'));
+		if (!sc) return;
+		// am Handy steht der Kopf („Dein Poster“) fest oben im Fenster
+		const kopf = handy ? /** @type {HTMLElement|null} */ (document.getElementById('wzKopf')) : null;
+		const ab = handy ? (kopf ? kopf.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 80) + 6 : 8;
+		const top = li.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - ab;
+		sc.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+	});
 }
 
 /* ---------- Bedienung ---------- */
@@ -213,24 +301,14 @@ function textStil(k, fn) {
 	S.textStil[k] = { ...(S.textStil[k] || {}) };
 	fn(S.textStil[k]);
 	textStilAnwenden(S);
-	if (S.textStil[k].color === '') delete S.textStil[k].color;
 }
 
-export function initEbenen() {
-	const stage = document.querySelector('.stage');
-	if (!stage || document.getElementById('ebenen')) return;
-	feld = document.createElement('aside');
-	feld.id = 'ebenen';
-	feld.className = 'eb-feld-box';
-	feld.setAttribute('aria-label', 'Ebenen');
-	feld.innerHTML = `<div class="eb-kopf"><span class="eb-ico">${ico(I.ebenen)}</span><b>Ebenen</b><button type="button" class="eb-zu" data-ebenen-zu aria-label="Ebenen schließen">${ico(I.x, 16)}</button></div><p class="eb-hinweis">Antippen zum Bearbeiten · Auge blendet aus</p><ul class="eb-liste"></ul>`;
-	stage.appendChild(feld);
-
-	feld.addEventListener('click', (e) => {
+function bedienung() {
+	const L = /** @type {HTMLElement} */ (liste);
+	L.addEventListener('click', (e) => {
 		const t = /** @type {HTMLElement} */ (e.target);
 		const S = app.S;
 		if (!S) return;
-		if (t.closest('[data-ebenen-zu]')) return ebenenUmschalten(false);
 		const auge = /** @type {HTMLElement|null} */ (t.closest('[data-auge]'));
 		if (auge) {
 			const id = auge.dataset.auge;
@@ -241,25 +319,28 @@ export function initEbenen() {
 				else if (id === 'note') S.note = { ...(S.note || {}), on: S.note && S.note.on === false };
 				else if (id === 'pins' || id === 'route') S.aus = { ...(S.aus || {}), [id]: !(S.aus && S.aus[id]) };
 			});
-			return aufbauen();
+			return aktualisieren();
 		}
-		const wahl = /** @type {HTMLElement|null} */ (t.closest('[data-wahl]'));
+		const wahl = /** @type {HTMLElement|null} */ (t.closest('[data-eb-wahl]'));
 		if (wahl) {
-			offen = offen === wahl.dataset.wahl ? '' : /** @type {string} */ (wahl.dataset.wahl);
-			aufbauen();
-			// Widmung leer → gleich ins Feld
-			const inp = /** @type {HTMLInputElement|null} */ (feld?.querySelector('.offen input[type=text]'));
-			if (inp && !inp.value) inp.focus();
+			const id = /** @type {string} */ (wahl.dataset.ebWahl);
+			offen = offen === id ? '' : id;
+			aktualisieren();
+			if (offen) {
+				zeileZeigen(offen);
+				const ab = L.querySelector(`[data-id="${offen}"] .eb-koerper`);
+				if (ab && !matchMedia('(prefers-reduced-motion: reduce)').matches) ab.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+				document.dispatchEvent(new CustomEvent('ks-ebene-auf', { detail: offen }));
+			}
 			return;
 		}
-		const geh = /** @type {HTMLElement|null} */ (t.closest('[data-geh]'));
-		if (geh) return goStep(/** @type {string} */ (geh.dataset.geh));
-		const k = /** @type {'title'|'sub'|undefined} */ (/** @type {HTMLElement|null} */ (t.closest('[data-k]'))?.dataset.k);
+		const gen = t.closest('.eb-gen');
+		const k = /** @type {'title'|'sub'|undefined} */ (gen?.closest('[data-k]')?.getAttribute('data-k'));
 		if (k !== 'title' && k !== 'sub') return;
 		const fb = /** @type {HTMLElement|null} */ (t.closest('[data-font]'));
 		if (fb) {
 			change(() => textStil(k, (o) => (o.font = fb.dataset.font)));
-			return aufbauen();
+			return aktualisieren();
 		}
 		const fa = /** @type {HTMLElement|null} */ (t.closest('[data-farbe]'));
 		if (fa) {
@@ -269,62 +350,47 @@ export function initEbenen() {
 				change(() => {
 					textStil(k, (o) => delete o.color);
 					const st = liveStil(S.karte && S.karte.stil);
-					const ink = st.schrift || null;
-					if (ink) S[k].color = ink;
-					else S[k].color = k === 'title' ? S.sub.color : S.title.color;
+					S[k].color = st.schrift || (k === 'title' ? S.sub.color : S.title.color);
 				});
 			} else change(() => textStil(k, (o) => (o.color = c)));
-			return aufbauen();
+			return aktualisieren();
 		}
 	});
-	// Regler, Texte, eigene Farbe
-	feld.addEventListener('focusin', (e) => {
-		const t = /** @type {HTMLElement} */ (e.target);
-		if (t.matches('input[type=text], input[type=range]')) begin();
-	});
-	feld.addEventListener('focusout', (e) => {
-		const t = /** @type {HTMLElement} */ (e.target);
-		if (t.matches('input[type=text], input[type=range]')) {
-			commit();
-			setTimeout(aufbauen, 0);
-		}
-	});
-	feld.addEventListener('input', (e) => {
+	// Regler und eigene Farbe (die umgezogenen Eingabefelder haben ihre eigenen Ereignisse)
+	L.addEventListener('input', (e) => {
 		const t = /** @type {HTMLInputElement} */ (e.target);
-		const S = app.S;
-		const k = /** @type {'title'|'sub'|undefined} */ (/** @type {HTMLElement|null} */ (t.closest('[data-k]'))?.dataset.k);
+		const gen = t.closest('.eb-gen');
+		if (!gen) {
+			// umgezogene Felder: nur die Zusammenfassung im Kopf mitziehen
+			requestAnimationFrame(aktualisieren);
+			return;
+		}
+		const k = /** @type {'title'|'sub'} */ (gen.closest('[data-k]')?.getAttribute('data-k'));
 		begin();
-		if (t.hasAttribute('data-widmung')) S.note = { ...(S.note || {}), on: true, text: t.value.slice(0, 80), auto: false };
-		else if (k && t.hasAttribute('data-text')) S[k].text = t.value.slice(0, 60);
-		else if (k && t.hasAttribute('data-f')) {
+		if (t.hasAttribute('data-f')) {
 			textStil(k, (o) => (o.f = +t.value / 100));
-			const w = feld?.querySelector(`[data-k="${k}"] [data-wert="f"]`);
+			const w = gen.querySelector('[data-wert="f"]');
 			if (w) w.textContent = t.value + ' %';
-		} else if (k && t.hasAttribute('data-ls')) {
+		} else if (t.hasAttribute('data-ls')) {
 			textStil(k, (o) => (o.ls = +t.value));
-			const w = feld?.querySelector(`[data-k="${k}"] [data-wert="ls"]`);
+			const w = gen.querySelector('[data-wert="ls"]');
 			if (w) w.textContent = t.value;
-		} else if (k && t.hasAttribute('data-eigen')) {
-			textStil(k, (o) => (o.color = t.value));
-		} else return;
+		} else if (t.hasAttribute('data-eigen')) textStil(k, (o) => (o.color = t.value));
+		else return;
 		render();
-		// Eingabefelder der Seitenleiste mitziehen
-		const sb = /** @type {HTMLInputElement|null} */ (k === 'title' ? $('wzTitle') : k === 'sub' ? $('wzSub') : t.hasAttribute('data-widmung') ? $('wzNote') : null);
-		if (sb && t.type === 'text') sb.value = t.value;
 	});
-	feld.addEventListener('change', (e) => {
+	L.addEventListener('change', (e) => {
 		const t = /** @type {HTMLInputElement} */ (e.target);
-		if (t.hasAttribute('data-eigen') || t.type === 'range') {
-			commit();
-			if (t.hasAttribute('data-eigen')) aufbauen();
-		}
+		if (!t.closest('.eb-gen')) return;
+		commit();
+		if (t.hasAttribute('data-eigen')) aktualisieren();
 	});
-	feld.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape') ebenenUmschalten(false);
-		e.stopPropagation();
+	L.addEventListener('focusout', (e) => {
+		const t = /** @type {HTMLElement} */ (e.target);
+		if (t.closest('.eb-gen') && t.matches('input[type=range]')) commit();
 	});
-	// Überfahren einer Ebene → im Poster umranden
-	feld.addEventListener('pointerover', (e) => {
+	// Überfahren einer Zeile → im Poster umranden
+	L.addEventListener('pointerover', (e) => {
 		const li = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-id]'));
 		const id = li ? /** @type {string} */ (li.dataset.id) : '';
 		if (id !== ueber) {
@@ -332,7 +398,7 @@ export function initEbenen() {
 			rahmen();
 		}
 	});
-	feld.addEventListener('pointerleave', () => {
+	L.addEventListener('pointerleave', () => {
 		ueber = '';
 		rahmen();
 	});

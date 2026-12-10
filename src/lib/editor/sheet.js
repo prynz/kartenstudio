@@ -3,6 +3,7 @@
 // Am Griff zieht man sie größer/kleiner, sie rastet an drei Höhen ein.
 import { zoom } from './ansicht.js';
 import { reducedMotion } from './animation.js';
+import { istNeu } from './modus.js';
 
 const MOBILE = '(max-width: 900px)';
 const SNAPS = [0.3, 0.58, 0.76]; // Anteil der verfügbaren Höhe
@@ -41,6 +42,13 @@ function setSnap(i, animate = true) {
  */
 export function sheetZeigen(on) {
 	if (!isMobile()) return;
+	// Neuer Editor: die Ebenen-Liste bleibt immer als Fenster unten – „schließen“ = ganz klein
+	if (istNeu()) {
+		document.body.classList.remove('sheet-zu');
+		if (!on) setSnap(0);
+		else if (snap < 1) setSnap(1);
+		return;
+	}
 	const zu = document.body.classList.contains('sheet-zu');
 	if (on === !zu) return;
 	const side = document.getElementById('side');
@@ -78,7 +86,13 @@ export function initSheet() {
 
 	setSnap(snap, false);
 	// Start am Handy: Poster groß, Einstellungen zu – ein Tipp auf ein Werkzeug öffnet sie
-	if (isMobile()) document.body.classList.add('sheet-zu');
+	if (isMobile() && !istNeu()) document.body.classList.add('sheet-zu');
+	// Neuer Editor: Liste startet klein, damit das Poster groß bleibt
+	if (isMobile() && istNeu()) setSnap(0, false);
+	// Ebene aufgeklappt → Fenster groß genug, dass man ihre Einstellungen sieht
+	document.addEventListener('ks-ebene-auf', () => {
+		if (isMobile() && snap < 1) setSnap(1);
+	});
 
 	// Poster an den freien Platz anpassen, sobald sich die Fläche ändert
 	new ResizeObserver(() => zoom()).observe(canvas);

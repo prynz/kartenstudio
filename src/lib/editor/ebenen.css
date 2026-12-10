@@ -1,38 +1,63 @@
-/* Ebenen-Liste (neuer Editor) – nur Tokens aus tokens.css */
-.eb-feld-box {
-	position: absolute;
-	z-index: 29;
-	left: 82px;
-	top: 18px;
-	bottom: 18px;
-	width: 288px;
-	display: none;
-	flex-direction: column;
-	border-radius: var(--r-lg);
-	background: var(--c-surface);
-	border: 1px solid var(--c-line);
-	box-shadow: var(--sh-2);
-	font: 400 var(--fs-sm, 14px) / 1.35 var(--f-ui);
-	color: var(--c-ink);
-	overflow: hidden;
-}
-body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) .eb-feld-box {
-	display: flex;
-	animation: eb-rein var(--t-2, 0.24s) cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.app:has(#landing:not(.hidden)) .eb-feld-box {
+/* Ebenen-Liste = Seitenleiste des neuen Editors – nur Tokens aus tokens.css */
+/* Alte Symbolleiste (Ort · Stil · Text …) gibt es im neuen Editor nicht mehr */
+body.neu #wzSteps {
 	display: none !important;
 }
-@keyframes eb-rein {
-	from {
-		opacity: 0;
-		transform: translateX(-10px);
+@media (min-width: 901px) {
+	body.neu .wiz {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	body.neu .wz-panes,
+	body.neu .wz-foot {
+		grid-column: 1;
+	}
+	body.neu .wz-panes {
+		padding: 4px 16px 12px;
 	}
 }
-/* Platz für das Feld: Poster rückt nach rechts */
-body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
-	padding-left: 300px;
+/* Liste nur im Gestalten-Modus; dann sind die umgezogenen Bereiche immer offen (die Zeile klappt) */
+body:not(.eb-liste-an) #ebListe {
+	display: none;
+}
+#ebListe .wz-pane {
+	display: block;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+#ebListe .wz-pane > h3,
+#ebListe .wz-head h3 {
+	display: none;
+}
+#ebListe .wz-pane .lab:first-child,
+#ebListe .eb-einst > .wz-pane:first-child > .lab:first-of-type {
+	margin-top: 4px;
+}
+/* Kopf „Dein Poster“ / „Fertig“ */
+.eb-zurueck {
+	all: unset;
 	box-sizing: border-box;
+	display: flex;
+	width: fit-content;
+	align-items: center;
+	gap: 4px;
+	margin: 0 0 6px -4px;
+	padding: 4px 8px 4px 4px;
+	border-radius: var(--r-pill);
+	color: var(--c-primary);
+	font: 600 13px/1.2 var(--f-ui);
+	cursor: pointer;
+}
+.eb-zurueck[hidden] {
+	display: none;
+}
+@media (hover: hover) {
+	.eb-zurueck:hover {
+		background: var(--c-primary-soft);
+	}
+}
+.eb-zurueck:focus-visible {
+	outline: 2px solid var(--c-primary);
 }
 .eb-kopf {
 	display: flex;
@@ -69,11 +94,10 @@ body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
 }
 .eb-liste {
 	list-style: none;
-	margin: 0;
-	padding: 4px 8px 10px;
-	overflow-y: auto;
-	flex: 1;
-	overscroll-behavior: contain;
+	margin: 4px -6px 0;
+	padding: 0 0 12px;
+	font: 400 var(--fs-sm, 14px) / 1.35 var(--f-ui);
+	color: var(--c-ink);
 }
 .eb-ebene {
 	border-radius: var(--r-md);
@@ -85,6 +109,7 @@ body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
 .eb-ebene.offen {
 	background: var(--c-surface-2);
 	box-shadow: inset 0 0 0 1px var(--c-line);
+	margin: 6px 0;
 }
 .eb-zeile {
 	display: flex;
@@ -170,16 +195,20 @@ body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 2px 12px 12px;
-	animation: eb-auf var(--t-2, 0.24s) cubic-bezier(0.2, 0.8, 0.2, 1);
+	padding: 2px 12px 14px;
 }
-@keyframes eb-auf {
-	from {
-		opacity: 0;
-		transform: translateY(-4px);
-	}
+.eb-einst > * {
+	min-width: 0;
 }
-.eb-einst p {
+.eb-gen {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.eb-einst .wz-field {
+	margin: 0;
+}
+.eb-p {
 	margin: 0;
 	color: var(--c-muted);
 	font-size: var(--fs-xs, 12px);
@@ -323,31 +352,22 @@ body.av-an .eb-rahmen {
 	display: none;
 }
 
-/* Handy: unten als Fenster über dem Einstellungsfeld */
-@media (max-width: 900px) {
-	.eb-feld-box {
-		position: fixed;
-		left: 8px;
-		right: 8px;
-		top: auto;
-		bottom: calc(8px + env(safe-area-inset-bottom));
-		width: auto;
-		max-height: 46vh;
-		z-index: 60;
-	}
-	body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
-		padding-left: 0;
-	}
-	@keyframes eb-rein {
-		from {
-			opacity: 0;
-			transform: translateY(16px);
-		}
-	}
+
+.eb-auge[hidden] {
+	display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-	.eb-feld-box,
-	.eb-einst {
-		animation: none !important;
+/* Titel/Untertitel: die Zeile heißt schon so – Beschriftung über dem Eingabefeld weglassen */
+.eb-einst[data-k='title'] .wz-field > span,
+.eb-einst[data-k='sub'] .wz-field > span {
+	display: none;
+}
+@media (max-width: 900px) {
+	/* keine untere Symbolleiste mehr → das Fenster reicht bis an den Rand */
+	body.neu.wiz-on:has(#side:not(.nodata)) .app {
+		height: calc(100vh - 56px);
+		height: calc(100dvh - 56px);
+	}
+	body.neu #side {
+		padding-bottom: env(safe-area-inset-bottom);
 	}
 }

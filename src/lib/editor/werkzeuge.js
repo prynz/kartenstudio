@@ -2,7 +2,6 @@
 // Bildprogramm – Verschieben · Färben · Markierung · Entfernen · Farbe · Standort –, dazu ein
 // Rechtsklick-Menü und ein kleines Eingabefeld für die Beschriftung einer Markierung.
 // Die eigentliche Karten-Logik (was liegt unter dem Zeiger, Färben, Standort-Punkt) steckt in neu.js.
-import { ebenenUmschalten } from './ebenen.js';
 import './werkzeuge.css';
 import { app as appUntyped } from './app.js';
 import { change, clampView } from './zustand.js';
@@ -356,8 +355,6 @@ export function initWerkzeuge() {
 	h += '<i class="wp-trenn" aria-hidden="true"></i>';
 	h += '<button type="button" class="wp wp-farbe" data-farbe aria-label="Markierfarbe wählen" data-tip="Farbe"><i></i></button>';
 	h += `<button type="button" class="wp" data-standort hidden aria-label="Meinen Standort zeigen (L)" data-tip="Mein Standort" data-key="L">${svg(ICON.standort)}</button>`;
-	h += '<i class="wp-trenn" aria-hidden="true"></i>';
-	h += `<button type="button" class="wp" data-ebenen aria-pressed="false" aria-label="Ebenen" data-tip="Ebenen">${svg('<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>')}</button>`;
 	leiste.innerHTML = h;
 	stage.appendChild(leiste);
 
@@ -373,7 +370,6 @@ export function initWerkzeuge() {
 			else farbPopup(b);
 		}
 		else if (b.hasAttribute('data-standort')) standortKnopf();
-		else if (b.hasAttribute('data-ebenen')) ebenenUmschalten();
 	});
 	// Rechtsklick auf das Markierungs-Werkzeug = Form wählen (wie in Bildprogrammen)
 	leiste.addEventListener('contextmenu', (e) => {

@@ -60,6 +60,7 @@ import { mercInv } from '../karte/raster.js';
 import { viewCenterLL } from './seitenleiste.js';
 import { esc } from './basis.js';
 import { saveDraftSoon } from './entwurf.js';
+import { ebenenZeigen, ebenenVerbergen, ebenenSchritt, ebenenSchrittVon, ebenenSync } from './ebenen.js';
 
 // Der übernommene Zustand ist noch untypisiert (siehe @ts-nocheck in den Prototyp-Modulen).
 /** @type {any} */
@@ -104,7 +105,8 @@ const all = (sel) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll
  * @param {boolean} [animate]
  */
 export function goStep(ziel, animate = true) {
-	let next = schrittVon(ziel);
+	// Neuer Editor: auch Zeilen der Ebenen-Liste (z. B. „title“, „route“) sind Ziele
+	let next = schrittVon(ziel) || (istNeu() ? ebenenSchrittVon(ziel) : '');
 	if (!next) return;
 	// Neuer Editor: ausgeblendete Bereiche (Stil, Design, Extras) → zum ersten Bereich
 	if (!STEPS.includes(next)) next = STEPS[0];
@@ -155,7 +157,38 @@ export function goStep(ziel, animate = true) {
 		document.querySelector('.wz-panes')?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 	}
 	setMockup(next === 'fertig' && !advOpen);
+	// Neuer Editor: eine Ebenen-Liste statt einzelner Bereiche; nur „Fertig“ ist ein eigener Schritt
+	if (istNeu()) {
+		if (next === 'fertig') ebenenVerbergen();
+		else ebenenZeigen(ziel, animate);
+		neuKopf(next === 'fertig');
+	}
 	syncWizard();
+}
+
+/** Kopf und Fußleiste im neuen Editor: „Dein Poster“ (Liste) bzw. „Fertig“ @param {boolean} fertig */
+function neuKopf(fertig) {
+	$('wzKopfNr').textContent = fertig ? 'Zum Schluss' : 'Gestalten';
+	$('wzKopfT').textContent = fertig ? 'Fertig' : 'Dein Poster';
+	$('wzKopfD').textContent = fertig ? SATZ.fertig : 'Tippe eine Ebene an, um sie zu bearbeiten. Das Auge blendet sie aus.';
+	/** @type {HTMLButtonElement} */ ($('wzBack')).disabled = !fertig;
+	let z = /** @type {HTMLElement|null} */ (document.getElementById('ebZurueck'));
+	if (!z) {
+		const k = document.createElement('button');
+		k.type = 'button';
+		k.id = 'ebZurueck';
+		k.className = 'eb-zurueck';
+		z = k;
+		z.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zum Gestalten';
+		z.onclick = () => goStep(ebenenSchritt());
+		$('wzKopf').firstElementChild?.prepend(z);
+	}
+	z.hidden = !fertig;
+	if (!fertig) {
+		$('wiz').classList.remove('wz-last');
+		$('wzNextSmall').textContent = 'Fertig';
+		$('wzNextLabel').textContent = 'Produkt & Größe';
+	}
 }
 
 /** Reiter im Bereich „Fertig“: Produkt · Herunterladen · Teilen @param {string} t */
@@ -337,6 +370,7 @@ export function syncWizard() {
 		syncStilNeu();
 		syncTextLayout();
 		syncMotivNeu();
+		ebenenSync();
 		// andere Bereiche sichtbar (Sternzeichen ohne Ort) → Kerbe neu ausrichten
 		if (S.motif !== motivVorher) {
 			motivVorher = S.motif;
@@ -1124,9 +1158,10 @@ export function initWizard() {
 			goStep(STEPS[n - 1]);
 		}
 	});
-	$('wzBack').onclick = () => goStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
+	/** @type {any} */ (window).__bereich = (/** @type {string} */ s) => goStep(s);
+	$('wzBack').onclick = () => (istNeu() ? goStep(ebenenSchritt()) : goStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]));
 	$('wzNext').onclick = () => {
-		if (step !== 'fertig') return goStep(STEPS[STEPS.indexOf(step) + 1]);
+		if (step !== 'fertig') return goStep(istNeu() ? 'fertig' : STEPS[STEPS.indexOf(step) + 1]);
 		// Letzter Schritt: Produkt → Herunterladen → Teilen → zurück zum Poster (Handy: Feld zuklappen)
 		const t = $('wiz').dataset.fz || 'produkt';
 		if (t === 'produkt') fertigReiter('laden');

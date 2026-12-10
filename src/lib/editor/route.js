@@ -1,5 +1,6 @@
 // Route einzeichnen: GPS-Datei (GPX oder GeoJSON) laden, vereinfachen, als Linie aufs Poster.
 // Der Kartenausschnitt wird passend um die Route geladen (auch große Strecken bis 40 km).
+import { sheetZeigen } from './sheet.js';
 import { app as appUntyped } from './app.js';
 import { change, clampView } from './zustand.js';
 import { geo, perspektiveAn } from './zeichnen.js';
@@ -203,7 +204,7 @@ async function loadFile(file) {
 		const kmTxt = `${km.toFixed(1).replace('.', ',')} km`;
 		/** @type {any} */ (window)._place = { name: nm, region: kmTxt, lon: (b.w + b.e) / 2, lat: (b.n + b.s) / 2 };
 		// neuer Editor: danach im Bereich „Markieren“ bleiben (dort ist die Route)
-		app.nachLadenSchritt = 'extras';
+		app.nachLadenSchritt = istNeu() ? 'route' : 'extras';
 		if (!(await loadBounds(b, { maxW: 40000 }))) return;
 		change(() => {
 			const alt = app.S.route || {};
@@ -222,7 +223,7 @@ async function loadFile(file) {
 export function initRoute() {
 	// Neuer Editor: Route gehört zum Bereich „Markieren“ (unter „Haus hervorheben“)
 	const box = document.getElementById('wzHausBox');
-	if (istNeu() && box) box.after($('rtFeat'));
+	if (istNeu() && box && !$('rtFeat').closest('#ebListe')) box.after($('rtFeat'));
 	const inp = /** @type {HTMLInputElement} */ ($('routeFile'));
 	$('routeBtn').onclick = () => inp.click();
 	inp.addEventListener('change', () => {
@@ -450,7 +451,7 @@ export function zeichnen(an, neu) {
 		// Wegenetz im Hintergrund vorbereiten (beim ersten Tipp ist es dann fertig)
 		setTimeout(() => netz(wegeDaten()), 30);
 		// Handy: Einstellungen zuklappen, damit die Karte frei ist
-		if (matchMedia('(max-width: 900px)').matches) document.body.classList.add('sheet-zu');
+		sheetZeigen(false);
 	} else {
 		fangZeigen(null);
 		if (app.S.route && app.S.route.pts.length < 2) change(() => (app.S.route = null));

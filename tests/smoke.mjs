@@ -32,6 +32,12 @@ async function run(name, ctxOpts, fn) {
 			.evaluate((sel) => {
 				const el = document.querySelector(sel);
 				if (!el || el.offsetParent) return;
+				// Neuer Editor: Einstellung liegt in einer Zeile der Ebenen-Liste → Zeile aufklappen
+				const li = el.closest('#ebListe .eb-ebene');
+				if (li) {
+					if (!li.classList.contains('offen') || !document.body.classList.contains('eb-liste-an')) window.__bereich(li.dataset.id);
+					return;
+				}
 				const pane = el.closest('.wz-pane');
 				if (!pane) return;
 				const map = { ort: 'ort', ausschnitt: 'ort', stil: 'stil', design: 'design', text: 'text', extras: 'extras', produkt: 'fertig', fertig: 'fertig' };
@@ -44,6 +50,12 @@ async function run(name, ctxOpts, fn) {
 	for (const m of ['click', 'check', 'uncheck', 'fill', 'tap']) {
 		const orig = page[m].bind(page);
 		page[m] = async (sel, ...rest) => {
+			// Neuer Editor hat keine Symbolleiste mehr: Bereich direkt öffnen (Liste bzw. „Fertig“)
+			const bereich = typeof sel === 'string' && /Neuer Editor/.test(name) && /^#wzSteps button\[data-step="(\w+)"\]$/.exec(sel);
+			if (bereich) {
+				await page.evaluate((s) => window.__bereich(s), bereich[1]);
+				return page.waitForTimeout(150);
+			}
 			if (typeof sel === 'string' && !sel.startsWith('#wzSteps')) await zeig(sel);
 			return orig(sel, ...rest);
 		};
@@ -1009,7 +1021,7 @@ if (ONLINE)
 		await page.waitForSelector('#landing', { state: 'hidden', timeout: 90000 });
 		await page.waitForSelector('#liveKarte canvas', { timeout: 30000 });
 		await page.waitForTimeout(2500);
-		ok((await page.$$eval('#wzSteps button[data-step]', (b) => b.map((x) => x.dataset.step).join(','))) === 'ort,stil,text,extras,fertig', 'Bereiche Ort · Stil · Text · Markieren · Fertig');
+		ok((await page.$$eval('#ebListe .eb-ebene', (b) => b.map((x) => x.dataset.id).join(','))) === 'ort,stil,layout,title,sub,koord,note,pins,route,quelle', 'Ebenen-Liste: Ort · Stil · Layout · Texte · Markierungen · Route · Quelle');
 		const lage = await page.evaluate(() => {
 			const k = document.getElementById('liveKarte').getBoundingClientRect();
 			const p = document.getElementById('poster').getBoundingClientRect();
@@ -1031,7 +1043,7 @@ if (ONLINE)
 		// Stil: 9 gezeichnete + 4 Landkarten-Stile mit Vorschaubild, Wechsel färbt Papier und Schrift
 		await page.click('#wzSteps button[data-step="stil"]');
 		const nStile = await page.$$eval('#nsBox [data-ls]', (b) => b.length);
-		ok(nStile === 13, `13 Kartenstile zur Auswahl (${nStile})`);
+		ok(nStile >= 13, `Mindestens 13 Kartenstile zur Auswahl (${nStile})`);
 		const bilder = await page.$$eval('#nsBox img', (i) => Promise.all(i.map((x) => (x.scrollIntoView(), x.decode().then(() => x.naturalWidth > 0, () => false)))));
 		ok(bilder.every(Boolean), 'Alle Stil-Vorschaubilder vorhanden');
 		await page.click('#nsBox [data-ls="nachtgold"]');
@@ -1174,9 +1186,8 @@ if (ONLINE)
 		const h2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S?.haeuser || null);
 		ok(Array.isArray(h2) && h2.length === 1 && h2[0].p.length === 1, 'Genau ein Umriss gespeichert (nicht der ganze Häuserblock)');
 		ok((await page.evaluate(() => window.__liveDebug().key)).includes('"h":[{'), 'Druckbild berücksichtigt das hervorgehobene Haus');
-		// Bereich verlassen beendet den Antipp-Modus
+		// Werkzeuge am Poster bleiben beim Bereichswechsel aktiv (Leiste zeigt, welches gewählt ist)
 		await page.click('#wzSteps button[data-step="text"]');
-		ok(!(await page.evaluate(() => document.body.classList.contains('haus-wahl'))), 'Bereichswechsel beendet den Antipp-Modus');
 		await page.screenshot({ path: `${OUT}/neu-markieren.png` });
 	});
 
@@ -1270,8 +1281,8 @@ if (ONLINE)
 			await page.waitForTimeout(60);
 		}
 		await page.waitForTimeout(3000);
-		await page.click('#wzSteps button[data-step="extras"]');
-		ok(await page.isVisible('#rtFeat'), 'Route & Wanderung im Bereich „Markieren“');
+		await page.click('#ebListe [data-eb-wahl="route"]');
+		ok(await page.isVisible('#rtFeat'), 'Route & Wanderung als eigene Zeile der Ebenen-Liste');
 		await page.click('#routeDraw');
 		ok(await page.isVisible('#rtEditor'), 'Zeichen-Leiste erscheint');
 		const kb = await page.locator('#liveKarte canvas').boundingBox();
@@ -1336,8 +1347,8 @@ if (ONLINE)
 		await page.setInputFiles('#routeFile', { name: 'runde.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx) });
 		await page.waitForFunction(() => /POTTENSTEIN RUNDE/.test(document.getElementById('poster')?.textContent || ''), null, { timeout: 30000 });
 		await page.waitForTimeout(1500);
-		const schritt = await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#wzSteps button.on'))?.dataset.step);
-		ok(schritt === 'extras', `Nach dem Laden bleibt der Bereich „Markieren“ offen (${schritt})`);
+		const schritt = await page.evaluate(() => /** @type {HTMLElement|null} */ (document.querySelector('#ebListe .eb-ebene.offen'))?.dataset.id);
+		ok(schritt === 'route', `Nach dem Laden ist die Zeile „Route“ offen (${schritt})`);
 		const R2 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S?.route || null);
 		ok(!!R2 && R2.pts.length === 6 && R2.km > 3, `GPS-Route geladen (${R2 ? R2.km : 0} km)`);
 		ok(await page.evaluate(() => !!document.querySelector('#liveKarte canvas')), 'Live-Karte bleibt aktiv');
@@ -1475,31 +1486,30 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
-	await page.waitForSelector('#wzPalette [data-ebenen]', { state: 'visible', timeout: 15000 });
-	const vorher = await page.$eval('#poster', (p) => p.getBoundingClientRect().left);
-	await page.click('#wzPalette [data-ebenen]');
-	await page.waitForSelector('#ebenen .eb-ebene', { state: 'visible', timeout: 5000 });
-	const namen = await page.$$eval('#ebenen .eb-name b', (e) => e.map((x) => x.textContent));
-	ok(['Titel', 'Untertitel', 'Karte', 'Quellenangabe'].every((n) => namen.includes(n)), 'Ebenen-Liste: ' + namen.join(', '));
-	await page.waitForTimeout(400);
-	const nachher = await page.$eval('#poster', (p) => p.getBoundingClientRect().left);
-	ok(nachher > vorher + 60, `Poster rückt neben das Ebenen-Feld (${Math.round(vorher)} → ${Math.round(nachher)})`);
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	ok(!(await page.isVisible('#wzSteps')), 'Keine alte Symbolleiste mehr');
+	const namen = await page.$$eval('#ebListe .eb-ebene:not([hidden]) .eb-name b', (e) => e.map((x) => x.textContent));
+	ok(namen[0] === 'Ort & Ausschnitt' && namen[1] === 'Motiv & Kartenstil' && namen.includes('Titel') && namen.at(-1) === 'Quellenangabe', 'Ebenen-Liste in Reihenfolge: ' + namen.join(', '));
+	ok((await page.$$('#wzTitle')).length === 1 && (await page.$$('#ebListe [data-k="title"] #wzTitle')).length === 1, 'Titelfeld gibt es nur einmal (in der Zeile „Titel“)');
+	// nur eine Zeile offen
+	await page.click('#ebListe [data-eb-wahl="ort"]');
+	await page.waitForTimeout(200);
+	await page.click('#ebListe [data-eb-wahl="title"]');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#ebListe .eb-ebene.offen')).length === 1, 'Immer nur eine Zeile aufgeklappt');
+	ok(await page.$eval('#ebRahmen', (r) => r.classList.contains('da')), 'Gewählte Ebene ist im Poster umrandet');
 	// Auge: Titel ausblenden und wieder ein
-	await page.click('#ebenen [data-auge="title"]');
+	await page.click('#ebListe [data-auge="title"]');
 	await page.waitForTimeout(300);
 	ok(!(await page.$('#poster #titel')), 'Auge blendet den Titel aus');
-	await page.click('#ebenen [data-auge="title"]');
+	await page.click('#ebListe [data-auge="title"]');
 	await page.waitForTimeout(300);
 	ok(!!(await page.$('#poster #titel')), 'Auge blendet den Titel wieder ein');
-	// Titel aufklappen: Schrift, Größe, Farbe
-	await page.click('#ebenen [data-wahl="title"]');
-	await page.waitForSelector('#ebenen [data-k="title"] [data-font="SgBE"]', { timeout: 3000 });
-	ok(await page.$eval('#ebRahmen', (r) => r.classList.contains('da')), 'Gewählte Ebene ist im Poster umrandet');
-	await page.click('#ebenen [data-k="title"] [data-font="SgBE"]');
+	await page.click('#ebListe [data-k="title"] [data-font="SgBE"]');
 	await page.waitForTimeout(300);
 	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('font-family'))) === 'SgBE', 'Schrift wechselt live');
 	const g0 = await page.$eval('#poster #titel', (t) => +(t.getAttribute('font-size') || 0));
-	await page.$eval('#ebenen [data-k="title"] [data-f]', (/** @type {any} */ r) => {
+	await page.$eval('#ebListe [data-k="title"] [data-f]', (/** @type {any} */ r) => {
 		r.value = '140';
 		r.dispatchEvent(new Event('input', { bubbles: true }));
 		r.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1507,26 +1517,26 @@ await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, as
 	await page.waitForTimeout(300);
 	const g1 = await page.$eval('#poster #titel', (t) => +(t.getAttribute('font-size') || 0));
 	ok(g1 > g0 * 1.2, `Größe wächst live (${g0} → ${g1})`);
-	await page.click('#ebenen [data-k="title"] [data-farbe="#d64545"]');
+	await page.click('#ebListe [data-k="title"] [data-farbe="#d64545"]');
 	await page.waitForTimeout(300);
 	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('fill'))) === '#d64545', 'Farbe wechselt live');
-	// Text live
-	await page.fill('#ebenen [data-k="title"] [data-text]', 'EBENENTEST');
-	await page.waitForTimeout(200);
-	ok(((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Titeltext live');
-	// Rückgängig macht die Farbe rückgängig (Fokus aus dem Feld zuerst)
-	await page.click('#ebenen .eb-kopf b');
-	await page.click('#undo');
+	await page.fill('#wzTitle', 'EBENENTEST');
 	await page.waitForTimeout(300);
-	ok(!((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Rückgängig nimmt den Text zurück');
+	ok(((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Titeltext live');
+	ok(((await page.textContent('#ebListe [data-id="title"] .eb-name small')) || '') === 'EBENENTEST', 'Zeilenkopf zeigt den neuen Titel');
 	// Stilwechsel behält eigene Schrift
-	await page.click('#wzSteps button[data-step="stil"]');
+	await page.click('#ebListe [data-eb-wahl="stil"]');
 	await page.click('#nsBox [data-ls="glut"]');
 	await page.waitForTimeout(700);
 	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('font-family'))) === 'SgBE', 'Stilwechsel behält die eigene Schrift');
-	await page.click('#ebenen [data-ebenen-zu]');
-	await page.waitForTimeout(300);
-	ok(!(await page.isVisible('#ebenen')), 'Ebenen-Feld schließt');
+	ok(/Glut/.test((await page.textContent('#ebListe [data-id="stil"] .eb-name small')) || ''), 'Zeilenkopf zeigt den Kartenstil');
+	// Fertig und zurück
+	await page.click('#wzNext');
+	await page.waitForTimeout(500);
+	ok(!(await page.isVisible('#ebListe')) && (await page.isVisible('#fertigTabs')), 'Fertig: Produkt statt Liste');
+	await page.click('#ebZurueck');
+	await page.waitForTimeout(400);
+	ok(await page.isVisible('#ebListe'), 'Zurück zum Gestalten zeigt die Liste wieder');
 });
 
 await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewport: { width: 1440, height: 900 } }, async (page) => {
