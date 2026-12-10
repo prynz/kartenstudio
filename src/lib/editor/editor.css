@@ -1293,8 +1293,8 @@ body.neu [data-dice]{display:none!important}
 @media(prefers-reduced-motion:reduce){.korb-panel{animation:none}}
 /* Motiv-Auswahl im neuen Editor: Stadtkarte · Sternenhimmel · Sternzeichen */
 .ns-teil[hidden]{display:none!important}
-.ns-motiv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:var(--s-2)}
-.ns-motiv button{display:grid;justify-items:center;gap:6px;padding:14px 6px 12px;border:1.5px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-ink);font:600 13px/1.2 var(--f-ui);cursor:pointer;transition:border-color var(--t-2) var(--ease),background-color var(--t-2) var(--ease),color var(--t-2) var(--ease)}
+.ns-motiv{container-type:inline-size;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:var(--s-2)}
+.ns-motiv button{display:grid;justify-items:center;align-content:start;gap:6px;min-width:0;padding:12px 4px 10px;white-space:normal;text-align:center;hyphens:manual;overflow-wrap:break-word;border:1.5px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-ink);font:600 clamp(11.5px,3.2cqi,13px)/1.2 var(--f-ui);cursor:pointer;transition:border-color var(--t-2) var(--ease),background-color var(--t-2) var(--ease),color var(--t-2) var(--ease)}
 .ns-motiv button:hover{border-color:color-mix(in srgb,var(--c-primary) 40%,var(--c-line))}
 .ns-motiv button.on{border-color:var(--c-primary);background:color-mix(in srgb,var(--c-primary) 8%,var(--c-surface));color:var(--c-primary)}
 .ns-sb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:var(--s-2)}
@@ -1319,3 +1319,4 @@ body.neu.motiv-sternbild #wzPalette,body.neu.motiv-sterne #wzPalette{display:non
 button.brand{padding:4px 8px 4px 4px;margin-left:-4px;border:0;border-radius:var(--r-pill);background:none;color:inherit;font-family:inherit;cursor:pointer;transition:background-color var(--t-2) var(--ease)}
 @media(hover:hover){button.brand:hover{background:color-mix(in srgb,var(--c-primary) 7%,transparent)}}
 button.brand:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px}
+.ns-motiv button span{max-width:100%}

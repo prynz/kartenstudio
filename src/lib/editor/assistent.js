@@ -25,7 +25,7 @@ import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
 import { initMotivNeu, syncMotivNeu } from './motiv-neu.js';
 import { motivSetzen } from './motiv.js';
-import { ladeSternbilder } from '../themen/sternbild.js';
+import { ladeSternbilder, sternbildInfo, STERNZEICHEN } from '../themen/sternbild.js';
 import { SORTIMENT, RAHMEN, LAENDER, hatGroesse, standardGroesse, preisNeu, steuerHinweis, lieferText, euro, setPreis, setRabattText } from '../shop/katalog.js';
 import { openPicker } from '../karte/ortswahl.js';
 import { EASE, reducedMotion } from './animation.js';
@@ -554,6 +554,13 @@ export function wizardAfterLoad() {
 			(was === 'sterne' ? loadSky() : ladeSternbilder()).then(() => {
 				change(() => motivSetzen(app.S, was === 'sterne' ? 'sterne' : 'sternbild', { id }));
 				if (!advOpen) goStep('stil', false);
+				// Rückmeldung passend zum Motiv (statt der allgemeinen Karten-Meldung)
+				if (was === 'sterne') msg(`Sternenhimmel über ${app.DATA.place || 'deinem Ort'} – wähle jetzt Datum und Uhrzeit`, 'ok');
+				else {
+					const I = sternbildInfo(app.S.sternbild.id);
+					const art = STERNZEICHEN.some((z) => z.id === I.id) ? 'Sternzeichen' : 'Sternbild';
+					msg(`${art} „${I.name}“ – Farbe und Text kannst du jetzt anpassen`, 'ok');
+				}
 			});
 			return;
 		}
