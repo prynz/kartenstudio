@@ -500,3 +500,49 @@ body.neu.wiz-on header .brand {
 		padding: 0 6px 0 4px;
 	}
 }
+
+/* Bildlaufleiste der Seitenleiste: schmal, abgerundet, in CI-Farben und mit Abstand zu den runden Ecken */
+@media (min-width: 901px) {
+	/* Bildlauf beginnt erst unter der oberen Rundung und hält Abstand zum Rand */
+	body.neu.wiz-on .wz-panes {
+		margin: 6px 4px 0 0;
+		padding-top: 12px;
+		/* weich auslaufende Kanten statt harter Schnittkante beim Scrollen */
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 12px), transparent 100%);
+		mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 12px), transparent 100%);
+	}
+	body.neu.wiz-on #side ::-webkit-scrollbar,
+	body.neu.wiz-on #side::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+	body.neu.wiz-on #side ::-webkit-scrollbar-track,
+	body.neu.wiz-on #side::-webkit-scrollbar-track {
+		background: transparent;
+		margin-block: 22px;
+	}
+	body.neu.wiz-on #side ::-webkit-scrollbar-thumb,
+	body.neu.wiz-on #side::-webkit-scrollbar-thumb {
+		/* durchsichtiger Rand = Abstand zum Kartenrand, sichtbar nur der schmale Griff */
+		border: 4px solid transparent;
+		border-radius: var(--r-pill);
+		background: var(--c-line-2) padding-box;
+		min-height: 48px;
+	}
+	body.neu.wiz-on #side ::-webkit-scrollbar-thumb:hover,
+	body.neu.wiz-on #side::-webkit-scrollbar-thumb:hover {
+		border-width: 3px;
+		background-color: var(--c-soft);
+	}
+	body.neu.wiz-on #side ::-webkit-scrollbar-button {
+		display: none;
+	}
+	/* Firefox kennt keine eigenen Griffe – dort schmal in CI-Farben */
+	@supports not selector(::-webkit-scrollbar) {
+		body.neu.wiz-on #side,
+		body.neu.wiz-on .wz-panes {
+			scrollbar-width: thin;
+			scrollbar-color: var(--c-line-2) transparent;
+		}
+	}
+}
