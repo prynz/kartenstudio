@@ -1523,6 +1523,21 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await page.click('#mkMarker [data-i="2"] [data-weg]');
 	await page.waitForTimeout(200);
 	ok((await n()) === 2, 'Markierung löschen');
+	// Im Poster anklicken → gewählt (Ring), Feld verdeckt sie nicht, danach ziehen
+	const mitte = () => page.$eval('#poster [data-pin="1"] path', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, unten: r.bottom }; });
+	let m = await mitte();
+	await page.mouse.click(m.x, m.y);
+	await page.waitForTimeout(300);
+	ok(!!(await page.$('#poster [data-pin="1"] .pin-ring')), 'Angeklickte Markierung ist gewählt (Ring)');
+	ok(await page.evaluate((m) => { const f = document.querySelector('.wp-text'); return !!f && f.getBoundingClientRect().top >= m.unten; }, m), 'Beschriftungsfeld verdeckt die Markierung nicht');
+	m = await mitte();
+	await page.mouse.move(m.x, m.y);
+	await page.mouse.down();
+	for (let k = 1; k <= 8; k++) await page.mouse.move(m.x + k * 10, m.y - k * 6);
+	await page.mouse.up();
+	await page.waitForTimeout(300);
+	const m2 = await mitte();
+	ok(Math.abs(m2.x - m.x - 80) < 4 && Math.abs(m2.y - m.y + 48) < 4, 'Nach dem Anklicken per Ziehen verschiebbar');
 });
 
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {

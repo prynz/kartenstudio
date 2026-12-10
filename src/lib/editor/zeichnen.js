@@ -1073,8 +1073,11 @@ function pinsSVG(g, forExport) {
   pins.forEach((p, i) => {
     const S = PIN_SHAPES[p.i] || PIN_SHAPES.herz;
     const s = (k * sz).toFixed(4);
-    o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" style="cursor:grab"`}>`;
+    const gew = !forExport && app.pinGewaehlt === i;
+    o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}"${gew ? ' class="pin-gewaehlt"' : ''} style="cursor:grab"`}>`;
     if (!forExport) o += `<circle r="26" cy="${p.i === 'pin' ? -20 : 0}" fill="transparent"/>`;
+    // Gewählt: gestrichelter Ring = „diese Markierung ist angefasst, jetzt ziehen“
+    if (gew) o += `<circle class="pin-ring" r="27" cy="${p.i === 'pin' ? -20 : 0}" fill="none" stroke="#fff" stroke-width="5"/><circle class="pin-ring" r="27" cy="${p.i === 'pin' ? -20 : 0}" fill="none" stroke="${col}" stroke-width="2.2" stroke-dasharray="5 4"/>`;
     o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}`;
     // Beim Ziehen: kleines Kreuz am genauen Punkt (nur Bildschirm)
     if (!forExport && app.drag && app.drag.pin === i && app.drag.moved) o += '<path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#1b2a23" stroke-width="2" stroke-linecap="round"/>';

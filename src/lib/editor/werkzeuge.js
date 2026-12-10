@@ -108,11 +108,13 @@ function pinTippen(i, ev) {
 	if (!S.pins || !S.pins[i]) return;
 	if ((app.werkzeug || 'hand') === 'radierer') {
 		S.pins.splice(i, 1);
+		app.pinGewaehlt = null;
 		msg('Markierung entfernt', 'ok');
 		setTimeout(render, 0);
 		return;
 	}
-	setTimeout(() => beschriftung(i, ev.clientX, ev.clientY), 0);
+	// Am Handy keine Tastatur aufspringen lassen – sonst verdeckt sie das Poster und man kann nicht weiterziehen
+	setTimeout(() => beschriftung(i, ev.clientX, ev.clientY, false, ev.pointerType !== 'touch'), 0);
 }
 
 /** Markierung an einem Bildschirmpunkt setzen @param {number} cx @param {number} cy @param {string} form */
@@ -125,18 +127,31 @@ function pinSetzen(cx, cy, form) {
 	}
 	const m = svgToMap(toSvg(cx, cy));
 	change(() => S.pins.push({ i: form, x: +m.x.toFixed(2), y: +m.y.toFixed(2) }));
-	beschriftung(S.pins.length - 1, cx, cy, true);
+	beschriftung(S.pins.length - 1, cx, cy, true, !istTouch);
+}
+/** Zuletzt benutzter Zeiger war ein Finger? (dann Beschriftungsfeld ohne Tastatur öffnen) */
+let istTouch = false;
+document.addEventListener('pointerdown', (e) => (istTouch = e.pointerType === 'touch'), true);
+
+/** Gewählte Markierung im Poster markieren (gestrichelter Ring, siehe pinsSVG) @param {number|null} i @param {boolean} [neu] */
+function pinWaehlen(i, neu = true) {
+	app.pinGewaehlt = i;
+	document.querySelectorAll('#poster [data-pin]').forEach((g) => {
+		const an = i != null && +(/** @type {HTMLElement} */ (g).dataset.pin || -1) === i;
+		g.classList.toggle('pin-gewaehlt', an);
+	});
+	if (neu) render();
 }
 
 /* ---------- Kleines Eingabefeld für die Beschriftung ---------- */
-/** @param {number} i @param {number} cx @param {number} cy @param {boolean} [neu] */
-function beschriftung(i, cx, cy, neu = false) {
+/** @param {number} i @param {number} cx @param {number} cy @param {boolean} [neu] @param {boolean} [fokus] */
+function beschriftung(i, cx, cy, neu = false, fokus = true) {
 	const p = app.S.pins && app.S.pins[i];
 	if (!p) return;
 	schliessen();
 	const el = document.createElement('div');
 	el.className = 'wp-pop wp-text';
-	el.innerHTML = `<label>${neu ? 'Beschriftung (optional)' : 'Beschriftung'}<input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label><small>Enter übernimmt · Esc schließt</small>`;
+	el.innerHTML = `<label>${neu ? 'Beschriftung (optional)' : 'Beschriftung'}<input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label><small>Markierung ziehen = verschieben · Enter übernimmt</small>`;
 	const inp = /** @type {HTMLInputElement} */ (el.querySelector('input'));
 	inp.value = p.label || '';
 	let fertig = false;
@@ -144,20 +159,40 @@ function beschriftung(i, cx, cy, neu = false) {
 		if (fertig) return;
 		fertig = true;
 		const v = inp.value.trim().slice(0, 40);
-		if (v !== (p.label || '')) change(() => (app.S.pins[i] = { ...app.S.pins[i], label: v || undefined }));
-		schliessen();
+		if (v !== (p.label || '')) {
+			// läuft gerade ein Ziehen (Feld wurde beim Anfassen geschlossen), ohne eigenes Rückgängig-Paket
+			if (app.drag && app.drag.pin != null) app.S.pins[i] = { ...app.S.pins[i], label: v || undefined };
+			else change(() => (app.S.pins[i] = { ...app.S.pins[i], label: v || undefined }));
+		}
+		if (popup === el) schliessen();
 	};
 	inp.onkeydown = (e) => {
 		e.stopPropagation();
 		if (e.key === 'Enter') ok();
 		else if (e.key === 'Escape') {
 			fertig = true;
-			schliessen();
+			if (popup === el) schliessen();
 		}
 	};
 	inp.onblur = () => setTimeout(ok, 0);
-	zeigen(el, cx, cy + 14);
-	setTimeout(() => inp.focus(), 30);
+	zeigenNebenPin(el, i, cx, cy);
+	pinWaehlen(i); // erst nach zeigen() – das schließt vorher alles (und hebt die Auswahl auf)
+	if (fokus) setTimeout(() => inp.focus(), 30);
+}
+
+/** Feld so legen, dass es die Markierung nie verdeckt (darunter, sonst darüber) – sie bleibt greifbar
+ * @param {HTMLElement} el @param {number} i @param {number} cx @param {number} cy */
+function zeigenNebenPin(el, i, cx, cy) {
+	const g = document.querySelector(`#poster [data-pin="${i}"]`);
+	const r = g ? g.getBoundingClientRect() : { left: cx - 16, right: cx + 16, top: cy - 16, bottom: cy + 16 };
+	zeigen(el, cx, cy);
+	const h = el.getBoundingClientRect().height,
+		w = el.getBoundingClientRect().width;
+	const unten = r.bottom + 12,
+		oben = r.top - 12 - h;
+	const y = unten + h <= innerHeight - 8 || oben < 8 ? unten : oben;
+	el.style.left = Math.max(8, Math.min((r.left + r.right) / 2 - w / 2, innerWidth - w - 8)) + 'px';
+	el.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
 }
 
 /* ---------- Popups (Farbe, Form, Rechtsklick) ---------- */
@@ -174,6 +209,7 @@ function zeigen(el, x, y) {
 function schliessen() {
 	if (popup) popup.remove();
 	popup = null;
+	if (app.pinGewaehlt != null) pinWaehlen(null);
 }
 
 /** Farbfelder als Knöpfe @param {(c:string)=>void} wahl @param {string} [aktiv] */
@@ -266,6 +302,7 @@ function kontextMenue(ev) {
 			() =>
 				change(() => {
 					app.S.pins.splice(i, 1);
+					app.pinGewaehlt = null;
 				})
 		]);
 	} else {
@@ -387,7 +424,21 @@ export function initWerkzeuge() {
 	document.addEventListener(
 		'pointerdown',
 		(e) => {
-			if (popup && !popup.contains(/** @type {Node} */ (e.target)) && !leiste.contains(/** @type {Node} */ (e.target))) schliessen();
+			const t = /** @type {Element} */ (e.target);
+			// Markierung anfassen: Feld zu, Markierung bleibt gewählt – KEIN Neuzeichnen jetzt, sonst
+			// verliert das Ziehen in bedienung.js sein Ziel
+			const pe = t.closest && t.closest('#poster [data-pin]');
+			if (pe) {
+				if (popup) {
+					const alt = popup;
+					popup = null;
+					alt.querySelector('input')?.blur();
+					alt.remove();
+				}
+				pinWaehlen(Number(/** @type {HTMLElement} */ (pe).dataset.pin), false);
+				return;
+			}
+			if ((popup || app.pinGewaehlt != null) && !(popup && popup.contains(t)) && !leiste.contains(t)) schliessen();
 		},
 		true
 	);

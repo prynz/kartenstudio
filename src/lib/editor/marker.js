@@ -259,7 +259,7 @@ function bauen() {
 		const li = /** @type {HTMLElement|null} */ (t.closest('[data-i]'));
 		if (!li) return;
 		const i = +(li.dataset.i || 0);
-		if (t.closest('[data-weg]')) return change(() => app.S.pins.splice(i, 1));
+		if (t.closest('[data-weg]')) return ((app.pinGewaehlt = null), change(() => app.S.pins.splice(i, 1)));
 		if (t.closest('[data-hin]')) {
 			// Ausschnitt zur Markierung schieben
 			const p = app.S.pins[i];
