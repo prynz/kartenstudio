@@ -1472,6 +1472,63 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	ok(await page.$eval('#wzLayout [data-tl="tl-karte"]', (b) => b.classList.contains('on')), 'Auswahl bleibt markiert');
 });
 
+await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#wzPalette [data-ebenen]', { state: 'visible', timeout: 15000 });
+	const vorher = await page.$eval('#poster', (p) => p.getBoundingClientRect().left);
+	await page.click('#wzPalette [data-ebenen]');
+	await page.waitForSelector('#ebenen .eb-ebene', { state: 'visible', timeout: 5000 });
+	const namen = await page.$$eval('#ebenen .eb-name b', (e) => e.map((x) => x.textContent));
+	ok(['Titel', 'Untertitel', 'Karte', 'Quellenangabe'].every((n) => namen.includes(n)), 'Ebenen-Liste: ' + namen.join(', '));
+	await page.waitForTimeout(400);
+	const nachher = await page.$eval('#poster', (p) => p.getBoundingClientRect().left);
+	ok(nachher > vorher + 60, `Poster rückt neben das Ebenen-Feld (${Math.round(vorher)} → ${Math.round(nachher)})`);
+	// Auge: Titel ausblenden und wieder ein
+	await page.click('#ebenen [data-auge="title"]');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#poster #titel')), 'Auge blendet den Titel aus');
+	await page.click('#ebenen [data-auge="title"]');
+	await page.waitForTimeout(300);
+	ok(!!(await page.$('#poster #titel')), 'Auge blendet den Titel wieder ein');
+	// Titel aufklappen: Schrift, Größe, Farbe
+	await page.click('#ebenen [data-wahl="title"]');
+	await page.waitForSelector('#ebenen [data-k="title"] [data-font="SgBE"]', { timeout: 3000 });
+	ok(await page.$eval('#ebRahmen', (r) => r.classList.contains('da')), 'Gewählte Ebene ist im Poster umrandet');
+	await page.click('#ebenen [data-k="title"] [data-font="SgBE"]');
+	await page.waitForTimeout(300);
+	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('font-family'))) === 'SgBE', 'Schrift wechselt live');
+	const g0 = await page.$eval('#poster #titel', (t) => +(t.getAttribute('font-size') || 0));
+	await page.$eval('#ebenen [data-k="title"] [data-f]', (/** @type {any} */ r) => {
+		r.value = '140';
+		r.dispatchEvent(new Event('input', { bubbles: true }));
+		r.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	await page.waitForTimeout(300);
+	const g1 = await page.$eval('#poster #titel', (t) => +(t.getAttribute('font-size') || 0));
+	ok(g1 > g0 * 1.2, `Größe wächst live (${g0} → ${g1})`);
+	await page.click('#ebenen [data-k="title"] [data-farbe="#d64545"]');
+	await page.waitForTimeout(300);
+	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('fill'))) === '#d64545', 'Farbe wechselt live');
+	// Text live
+	await page.fill('#ebenen [data-k="title"] [data-text]', 'EBENENTEST');
+	await page.waitForTimeout(200);
+	ok(((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Titeltext live');
+	// Rückgängig macht die Farbe rückgängig (Fokus aus dem Feld zuerst)
+	await page.click('#ebenen .eb-kopf b');
+	await page.click('#undo');
+	await page.waitForTimeout(300);
+	ok(!((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Rückgängig nimmt den Text zurück');
+	// Stilwechsel behält eigene Schrift
+	await page.click('#wzSteps button[data-step="stil"]');
+	await page.click('#nsBox [data-ls="glut"]');
+	await page.waitForTimeout(700);
+	ok((await page.$eval('#poster #titel', (t) => t.getAttribute('font-family'))) === 'SgBE', 'Stilwechsel behält die eigene Schrift');
+	await page.click('#ebenen [data-ebenen-zu]');
+	await page.waitForTimeout(300);
+	ok(!(await page.isVisible('#ebenen')), 'Ebenen-Feld schließt');
+});
+
 await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [] } }));
 	await page.evaluate(() => document.querySelector('#lpSterne')?.scrollIntoView());

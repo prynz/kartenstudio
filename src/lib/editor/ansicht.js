@@ -8,6 +8,7 @@ import { mapSel, panel } from './seitenleiste.js';
 import { setTool } from './bedienung.js';
 import { snap, updUndo } from './zustand.js';
 import { massSync } from './mass.js';
+import { ebenenSync, ebenenOffen } from './ebenen.js';
 import { ansichtenSync } from './ansichten.js';
 import { folieSync } from './folie.js';
 import { istNeu } from './modus.js';
@@ -47,7 +48,9 @@ export function zoom() {
   const leiste = istNeu() && !!app.S.print && B.contains('wiz-on') && !B.contains('mk-on');
   const lx = leiste && !narrow ? 150 : 0,
     ly = leiste && narrow ? 100 : 0;
-  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass - lx, (F.h - padY - mass - ly) * g.W / g.H));
+  // Ebenen-Feld (PC links neben der Werkzeugleiste): #canvas bekommt dafür padding-left
+  const eb = istNeu() && !narrow && ebenenOffen() && B.contains('wiz-on') && !B.contains('mk-on') && !B.contains('av-an') ? 300 : 0;
+  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass - lx - eb, (F.h - padY - mass - ly) * g.W / g.H));
   app.poster.style.width = base * z + 'px';
   // Ecken des Schattens an die Rahmenrundung anpassen
   const R = Math.max(0, app.S.frame.r) + app.S.frame.w / 2;
@@ -55,6 +58,7 @@ export function zoom() {
   massSync();
   ansichtenSync();
   folieSync();
+  ebenenSync();
 }
 export function msg(t, c) {
   const m = $('msg');

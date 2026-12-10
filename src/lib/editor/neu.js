@@ -86,6 +86,27 @@ function stilFarben(S, vorlage, st) {
 	// Stile mit eigenem Papier/eigener Schrift (z. B. Topografie) – ohne eigene Vorlage im alten Editor
 	if (st && st.papier) S.bg = st.papier;
 	if (st && st.schrift) S.title.color = S.sub.color = st.schrift;
+	textStilAnwenden(S);
+}
+
+/**
+ * Eigene Textgestaltung aus der Ebenen-Liste (Schrift, Größe als Faktor, Laufweite, Farbe) –
+ * liegt über dem, was Stil und Text-Layout vorgeben. Größe relativ zum Layout, damit „Ecke“ groß bleibt.
+ * @param {any} S
+ */
+export function textStilAnwenden(S) {
+	const T = S.textStil;
+	if (!T) return;
+	const D = /** @type {any} */ (DESIGNS)[S.design] || {};
+	for (const k of /** @type {const} */ (['title', 'sub'])) {
+		const o = T[k];
+		if (!o) continue;
+		const basis = (D[k] && D[k].size) || (k === 'title' ? 66 : 24);
+		if (o.font) S[k].font = o.font;
+		if (o.f) S[k].size = Math.round(basis * o.f);
+		if (o.ls !== undefined && o.ls !== null) S[k].ls = o.ls;
+		if (o.color) S[k].color = o.color;
+	}
 }
 
 /**
@@ -100,6 +121,8 @@ export function layoutFuer(S) {
 /** Text-Layout wählen @param {any} S @param {string} key ('stadtplan' = Darunter) */
 export function textLayoutSetzen(S, key) {
 	S.textLayout = key === 'stadtplan' ? '' : key;
+	// Ein neues Layout bringt Schrift und Größe mit – eigene Farben bleiben
+	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) S.textStil[k] = S.textStil[k].color ? { color: S.textStil[k].color } : undefined;
 	const st = liveStil(S.karte && S.karte.stil);
 	stilFarben(S, st.vorlage, st);
 }
@@ -108,6 +131,8 @@ export function textLayoutSetzen(S, key) {
 export function stilSetzen(S, id) {
 	const st = liveStil(id);
 	S.karte = { ...(S.karte || {}), stil: st.id };
+	// Neuer Stil bringt seine Schriftfarbe mit – eigene Schrift/Größe bleiben
+	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) delete S.textStil[k].color;
 	stilFarben(S, st.vorlage, st);
 }
 

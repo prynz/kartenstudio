@@ -157,6 +157,7 @@ export function legendeZeilen(S, size, maxW) {
 }
 /** Werden Markierungen in diesem Motiv gezeichnet? */
 function pinsSichtbar(S) {
+  if (S.aus && S.aus.pins) return false;
   return !(S.motif === 'sterne' || S.motif === 'sternbild' || S.motif === 'koord' || S.motif === 'wolke' || multiOn());
 }
 /** Markierungen, die beschriftet sind, durchnummeriert (für Legende und Bezeichnung im Poster) */
@@ -1039,8 +1040,10 @@ function ortsnamenSVG(g) {
 }
 /** Pins als SVG – in eigener Ebene über der Karte, Größe unabhängig vom Zoom */
 function pinsSVG(g, forExport) {
-  const pins = app.S.pins || [];
-  const route = app.S.route ? routeSVG() : '';
+  // Ebenen ausgeblendet (Ebenen-Liste: Auge)
+  const aus = app.S.aus || {};
+  const pins = aus.pins ? [] : app.S.pins || [];
+  const route = app.S.route && !aus.route ? routeSVG() : '';
   if ((!pins.length && !route) || app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || multiOn()) return '';
   const v = app.S.view,
     k = 1 / v.z,

@@ -1,0 +1,353 @@
+/* Ebenen-Liste (neuer Editor) – nur Tokens aus tokens.css */
+.eb-feld-box {
+	position: absolute;
+	z-index: 29;
+	left: 82px;
+	top: 18px;
+	bottom: 18px;
+	width: 288px;
+	display: none;
+	flex-direction: column;
+	border-radius: var(--r-lg);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	box-shadow: var(--sh-2);
+	font: 400 var(--fs-sm, 14px) / 1.35 var(--f-ui);
+	color: var(--c-ink);
+	overflow: hidden;
+}
+body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) .eb-feld-box {
+	display: flex;
+	animation: eb-rein var(--t-2, 0.24s) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.app:has(#landing:not(.hidden)) .eb-feld-box {
+	display: none !important;
+}
+@keyframes eb-rein {
+	from {
+		opacity: 0;
+		transform: translateX(-10px);
+	}
+}
+/* Platz für das Feld: Poster rückt nach rechts */
+body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
+	padding-left: 300px;
+	box-sizing: border-box;
+}
+.eb-kopf {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 12px 4px 14px;
+}
+.eb-kopf b {
+	flex: 1;
+	font: 600 15px/1.2 var(--f-display);
+}
+.eb-zu,
+.eb-auge,
+.eb-wahl {
+	all: unset;
+	box-sizing: border-box;
+	cursor: pointer;
+}
+.eb-zu,
+.eb-auge {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--r-sm);
+	color: var(--c-muted);
+	flex: none;
+}
+.eb-hinweis {
+	margin: 0;
+	padding: 0 14px 8px;
+	color: var(--c-muted);
+	font-size: var(--fs-xs, 12px);
+}
+.eb-liste {
+	list-style: none;
+	margin: 0;
+	padding: 4px 8px 10px;
+	overflow-y: auto;
+	flex: 1;
+	overscroll-behavior: contain;
+}
+.eb-ebene {
+	border-radius: var(--r-md);
+	transition: background-color var(--t-1) var(--ease);
+}
+.eb-ebene + .eb-ebene {
+	margin-top: 2px;
+}
+.eb-ebene.offen {
+	background: var(--c-surface-2);
+	box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.eb-zeile {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding-right: 4px;
+}
+.eb-wahl {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 6px 8px 8px;
+	border-radius: var(--r-md);
+}
+.eb-ico {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--r-sm);
+	background: var(--c-primary-soft);
+	color: var(--c-primary);
+	flex: none;
+}
+.eb-name {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.eb-name b {
+	font-weight: 600;
+}
+.eb-name small {
+	color: var(--c-muted);
+	font-size: var(--fs-xs, 12px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.eb-pfeil {
+	color: var(--c-soft);
+	flex: none;
+	transition: transform var(--t-1) var(--ease);
+}
+.eb-ebene.offen .eb-pfeil {
+	transform: rotate(90deg);
+}
+.eb-ebene.aus .eb-ico,
+.eb-ebene.aus .eb-name {
+	opacity: 0.45;
+}
+.eb-ebene.aus .eb-auge {
+	color: var(--c-accent-ink);
+}
+.eb-fest {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	color: var(--c-soft);
+}
+@media (hover: hover) {
+	.eb-ebene:not(.offen):hover {
+		background: var(--c-surface-2);
+	}
+	.eb-zu:hover,
+	.eb-auge:hover {
+		background: var(--c-primary-soft);
+		color: var(--c-primary);
+	}
+}
+.eb-zu:focus-visible,
+.eb-auge:focus-visible,
+.eb-wahl:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: -2px;
+}
+
+/* Einstellungen der geöffneten Ebene */
+.eb-einst {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 2px 12px 12px;
+	animation: eb-auf var(--t-2, 0.24s) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes eb-auf {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+.eb-einst p {
+	margin: 0;
+	color: var(--c-muted);
+	font-size: var(--fs-xs, 12px);
+}
+.eb-feld {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.eb-feld span,
+.eb-sub,
+.eb-regler span {
+	font-size: var(--fs-xs, 12px);
+	font-weight: 600;
+	color: var(--c-muted);
+}
+.eb-feld .inp {
+	width: 100%;
+	box-sizing: border-box;
+}
+.eb-schriften {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 6px;
+}
+.eb-schriften button {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	padding: 6px 2px 5px;
+	border-radius: var(--r-sm);
+	border: 1px solid var(--c-line-2);
+	background: var(--c-surface);
+	font-size: 18px;
+	line-height: 1.1;
+	cursor: pointer;
+	text-align: center;
+}
+.eb-schriften button small {
+	font: 500 10px/1 var(--f-ui);
+	color: var(--c-muted);
+}
+.eb-schriften button.on {
+	border-color: var(--c-primary);
+	box-shadow: inset 0 0 0 1px var(--c-primary);
+	background: var(--c-primary-soft);
+}
+.eb-regler {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.eb-regler span {
+	display: flex;
+	justify-content: space-between;
+}
+.eb-regler b {
+	color: var(--c-ink);
+	font-weight: 600;
+}
+.eb-regler input {
+	width: 100%;
+	accent-color: var(--c-primary);
+}
+.eb-farben {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.eb-farben button,
+.eb-eigen {
+	all: unset;
+	box-sizing: border-box;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px var(--c-line-2);
+	cursor: pointer;
+}
+.eb-farben button.on {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+}
+.eb-farben .eb-auto {
+	width: auto;
+	padding: 0 9px;
+	border-radius: var(--r-pill);
+	font: 600 11px/26px var(--f-ui);
+	color: var(--c-ink);
+	background: var(--c-surface);
+}
+.eb-eigen {
+	position: relative;
+	overflow: hidden;
+	background: conic-gradient(#e74c3c, #f1c40f, #2ecc71, #3498db, #9b59b6, #e74c3c);
+}
+.eb-eigen input {
+	position: absolute;
+	inset: -8px;
+	opacity: 0;
+	cursor: pointer;
+}
+.eb-knoepfe {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+/* Umrandung der gewählten Ebene im Poster */
+.eb-rahmen {
+	position: absolute;
+	z-index: 6;
+	pointer-events: none;
+	border: 1.5px dashed var(--c-accent);
+	border-radius: 6px;
+	opacity: 0;
+	transition: opacity var(--t-1) var(--ease);
+}
+.eb-rahmen.da {
+	opacity: 1;
+}
+.eb-rahmen span {
+	position: absolute;
+	left: -1px;
+	bottom: 100%;
+	margin-bottom: 4px;
+	padding: 3px 7px;
+	border-radius: var(--r-sm);
+	background: var(--c-accent);
+	color: var(--c-surface);
+	font: 600 11px/1 var(--f-ui);
+	white-space: nowrap;
+}
+body:not(.ebenen-an) .eb-rahmen,
+body.mk-on .eb-rahmen,
+body.av-an .eb-rahmen {
+	display: none;
+}
+
+/* Handy: unten als Fenster über dem Einstellungsfeld */
+@media (max-width: 900px) {
+	.eb-feld-box {
+		position: fixed;
+		left: 8px;
+		right: 8px;
+		top: auto;
+		bottom: calc(8px + env(safe-area-inset-bottom));
+		width: auto;
+		max-height: 46vh;
+		z-index: 60;
+	}
+	body.neu.live.wiz-on.ebenen-an:not(.mk-on):not(.av-an) #canvas {
+		padding-left: 0;
+	}
+	@keyframes eb-rein {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.eb-feld-box,
+	.eb-einst {
+		animation: none !important;
+	}
+}
