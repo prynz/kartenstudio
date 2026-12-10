@@ -52,12 +52,20 @@ export function animateSections(change) {
 	}
 }
 
+/** Adresse der Startseite beim Öffnen des Editors (Zurück soll nur dorthin wirken, nicht bei anderen #-Sprüngen) */
+let startUrl = '';
+
 /** Startseite ausblenden, Poster weich erscheinen lassen. */
 export function revealEditor() {
 	const landing = document.getElementById('landing');
 	const poster = document.getElementById('poster');
 	if (!landing) return;
 	const wasVisible = !landing.classList.contains('hidden');
+	// Eintrag im Browser-Verlauf: „Zurück“ (Taste, Wischgeste) führt wieder zur Startseite
+	if (wasVisible && !(history.state && history.state.ksEditor)) {
+		startUrl = location.href;
+		history.pushState({ ...(history.state || {}), ksEditor: 1 }, '');
+	}
 	if (!wasVisible || reducedMotion()) {
 		landing.classList.add('hidden');
 		return;
@@ -77,4 +85,33 @@ export function revealEditor() {
 		],
 		{ duration: 520, delay: 120, easing: EASE, fill: 'backwards' }
 	);
+}
+
+/**
+ * Zurück zur Startseite – der Editor bleibt im Hintergrund geladen, das Poster ist gespeichert.
+ * „Weiter mit …“ auf der Startseite öffnet es wieder (ohne neu zu laden).
+ * @param {{ausVerlauf?: boolean}} [o] ausVerlauf: von der Zurück-Taste ausgelöst
+ */
+export function zeigeStartseite(o = {}) {
+	const landing = document.getElementById('landing');
+	if (!landing || !landing.classList.contains('hidden')) return;
+	// Logo-Klick: denselben Weg wie die Zurück-Taste gehen, damit der Verlauf stimmt
+	if (!o.ausVerlauf && history.state && history.state.ksEditor) {
+		history.back();
+		return;
+	}
+	document.dispatchEvent(new Event('ks-startseite'));
+	landing.classList.remove('hidden');
+	landing.scrollTop = 0;
+	if (!reducedMotion()) landing.animate([{ opacity: 0, transform: 'scale(.99)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE });
+}
+
+/** Logo + Zurück-Taste verbinden (einmal beim Start) */
+export function initStartseiteZurueck() {
+	document.getElementById('hdrStart')?.addEventListener('click', () => zeigeStartseite());
+	window.addEventListener('popstate', () => {
+		const landing = document.getElementById('landing');
+		if (!landing || !landing.classList.contains('hidden') || (history.state && history.state.ksEditor)) return;
+		if (startUrl && location.href === startUrl) zeigeStartseite({ ausVerlauf: true });
+	});
 }

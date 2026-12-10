@@ -1314,3 +1314,8 @@ body.neu [data-dice]{display:none!important}
 .ns-zeit input{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--c-line);border-radius:var(--r-sm);background:var(--c-surface);color:var(--c-ink);font:500 14px/1.2 var(--f-ui)}
 body.neu.motiv-sternbild #wzSteps [data-step="ort"],body.neu.motiv-sternbild #wzSteps [data-step="extras"],body.neu.motiv-sterne #wzSteps [data-step="extras"]{display:none!important}
 body.neu.motiv-sternbild #wzPalette,body.neu.motiv-sterne #wzPalette{display:none!important}
+
+/* Logo in der Kopfzeile = Knopf zurück zur Startseite */
+button.brand{padding:4px 8px 4px 4px;margin-left:-4px;border:0;border-radius:var(--r-pill);background:none;color:inherit;font-family:inherit;cursor:pointer;transition:background-color var(--t-2) var(--ease)}
+@media(hover:hover){button.brand:hover{background:color-mix(in srgb,var(--c-primary) 7%,transparent)}}
+button.brand:focus-visible{outline:2px solid var(--c-primary);outline-offset:2px}

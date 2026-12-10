@@ -23,6 +23,8 @@ import { initDirekt } from './direkt.js';
 import { initDruckauftrag } from './druckauftrag.js';
 import { initKorb } from '../shop/korb.js';
 import { initWerkzeuge } from './werkzeuge.js';
+import { initStartseiteZurueck, revealEditor } from './animation.js';
+import { saveDraft } from './entwurf.js';
 
 let started = false;
 export function start() {
@@ -54,4 +56,23 @@ export function start() {
   initDruckauftrag();
   initKorb();
   initWerkzeuge();
+  initStartseiteZurueck();
+  // Zurück auf der Startseite: Entwurf sichern, „Weiter mit …“ öffnet das offene Poster wieder (ohne Neuladen)
+  document.addEventListener('ks-startseite', () => {
+    if (!app.DATA) return;
+    try {
+      saveDraft();
+    } catch (e) {
+      /* voller Speicher: Poster bleibt trotzdem offen */
+    }
+    const btn = document.getElementById('resumeBtn');
+    if (!btn) return;
+    // Sternzeichen haben keinen echten Ort (Platzhalter Deutschland) → Name des Zeichens
+    const t = app.S && app.S.motif === 'sternbild' ? String(app.S.title.text || '') : '';
+    const name = t ? t.charAt(0) + t.slice(1).toLowerCase() : app.DATA.place || 'deinem Poster';
+    /** @type {HTMLElement} */ (btn.querySelector('b')).textContent = `Weiter mit „${name}“`;
+    /** @type {HTMLElement} */ (btn.querySelector('small')).textContent = 'Dein Poster ist noch offen';
+    btn.classList.remove('hidden');
+    btn.onclick = () => revealEditor();
+  });
 }
