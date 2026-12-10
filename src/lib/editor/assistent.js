@@ -23,6 +23,7 @@ import { ensureRaster } from '../karte/raster.js';
 import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
+import { initTextLayout, syncTextLayout } from './textlayout.js';
 import { initMotivNeu, syncMotivNeu } from './motiv-neu.js';
 import { motivSetzen } from './motiv.js';
 import { ladeSternbilder, sternbildInfo, STERNZEICHEN } from '../themen/sternbild.js';
@@ -334,6 +335,7 @@ export function syncWizard() {
 	if (!S) return;
 	if (istNeu()) {
 		syncStilNeu();
+		syncTextLayout();
 		syncMotivNeu();
 		// andere Bereiche sichtbar (Sternzeichen ohne Ort) → Kerbe neu ausrichten
 		if (S.motif !== motivVorher) {
@@ -915,7 +917,7 @@ export function surprise() {
 		return a[Math.floor(Math.random() * a.length)];
 	};
 	const pk = pick(Object.keys(PRESETS), S.preset);
-	const dk = pick(Object.keys(DESIGNS), S.design || 'poster');
+	const dk = pick(Object.keys(DESIGNS).filter((k) => !(/** @type {any} */ (DESIGNS)[k].nurNeu)), S.design || 'poster');
 	smooth(() =>
 		change(() => {
 			app.S = newState(pk, S);
@@ -1046,6 +1048,7 @@ export function initWizard() {
 	if (istNeu()) {
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
+		initTextLayout(smooth);
 		initMotivNeu(smooth);
 		SATZ.extras = 'Herz, Pin oder Stern auf deine Lieblingsorte setzen – und im Poster an die richtige Stelle ziehen.';
 		LABEL.extras = 'Markieren';
@@ -1425,6 +1428,7 @@ export function initWizard() {
 
 	// 4 Design
 	Object.entries(DESIGNS).forEach(([k, D]) => {
+		if (/** @type {any} */ (D).nurNeu) return;
 		const b = card(document.createElement('button'), `<div class="dth"><img src="${vorschauBild('design', k)}" alt="" loading="lazy" decoding="async"></div><span class="nm">${D.name}</span>`);
 		b.dataset.d = k;
 		b.title = D.desc;

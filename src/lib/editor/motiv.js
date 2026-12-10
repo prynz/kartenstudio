@@ -3,7 +3,8 @@
 // stehen in motiv-neu.js. Texte der Karte werden beim Wechsel gemerkt und zurückgeholt.
 import { app as appUntyped } from './app.js';
 import { viewCenterLL } from './seitenleiste.js';
-import { lum } from '../themen/designs.js';
+import { lum, applyDesign, DESIGNS } from '../themen/designs.js';
+import { PRESETS } from '../themen/vorlagen.js';
 import { defaultSky, skyLabel } from '../themen/himmel.js';
 import { himmelFarbe, istSternbild, sternbildTexte, sternzeichenAm } from '../themen/sternbild.js';
 
@@ -68,6 +69,8 @@ export function motivSetzen(S, motiv, opt = {}) {
 		return;
 	}
 	textMerken(S);
+	// Text-Layouts (Ecke, auf der Karte …) gelten nur für die Stadtkarte → Himmel/Sternzeichen im ruhigen Grundaufbau
+	if (S.design && /** @type {any} */ (DESIGNS)[S.design] && /** @type {any} */ (DESIGNS)[S.design].nurNeu) applyDesign(S, 'stadtplan', /** @type {any} */ (PRESETS)[S.preset] || PRESETS.stadtplan, true);
 	if (motiv === 'sterne') {
 		let lon = 0,
 			lat = 50;

@@ -1,0 +1,38 @@
+/* Text-Layouts (Bereich „Text“, nur neuer Editor, nur bei der Stadtkarte) */
+.tl-box { display: none; }
+body.neu .tl-box { display: block; }
+body.neu.motiv-sterne .tl-box,
+body.neu.motiv-sternbild .tl-box { display: none; }
+.tl-raster {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+	gap: var(--s-2);
+	margin-top: var(--s-2);
+}
+.tl-karte-knopf {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 6px 8px;
+	border: 1px solid var(--c-line-2);
+	border-radius: var(--r-md);
+	background: var(--c-surface);
+	color: var(--c-ink);
+	font: 500 12px/1.25 var(--f-ui);
+	text-align: center;
+	cursor: pointer;
+	transition: border-color var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease), transform var(--t-1) var(--ease);
+}
+.tl-karte-knopf svg { width: 42px; height: 56px; display: block; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .12)); }
+@media (hover: hover) {
+	.tl-karte-knopf:hover { border-color: var(--c-primary-2); transform: translateY(-1px); }
+}
+.tl-karte-knopf.on { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-primary) inset; background: var(--c-primary-soft); }
+.tl-karte-knopf:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.tl-papier { fill: var(--c-surface); stroke: var(--c-line-2); stroke-width: .5; }
+.tl-karte { fill: var(--c-bg-2); }
+.tl-str { fill: none; stroke: var(--c-soft); stroke-width: .9; }
+.tl-text { fill: var(--c-ink); }
+.tl-s0 { stop-color: var(--c-surface); stop-opacity: 0; }
+.tl-s1 { stop-color: var(--c-surface); stop-opacity: .95; }

@@ -1177,7 +1177,14 @@ export function buildSVG(forExport) {
   if (g.L.inner > 0) o += mapShape(g, g.L.innerGap + g.L.inner / 2, ` id="innenlinie" transform="translate(${g.mx},${g.my})" fill="none" stroke="${f.w > 0 ? f.color : ink}" stroke-width="${g.L.inner}"`);
   if (g.L.kind === 'over' && g.L.fade && g.block > 0) {
     const paper = g.L.fadeFarbe || (app.S.bg !== 'none' ? app.S.bg : '#ffffff');
-    if (g.L.oben) {
+    if (g.L.ecke) {
+      // Text-Layout „Ecke“: weicher Schein in Papierfarbe nur hinter dem Text, die Karte bleibt sonst frei
+      const cx = g.L.ausr === 'rechts' ? g.mx + MW : g.mx;
+      const cy = g.L.oben ? g.my : g.my + g.MH;
+      const r = Math.max(g.block * 3 + 200, MW * 0.62);
+      o += `<defs><radialGradient id="gFade" gradientUnits="userSpaceOnUse" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><stop offset="0" stop-color="${paper}" stop-opacity=".95"/><stop offset=".5" stop-color="${paper}" stop-opacity=".82"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></radialGradient></defs>`;
+      o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${g.MH.toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
+    } else if (g.L.oben) {
       const y1 = g.top + g.block + 170;
       o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${paper}" stop-opacity=".9"/><stop offset=".5" stop-color="${paper}" stop-opacity=".6"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${(y1 - g.my).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
@@ -1194,6 +1201,13 @@ export function buildSVG(forExport) {
   const typo = g.L.kind === 'typo' || g.L.kind === 'steckbrief' || g.L.kind === 'kasten' || g.L.kind === 'cover' || g.L.kind === 'plakette';
   if (g.L.kind === 'typo') o += typoSVG(g);
   o += steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + coverSVG(g) + plaketteSVG(g);
+  // Ausrichtung (Text-Layouts „Ecke“): links/rechts mit festem Abstand zum Kartenrand, sonst mittig
+  const ausr = g.L.ausr || 'mitte';
+  const rand = Math.max(56, g.p + 40);
+  const ax = ausr === 'links' ? g.mx + rand : ausr === 'rechts' ? g.mx + MW - rand : g.W / 2;
+  const anker = ausr === 'links' ? 'start' : ausr === 'rechts' ? 'end' : 'middle';
+  /** x mit Laufweiten-Ausgleich (die Laufweite hängt nach dem letzten Buchstaben an) */
+  const axLs = (/** @type {number} */ ls) => ausr === 'links' ? ax : ausr === 'rechts' ? ax + ls : ax + ls / 2;
   [['title', g.yT], ['sub', g.yS]].forEach(([k, y]) => {
     const t = app.S[k];
     if (typo) return;
@@ -1201,23 +1215,23 @@ export function buildSVG(forExport) {
     if (k === 'sub' && (g.L.foot === 'tabelle' || g.L.ohneSub)) return;
     if (!t.on || !t.text) return;
     // Lange Namen (z. B. „Rothenburg ob der Tauber“) automatisch verkleinern, damit sie ins Poster passen
-    const fs = passendeGroesse(t.text, t.font, t.size, t.ls, g.W - 2 * (g.sw + Math.max(g.p, 24)));
-    o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${(g.W / 2 + t.ls * fs / t.size / 2).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
+    const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
+    o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
   });
   if (!typo && g.L.rule && app.S.title.on && app.S.title.text && app.S.sub.on && app.S.sub.text) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
-  if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${(g.W / 2 + 1.5).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
+  if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${axLs(3).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="${anker}" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
   if (!typo && g.lZeilen.length) {
     const pc = app.S.pinColor || '#d64545';
-    o += `<g id="legende" font-family="SgMD" font-size="${g.lSize}" fill="${app.S.sub.color}" text-anchor="middle">`;
+    o += `<g id="legende" font-family="SgMD" font-size="${g.lSize}" fill="${app.S.sub.color}" text-anchor="${anker}">`;
     g.lZeilen.forEach((z, j) => {
-      o += `<text x="${(g.W / 2).toFixed(2)}" y="${(g.yL + j * g.lSize * 1.55).toFixed(2)}">` + z.map(([n, t], k) => `<tspan font-family="SgXB" fill="${pc === '#ffffff' ? app.S.title.color : pc}"${k ? ` dx="${(g.lSize * 1.6).toFixed(1)}"` : ''}>${n}</tspan><tspan dx="${(g.lSize * 0.35).toFixed(1)}">${esc(t)}</tspan>`).join('') + '</text>';
+      o += `<text x="${ax.toFixed(2)}" y="${(g.yL + j * g.lSize * 1.55).toFixed(2)}">` + z.map(([n, t], k) => `<tspan font-family="SgXB" fill="${pc === '#ffffff' ? app.S.title.color : pc}"${k ? ` dx="${(g.lSize * 1.6).toFixed(1)}"` : ''}>${n}</tspan><tspan dx="${(g.lSize * 0.35).toFixed(1)}">${esc(t)}</tspan>`).join('') + '</text>';
     });
     o += '</g>';
   }
-  if (!typo && g.note) o += `<text id="widmung" x="${(g.W / 2 + 1).toFixed(2)}" y="${g.yN.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.nSize}" letter-spacing="2" fill="${app.S.sub.color}">${esc(g.note)}</text>`;
+  if (!typo && g.note) o += `<text id="widmung" x="${axLs(2).toFixed(2)}" y="${g.yN.toFixed(2)}" text-anchor="${anker}" font-family="SgMD" font-size="${g.nSize}" letter-spacing="2" fill="${app.S.sub.color}">${esc(g.note)}</text>`;
   if (app.S.attr.on && app.S.motif !== 'sterne' && app.S.motif !== 'sternbild' && app.S.motif !== 'koord' && app.S.motif !== 'wolke') {
     const inBar = g.L.kind === 'bar' && app.S.bar.on && g.barH > 0;
     const onPaper = (!inBar && g.L.kind !== 'top' && g.L.kind !== 'bartop') || !!g.L.papier;

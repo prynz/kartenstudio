@@ -1438,6 +1438,40 @@ if (ONLINE)
 		ok((sm.match(/<url>/g) || []).length > 700, 'Sitemap enthält alle Orts-Seiten');
 	});
 
+await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.click('#wzSteps button[data-step="text"]');
+	await page.waitForSelector('#wzLayout [data-tl]', { state: 'visible', timeout: 10000 });
+	ok((await page.$$('#wzLayout [data-tl]')).length === 7, '7 Text-Layouts zur Auswahl');
+	ok(await page.$eval('#wzLayout [data-tl="stadtplan"]', (b) => b.classList.contains('on')), 'Standard: Text darunter');
+	await page.click('#wzLayout [data-tl="tl-ecke-or"]');
+	await page.waitForTimeout(700);
+	const ecke = await page.evaluate(() => {
+		const t = document.querySelector('#poster #titel');
+		const v = document.querySelector('#poster #verlauf');
+		const svg = /** @type {any} */ (document.querySelector('#poster'));
+		const w = svg.viewBox.baseVal.width;
+		return { anker: t?.getAttribute('text-anchor'), x: +(t?.getAttribute('x') || 0) / w, y: +(t?.getAttribute('y') || 0) / svg.viewBox.baseVal.height, schein: !!v };
+	});
+	ok(ecke.anker === 'end' && ecke.x > 0.8 && ecke.y < 0.25 && ecke.schein, `Ecke oben rechts: Titel rechts oben mit Schein (${JSON.stringify(ecke)})`);
+	await page.click('#wzLayout [data-tl="tl-karte"]');
+	await page.waitForTimeout(700);
+	const karte = await page.evaluate(() => {
+		const t = document.querySelector('#poster #titel');
+		const svg = /** @type {any} */ (document.querySelector('#poster'));
+		return { anker: t?.getAttribute('text-anchor'), y: +(t?.getAttribute('y') || 0) / svg.viewBox.baseVal.height };
+	});
+	ok(karte.anker === 'middle' && karte.y > 0.7, `Auf der Karte: Titel unten mittig (${JSON.stringify(karte)})`);
+	// Stilwechsel behält das Layout
+	await page.click('#wzSteps button[data-step="stil"]');
+	await page.click('#nsBox [data-ls="glut"]');
+	await page.waitForTimeout(800);
+	ok(await page.evaluate(() => document.querySelector('#poster #verlauf') !== null), 'Stilwechsel behält das Text-Layout');
+	await page.click('#wzSteps button[data-step="text"]');
+	ok(await page.$eval('#wzLayout [data-tl="tl-karte"]', (b) => b.classList.contains('on')), 'Auswahl bleibt markiert');
+});
+
 await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [] } }));
 	await page.evaluate(() => document.querySelector('#lpSterne')?.scrollIntoView());

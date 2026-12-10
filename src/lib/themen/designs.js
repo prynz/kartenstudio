@@ -20,7 +20,8 @@
  *   lupeStrich?: boolean, gitter?: boolean, kompass?: boolean|'unten',
  *   fokusForm?: 'fleck'|'kreis'|'herz'|'raute', typoStil?: 'voll'|'umriss'|'schnitt', typoSchrift?: string, typoZeilen?: number,
  *   oben?: boolean, fadeFarbe?: string, titelFarbe?: string, subFarbe?: string, kontur?: string, himmel?: boolean|'album',
- *   bezirk?: boolean, absatz?: boolean, ohneSub?: boolean, koordFarbe?: string, koordKurz?: boolean
+ *   bezirk?: boolean, absatz?: boolean, ohneSub?: boolean, koordFarbe?: string, koordKurz?: boolean,
+ *   ausr?: 'mitte'|'links'|'rechts', ecke?: boolean  // Text-Layouts des neuen Editors: Ausrichtung, weicher Schein nur in der Ecke
  * }} Lay
  * @typedef {{
  *   name: string, desc: string,
@@ -30,7 +31,8 @@
  *   title?: {size?:number, ls?:number, font?:string},
  *   sub?: {size?:number, ls?:number, font?:string},
  *   aspect?: number,
- *   gap?: number        // Abstand Titel–Untertitel
+ *   gap?: number,       // Abstand Titel–Untertitel
+ *   nurNeu?: boolean    // Text-Layout des neuen Editors (nicht in der alten Design-Liste)
  * }} Design
  */
 
@@ -48,6 +50,52 @@ export const DESIGNS = {
 		title: { size: 66, ls: 5, font: 'SgMD' },
 		// schlichter Untertitel (Region oder eigener Text) in derselben ruhigen Schrift
 		sub: { size: 24, ls: 3, font: 'SgMD' }
+	},
+	// ---------- Text-Layouts des neuen Editors (Bereich Text) – gleiche Karte, Text an anderer Stelle ----------
+	'tl-darueber': {
+		name: 'Darüber', desc: 'Ortsname über der Karte.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 34 },
+		lay: { kind: 'top', textPad: 50, coords: true, koordKurz: true },
+		title: { size: 66, ls: 5, font: 'SgMD' },
+		sub: { size: 24, ls: 3, font: 'SgMD' }
+	},
+	'tl-karte': {
+		name: 'Auf der Karte', desc: 'Karte bis an den Rand, Text unten auf der Karte – die Karte läuft weich aus.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', fade: true, coords: true, koordKurz: true },
+		title: { size: 70, ls: 22, font: 'SgMD' },
+		sub: { size: 22, ls: 4, font: 'SgMD' }
+	},
+	'tl-oben': {
+		name: 'Oben auf der Karte', desc: 'Karte bis an den Rand, Text oben auf der Karte.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', oben: true, fade: true, coords: true, koordKurz: true },
+		title: { size: 70, ls: 22, font: 'SgMD' },
+		sub: { size: 22, ls: 4, font: 'SgMD' }
+	},
+	'tl-ecke-or': {
+		name: 'Ecke oben rechts', desc: 'Großer, fetter Titel rechts oben in der Ecke – wie ein Plakat.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', oben: true, fade: true, ecke: true, ausr: 'rechts', coords: true, koordKurz: true },
+		title: { size: 104, ls: 0, font: 'SgXB' },
+		sub: { size: 30, ls: 0, font: 'SgMD' },
+		gap: 16
+	},
+	'tl-ecke-ol': {
+		name: 'Ecke oben links', desc: 'Großer, fetter Titel links oben in der Ecke.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', oben: true, fade: true, ecke: true, ausr: 'links', coords: true, koordKurz: true },
+		title: { size: 104, ls: 0, font: 'SgXB' },
+		sub: { size: 30, ls: 0, font: 'SgMD' },
+		gap: 16
+	},
+	'tl-ecke-ul': {
+		name: 'Ecke unten links', desc: 'Titel links unten auf der Karte, klar und ruhig.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', fade: true, ecke: true, ausr: 'links', coords: true, koordKurz: true },
+		title: { size: 92, ls: 0, font: 'SgXB' },
+		sub: { size: 28, ls: 0, font: 'SgMD' },
+		gap: 14
 	},
 	poster: {
 		name: 'Poster',

@@ -14,7 +14,7 @@ import { buildSVG, geo, alsBild } from './zeichnen.js';
 import { liveDaten } from '../karte/daten.js';
 import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
 import { kartenQuelle } from '../karte/stadtplan-stil.js';
-import { applyDesign } from '../themen/designs.js';
+import { applyDesign, DESIGNS } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
 import { change } from './zustand.js';
@@ -64,7 +64,7 @@ export function neuAnwenden(S) {
 	const c = app.DATA && app.DATA.center;
 	if (st.luftbild && c && !inBayern(c[0], c[1])) st = liveStil('stadtplan');
 	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen) };
-	if (S.preset !== st.vorlage || S.design !== 'stadtplan' || (st.papier && S.bg !== st.papier)) stilFarben(S, st.vorlage, st);
+	if (S.preset !== st.vorlage || S.design !== layoutFuer(S) || (st.papier && S.bg !== st.papier)) stilFarben(S, st.vorlage, st);
 	// Himmel-Motive: Papier und Schrift aus ihrer Farbwelt (2er-Set-Himmel bringt eigene Farben mit)
 	if (himmelMotiv(S) && !(S.sky && S.sky.theme === 'eigen' && !S.sky.fid && S.motif === 'sterne')) farbeAnwenden(S);
 	return S;
@@ -78,10 +78,30 @@ function stilFarben(S, vorlage, st) {
 	const P = /** @type {any} */ (PRESETS)[vorlage] || PRESETS.stadtplan;
 	S.preset = vorlage;
 	S.bg = !P.bg || P.bg === 'none' ? '#ffffff' : P.bg;
-	applyDesign(S, 'stadtplan', P, true);
+	const koord = S.lay ? S.lay.coords : undefined;
+	const vorher = S.design;
+	applyDesign(S, layoutFuer(S), P, true);
+	// „Koordinaten anzeigen“ bleibt beim Wechsel von Stil oder Text-Layout erhalten
+	if (koord !== undefined && /** @type {any} */ (DESIGNS)[vorher]) S.lay.coords = koord;
 	// Stile mit eigenem Papier/eigener Schrift (z. B. Topografie) – ohne eigene Vorlage im alten Editor
 	if (st && st.papier) S.bg = st.papier;
 	if (st && st.schrift) S.title.color = S.sub.color = st.schrift;
+}
+
+/**
+ * Text-Layout des Posters (Bereich „Text“): nur bei der Stadtkarte, sonst der ruhige Grundaufbau.
+ * @param {any} S
+ */
+export function layoutFuer(S) {
+	const k = S.textLayout;
+	return (!S.motif || S.motif === 'karte') && k && /** @type {any} */ (DESIGNS)[k] && /** @type {any} */ (DESIGNS)[k].nurNeu ? k : 'stadtplan';
+}
+
+/** Text-Layout wählen @param {any} S @param {string} key ('stadtplan' = Darunter) */
+export function textLayoutSetzen(S, key) {
+	S.textLayout = key === 'stadtplan' ? '' : key;
+	const st = liveStil(S.karte && S.karte.stil);
+	stilFarben(S, st.vorlage, st);
 }
 
 /** Kartenstil wählen (Bereich „Stil“) @param {any} S @param {string} id */
