@@ -546,3 +546,79 @@ body.neu.wiz-on header .brand {
 		}
 	}
 }
+
+/* Maß unter dem Poster = Knopf „Format & Größe“ (öffnet Ort & Ausschnitt) */
+.pm-format {
+	all: unset;
+	box-sizing: border-box;
+	pointer-events: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 8px;
+	padding: 5px 9px 5px 11px;
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+	box-shadow: var(--sh-1);
+	color: var(--c-ink);
+	font: 600 11.5px/1 var(--f-ui);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color var(--t-1) var(--ease),
+		color var(--t-1) var(--ease),
+		border-color var(--t-1) var(--ease);
+}
+.pm-format svg {
+	color: var(--c-muted);
+}
+@media (hover: hover) {
+	.pm-format:hover {
+		background: var(--c-primary);
+		border-color: var(--c-primary);
+		color: var(--c-surface);
+	}
+	.pm-format:hover svg {
+		color: inherit;
+	}
+}
+.pm-format:focus-visible {
+	outline: 2px solid var(--c-accent);
+	outline-offset: 2px;
+}
+@media (max-width: 900px) {
+	.pm-format {
+		padding: 4px 7px 4px 9px;
+		font-size: 10.5px;
+	}
+}
+/* Größen im Bereich Ort: nur die zur Ausrichtung passenden */
+.oa-groessen .andere-form {
+	display: none !important;
+}
+.oa-groessen {
+	margin-top: 8px;
+	border-radius: var(--r-md);
+}
+.oa-groessen.pm-hinweis {
+	animation: pm-hinweis 1.4s var(--ease);
+}
+@keyframes pm-hinweis {
+	0%,
+	60% {
+		box-shadow: 0 0 0 3px var(--c-accent-soft), 0 0 0 4px var(--c-accent);
+	}
+	100% {
+		box-shadow: 0 0 0 0 transparent;
+	}
+}
+.oa-format-info {
+	margin-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.oa-groessen.pm-hinweis {
+		animation: none;
+	}
+}

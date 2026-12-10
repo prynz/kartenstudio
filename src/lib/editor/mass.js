@@ -11,7 +11,7 @@ function bauen() {
 	el = document.createElement('div');
 	el.className = 'poster-mass';
 	el.innerHTML =
-		'<div class="pm-linie pm-unten"><span class="pm-wert"></span></div>' +
+		'<div class="pm-linie pm-unten"><button type="button" class="pm-wert pm-format" data-tip="Format &amp; Größe ändern"><span></span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
 		'<div class="pm-linie pm-rechts"><span class="pm-wert"></span></div>' +
 		'<button type="button" class="pm-drehen" aria-label="Poster drehen" data-tip="Hoch-/Querformat">' +
 		'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -23,6 +23,24 @@ function bauen() {
 		const ziel = p.w > p.h ? 'hoch' : 'quer';
 		const b = document.querySelector(`#wzAusr button[data-o="${ziel}"]`);
 		if (b) b.click();
+	});
+	// Maß antippen → Zeile „Ort & Ausschnitt“ öffnen und zu „Format & Größe“ springen
+	el.querySelector('.pm-format').addEventListener('click', (e) => {
+		e.stopPropagation();
+		const w = /** @type {any} */ (window);
+		if (w.__bereich) w.__bereich('ort');
+		document.dispatchEvent(new CustomEvent('ks-ebene-auf', { detail: 'ort' }));
+		setTimeout(() => {
+			const lab = document.getElementById('wzFormatLab');
+			const box = document.querySelector('.oa-groessen');
+			if (!lab) return;
+			lab.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			if (box) {
+				box.classList.remove('pm-hinweis');
+				void (/** @type {HTMLElement} */ (box).offsetWidth);
+				box.classList.add('pm-hinweis');
+			}
+		}, 380);
 	});
 	// Klicks auf die Anzeige sollen nicht die Karte verschieben
 	el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -49,7 +67,10 @@ export function massSync() {
 	el.hidden = false;
 	const fmt = (v) => String(v).replace('.', ',') + ' cm';
 	const [u, r] = el.querySelectorAll('.pm-wert');
-	u.textContent = fmt(p.w);
+	const ut = fmt(p.w).replace(' cm', '') + ' × ' + fmt(p.h);
+	const us = u.querySelector('span');
+	if (us.textContent !== ut) us.textContent = ut;
+	u.setAttribute('aria-label', `Format ${ut} – ändern`);
 	r.textContent = fmt(p.h);
 	const d = el.querySelector('.pm-drehen');
 	d.hidden = p.w === p.h;

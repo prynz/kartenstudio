@@ -33,7 +33,7 @@ import { EASE, reducedMotion } from './animation.js';
 import { revealSection } from './sheet.js';
 import { FRAMES, PRODUCTS, ROOMS, SHIRTS, WALLS, product, renderMockup, scheduleMockup } from './mockup.js';
 import { msg, zoom } from './ansicht.js';
-import { SIZES, fitPrint, paperOrFree, quality, exportDpi } from './druck.js';
+import { SIZES, fitPrint, paper, paperOrFree, quality, exportDpi } from './druck.js';
 import { PIN_SHAPES } from './zeichnen.js';
 import { shareLink } from './entwurf.js';
 import { ANLAESSE } from '../themen/anlaesse.js';
@@ -360,6 +360,18 @@ function syncOrt() {
 		/** @type {HTMLButtonElement} */ (b).disabled = fest;
 	});
 	$('wzAusrInfo').classList.toggle('hidden', !fest);
+	// Neuer Editor: Größen passend zur Ausrichtung (Rechteck/Quadrat) und in der richtigen Lage beschriften
+	if (istNeu()) {
+		const q = !!(S.print && S.print.q);
+		all('.oa-groessen button').forEach((b) => {
+			const z = /** @type {any} */ (SIZES)[/** @type {string} */ (b.dataset.k)];
+			if (!z) return;
+			const quad = z.w === z.h;
+			b.classList.toggle('andere-form', quad !== (o === 'quadrat'));
+			const t = quad || !q ? z.name : /^A/.test(z.name) ? z.name + ' quer' : `${z.h} × ${z.w}`;
+			if (b.textContent !== t) b.textContent = t;
+		});
+	}
 }
 /** @type {string|undefined} */
 let motivVorher;
@@ -1611,7 +1623,8 @@ export function initWizard() {
 			b.type = 'button';
 			b.dataset.k = /** @type {string} */ (k);
 			b.textContent = /** @type {any} */ (z).name;
-			b.onclick = () =>
+			b.onclick = () => {
+				const vorher = paper(app.S);
 				smooth(() =>
 					change(() => {
 						const S = app.S;
@@ -1621,6 +1634,10 @@ export function initWizard() {
 						clampView(S.view);
 					})
 				);
+				// anderes Seitenverhältnis → der Ausschnitt ändert sich mit: kurz darauf hinweisen
+				const nach = k === 'frei' ? null : paper({ print: { k, q: !!(app.S.print && app.S.print.q) } });
+				if (istNeu() && vorher && nach && Math.abs(vorher.w / vorher.h - nach.w / nach.h) > 0.01) msg(`${String(nach.w).replace('.', ',')} × ${String(nach.h).replace('.', ',')} cm hat ein anderes Seitenverhältnis – prüfe kurz den Kartenausschnitt`, 'ok');
+			};
 			box.appendChild(b);
 		});
 	});
