@@ -77,9 +77,49 @@
 		f();
 	}
 	/** Startet die Suche mit einem Ziel nach dem Laden: 2er-Set mit Sternenhimmel oder eigenes Wandfoto */
-	function gestaltenMit(art: 'himmel' | 'wand') {
+	function gestaltenMit(art: 'himmel' | 'wand' | 'sterne') {
 		(editorApp as any).setPending = art;
 		zurSuche();
+	}
+	// Sternzeichen/Sternbild: braucht keinen Ort – der Editor öffnet direkt (mit Deutschland als Karte im Hintergrund)
+	async function sternbildStarten(id: string) {
+		(editorApp as any).setPending = 'sternbild:' + id;
+		const { pickPlace } = await import('#lib/karte/ortswahl-start.js');
+		pickPlace({ type: 'Feature', properties: { name: 'Deutschland', osm_key: 'place', osm_value: 'country', country: 'Deutschland', countrycode: 'DE', extent: [5.87, 55.06, 15.04, 47.27] }, geometry: { type: 'Point', coordinates: [10.45, 51.16] } }, 'Deutschland');
+	}
+	// Abschnitt „Sternzeichen“: Daten und Zeichnung erst laden, wenn der Abschnitt in die Nähe kommt
+	let sbMod: typeof import('#lib/themen/sternbild.js') | null = $state(null);
+	let sbFarbe: 'nacht' | 'gold' | 'wald' | 'creme' = $state('nacht');
+	// Posterfarben (wie HIMMEL_FARBEN in themen/sternbild.js): Name, Papier, Schrift
+	const SB_FARBEN = { nacht: ['Nachtblau', '#141b2d', '#f3efe6'], gold: ['Gold', '#10151f', '#e9cf8f'], wald: ['Waldgrün', '#1f3d32', '#f6f2ec'], creme: ['Creme', '#f6f2ec', '#1f3d32'] } as const;
+	const SB_ZEICHEN = [
+		['Ari', 'Widder', '21.3. – 20.4.'],
+		['Tau', 'Stier', '21.4. – 20.5.'],
+		['Gem', 'Zwillinge', '21.5. – 21.6.'],
+		['Cnc', 'Krebs', '22.6. – 22.7.'],
+		['Leo', 'Löwe', '23.7. – 23.8.'],
+		['Vir', 'Jungfrau', '24.8. – 23.9.'],
+		['Lib', 'Waage', '24.9. – 23.10.'],
+		['Sco', 'Skorpion', '24.10. – 22.11.'],
+		['Sgr', 'Schütze', '23.11. – 21.12.'],
+		['Cap', 'Steinbock', '22.12. – 20.1.'],
+		['Aqr', 'Wassermann', '21.1. – 19.2.'],
+		['Psc', 'Fische', '20.2. – 20.3.']
+	];
+	function sternbilderLaden(el: HTMLElement) {
+		const io = new IntersectionObserver(
+			(e) => {
+				if (!e.some((x) => x.isIntersecting)) return;
+				io.disconnect();
+				import('#lib/themen/sternbild.js').then(async (m) => {
+					await m.ladeSternbilder();
+					sbMod = m;
+				});
+			},
+			{ rootMargin: '600px 0px' }
+		);
+		io.observe(el);
+		return { destroy: () => io.disconnect() };
 	}
 	// Anlässe: für wen? (Filter über den Anlass-Knöpfen)
 	const FUER = [
@@ -880,6 +920,34 @@
 <section class="wz-pane" data-step="stil">
 <div class="wz-head"><h3>Stil</h3><button type="button" class="wz-dice wz-bsp" data-bsp-open><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="6" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/></svg>Beispiele</button><button type="button" class="wz-dice" data-dice><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>Überrasch mich</button></div>
 <div class="neu-stil" id="nsBox">
+<div class="lab">Motiv</div>
+<div class="ns-motiv" id="nsMotiv" role="radiogroup" aria-label="Motiv des Posters">
+<button type="button" role="radio" aria-checked="false" data-motiv="karte"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg><span>Stadtkarte</span></button>
+<button type="button" role="radio" aria-checked="false" data-motiv="sterne"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 9.5l3.5 1.5 4-2M11.5 11l-1 4.5"/></svg><span>Sternenhimmel</span></button>
+<button type="button" role="radio" aria-checked="false" data-motiv="sternbild"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5 9 13l4.5 1.5L19.5 7"/><circle cx="4.5" cy="16.5" r="1.4" fill="currentColor"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/><circle cx="13.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="19.5" cy="7" r="1.8" fill="currentColor"/></svg><span>Sternzeichen</span></button>
+</div>
+<div class="ns-teil" data-fuer="sterne">
+<div class="lab">Dein Moment</div>
+<p class="ns-satz">Der Himmel über deinem Ort – genau so, wie er an diesem Tag aussah.</p>
+<div class="ns-zeit"><label>Datum<input type="date" id="nsDatum"></label><label>Uhrzeit<input type="time" id="nsZeit" step="60"></label></div>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="nsLinien"><span>Sternbild-Linien<small>Verbindet die Sterne zu Sternbildern</small></span></label>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="nsNamen"><span>Namen der Sternbilder<small>Kleine Beschriftung, z. B. ORION</small></span></label>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="nsMilch"><span>Milchstraße<small>Zarter Schleier quer über den Himmel</small></span></label>
+</div>
+<div class="ns-teil" data-fuer="sternbild">
+<div class="lab">Sternzeichen</div>
+<p class="ns-satz">Die zwölf Tierkreiszeichen in ihrer echten Form am Himmel.</p>
+<div class="ns-sb" id="nsZeichen" role="radiogroup" aria-label="Sternzeichen"></div>
+<div class="lab">Weitere Sternbilder</div>
+<div class="ns-sb" id="nsBilder" role="radiogroup" aria-label="Weitere Sternbilder"></div>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="nsKreis"><span>Kreis<small>Feiner Ring um das Sternbild</small></span></label>
+<label class="tog wz-tog fx-tog"><input type="checkbox" id="nsFern"><span>Hintergrundsterne<small>Die schwächeren Sterne drumherum</small></span></label>
+</div>
+<div class="ns-teil" data-fuer="sterne sternbild">
+<div class="lab">Farben</div>
+<div class="ns-farben" id="nsFarben" role="radiogroup" aria-label="Farben"></div>
+</div>
+<div class="ns-teil" data-fuer="karte">
 <div class="lab">Gezeichnet</div>
 <p class="ns-satz">Linienkarten in abgestimmten Farben – Papier und Schrift passen sich an.</p>
 <div class="wz-cards ns-cards" id="nsGez" role="radiogroup" aria-label="Gezeichnete Kartenstile"></div>
@@ -888,6 +956,7 @@
 <div class="wz-cards ns-cards" id="nsLand" role="radiogroup" aria-label="Landkarten-Stile"></div>
 <div class="lab">Extras</div>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="nsHoehen"><span>Höhenlinien<small>Berge und Täler als feine Linien – schön bei Wander- und Bergorten</small></span></label>
+</div>
 </div>
 <div class="fav-box" id="favBox" hidden><div class="lab">Deine Favoriten <i id="favN"></i><button type="button" class="wz-link fav-cmp" id="favCmp" hidden>Vergleichen ›</button></div><div class="fav-grid" id="favGrid"></div></div>
 <div class="lab">Art des Posters</div>
@@ -1214,6 +1283,8 @@
 <div class="lp-dd-feld" id="lpDd-gestalten" data-lenis-prevent>
 <div class="lp-dd-karten">
 <button type="button" class="lp-dd-karte" onclick={() => navTu(zurSuche)}><span class="lp-dd-bild"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>Stadtkarte</b><small>Jeder Ort der Welt – Stadt, Dorf oder Adresse</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('sterne'))}><span class="lp-dd-bild lp-dd-ico lp-dd-nacht"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="var(--c-surface)" stroke-width=".5" opacity=".6"/><g fill="var(--c-surface)"><circle cx="13" cy="15" r="1.1"/><circle cx="22" cy="11" r=".8"/><circle cx="27" cy="19" r="1.3"/><circle cx="17" cy="25" r=".9"/><circle cx="25" cy="28" r="1"/><circle cx="11" cy="22" r=".5" opacity=".7"/><circle cx="20" cy="18" r=".5" opacity=".7"/></g><path d="M13 15l9-4 5 8M17 25l8 3" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></span><b>Sternenhimmel</b><small>Der Himmel über deinem Ort an deinem Tag</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => zuAbschnitt('#lpSterne'))}><span class="lp-dd-bild lp-dd-ico lp-dd-nacht"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><g fill="var(--c-surface)"><circle cx="9" cy="27" r="1.3"/><circle cx="16" cy="21" r="1"/><circle cx="23" cy="23" r="1.1"/><circle cx="31" cy="12" r="1.7"/><circle cx="12" cy="10" r=".6" opacity=".6"/><circle cx="28" cy="31" r=".6" opacity=".6"/><circle cx="34" cy="24" r=".5" opacity=".6"/></g><path d="M9 27l7-6 7 2 8-11" stroke="var(--c-surface)" stroke-width=".6" opacity=".7" fill="none"/></svg></span><b>Sternzeichen</b><small>Die 12 Tierkreiszeichen und bekannte Sternbilder</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('himmel'))}><span class="lp-dd-bild lp-dd-zwei"><img src={asset('startseite/stil-navy.webp' as any)} alt="" loading="lazy" decoding="async" /><i><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="var(--c-primary)"/><g fill="var(--c-surface)"><circle cx="13" cy="14" r="1.2"/><circle cx="24" cy="10" r=".9"/><circle cx="29" cy="19" r="1.4"/><circle cx="18" cy="24" r="1"/><circle cx="11" cy="26" r=".8"/><circle cx="26" cy="29" r="1"/><circle cx="21" cy="17" r=".7"/></g><path d="M13 14l8 3 8 2M18 24l8 5" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></i></span><b>Karte + Sternenhimmel</b><small>Ort und Himmel eines Tages als Set</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('wand'))}><span class="lp-dd-bild"><img src={asset('startseite/raum-frau-700.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>An deiner Wand</b><small>Poster in echter Größe auf deinem Wandfoto</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gutschein())}><span class="lp-dd-bild lp-dd-ico"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="4" fill="var(--c-accent)"/><path d="M20 26c-4-2.6-7-5-7-8a3 3 0 0 1 7-1.4 3 3 0 0 1 7 1.4c0 3-3 5.4-7 8z" fill="var(--c-surface)"/></svg></span><b>Gutschein</b><small>Gestaltet wird später selbst</small></button>
@@ -1285,13 +1356,14 @@
 {/await}
 </div>
 <div class="lp-h-txt">
-<h1><span class="lp-zeile" style:--z={0}><span>Dein Lieblingsort</span></span><span class="lp-zeile" style:--z={1}><em>als Kunstwerk.</em></span></h1>
-<p class="lp-lead">Tipp deinen Ort ein und sieh live, wie dein Poster entsteht – Stil wählen, Herz setzen, Widmung schreiben. In Sekunden fertig.</p>
-<div class="search lp-search" onclickcapture={heroGestalten}><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Poster gestalten</button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
+<h1><span class="lp-zeile" style:--z={0}><span>Die Orte deines Lebens –</span></span><span class="lp-zeile" style:--z={1}><em>an deiner Wand</em></span></h1>
+<p class="lp-lead">Stadtkarten, Sternenhimmel und Sternzeichen. Du gestaltest in wenigen Minuten selbst – als Druckdatei oder als Wandbild in Galeriequalität.</p>
+<div class="search lp-search" onclickcapture={heroGestalten}><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Gestalte deins<svg class="lp-lgo-pfeil" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
 </div>
+<p class="lp-hero-info">Gestalten kostenlos · Live-Vorschau · Druckdaten in 300 dpi</p>
 </div>
 </section>
 
@@ -1319,6 +1391,18 @@
 <div class="lp-head lp-head-mitte"><h2>Für jeden Anlass</h2><p>Anlass wählen, Ort eintippen – Stil, Markierung und Widmung sind schon passend gesetzt.</p></div>
 <div class="lp-fuer" role="group" aria-label="Für wen?" data-nur-neu>{#each FUER as [k, name] (k)}<button type="button" class:on={anlFuer === k} aria-pressed={anlFuer === k} onclick={() => (anlFuer = k)}>{name}</button>{/each}</div>
 <div class="occ occ-landing" data-occ data-fuer={anlFuer} aria-label="Anlass (optional)"></div>
+</section>
+
+<section class="lp-sec lp-sterne" id="lpSterne" data-nur-neu use:sternbilderLaden>
+<div class="lp-head lp-head-zeile"><div><h2>Sternzeichen &amp; Sternenhimmel</h2><p>Dein Sternzeichen in seiner echten Form – oder der Himmel über deinem Ort an einem besonderen Tag.</p></div>
+<div class="lp-sb-farben" role="radiogroup" aria-label="Farbe der Vorschau">{#each Object.entries(SB_FARBEN) as [id, [name, f, t]] (id)}<button type="button" role="radio" aria-checked={sbFarbe === id} aria-label={name} title={name} class:on={sbFarbe === id} style:--f={f} style:--t={t} onclick={() => (sbFarbe = id as typeof sbFarbe)}></button>{/each}</div></div>
+<div class="lp-sb-raster">
+{#each SB_ZEICHEN as [id, name, zeit] (id)}<button type="button" class="lp-sb" onclick={() => sternbildStarten(id)} style:--papier={SB_FARBEN[sbFarbe][1]} style:--tinte={SB_FARBEN[sbFarbe][2]}><span class="lp-sb-poster">{#if sbMod}<svg viewBox="0 0 300 300" aria-hidden="true">{@html sbMod.sternbildSVG({ id, farbe: sbFarbe, kreis: true, fern: true }, 0, 0, 300, 300)}</svg>{/if}<b>{name}</b></span><span class="lp-sb-zeit">{zeit}</span></button>{/each}
+</div>
+<div class="lp-sb-fuss">
+<div class="lp-sb-mehr"><span>Weitere Sternbilder:</span>{#each [['UMa', 'Großer Wagen'], ['Ori', 'Orion'], ['Cas', 'Kassiopeia'], ['UMi', 'Kleiner Wagen'], ['Cyg', 'Schwan'], ['Cru', 'Kreuz des Südens']] as [id, name] (id)}<button type="button" onclick={() => sternbildStarten(id)}>{name}</button>{/each}</div>
+<button type="button" class="btn primary lp-sb-himmel" onclick={() => gestaltenMit('sterne')}>Sternenhimmel über deinem Ort<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</div>
 </section>
 
 <section class="lp-sec" data-nur-alt>
@@ -1455,7 +1539,7 @@
 <footer class="lp-foot">
 <div class="lp-foot-spalten">
 <div class="lp-foot-marke"><span class="lp-nav-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span><b>Kartenstudio</b><p>Kartenposter von jedem Ort der Welt – selbst gestaltet, vor dem Kauf an der eigenen Wand geprüft.</p><button type="button" class="btn primary" onclick={zurSuche}>Poster gestalten</button></div>
-<nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
+<nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('sterne')}>Sternenhimmel</button><button type="button" data-nur-neu onclick={() => zuAbschnitt('#lpSterne')}>Sternzeichen</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
 <nav aria-label="Anlässe" data-nur-neu><h3>Anlässe</h3>{#each ANL_LISTE.slice(0, 6) as a (a.k)}<button type="button" onclick={() => anlass(a.k)}>{a.name}</button>{/each}</nav>
 <nav aria-label="Beliebte Orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ›</a></nav>
 <nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>

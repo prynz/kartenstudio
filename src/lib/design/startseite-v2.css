@@ -5889,3 +5889,196 @@ body:not(.neu) .lp-foot-spalten [data-nur-neu] {
     padding: 6px 12px;
   }
 }
+
+/* ======================================================================
+   Runde „moderne Schrift“: Überschriften in Inter Tight, ohne Kursiv
+   ====================================================================== */
+.lp h1 em,
+.lp h2 em,
+.lp h3 em,
+.lp-cta h2 em,
+.lp-lb-satz span,
+.lp-aktion-text h2 em {
+  font-style: normal !important;
+}
+.lp h1,
+.lp h2,
+.lp-cta h2 {
+  letter-spacing: -0.03em !important;
+}
+.lp .lp-hero3 h1 {
+  max-width: 15ch;
+  font-size: clamp(40px, 4.5vw, 76px);
+  font-weight: 500 !important;
+  line-height: 1.02;
+  letter-spacing: -0.035em !important;
+}
+.lp-hero3 h1 em {
+  color: var(--c-primary);
+}
+.lp .lp-hero3 .lp-lead {
+  max-width: 30em;
+  color: var(--c-ink-2, var(--c-muted));
+  font-size: clamp(16px, 1.2vw, 20px);
+  line-height: 1.5;
+}
+#lgo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-lgo-pfeil {
+  transition: translate var(--t-2) var(--ease);
+}
+@media (hover: hover) {
+  #lgo:hover .lp-lgo-pfeil {
+    translate: 3px 0;
+  }
+}
+.lp .lp-hero3 .lp-hero-info {
+  margin: var(--s-3) 0 0;
+  color: var(--c-muted);
+  font-size: 13px;
+  animation: lp-auf 0.8s var(--ease) 0.5s both;
+}
+@media (max-width: 860px) {
+  .lp .lp-hero3 h1 {
+    font-size: clamp(36px, 9.5vw, 54px);
+  }
+}
+
+/* ===== Sternzeichen & Sternenhimmel (Startseite + Menü) ===== */
+@media (min-width: 961px) {
+  .lp-dd-karten {
+    grid-template-columns: repeat(3, 150px);
+  }
+}
+.lp-dd-ico.lp-dd-nacht {
+  padding: 18%;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c-primary) 70%, var(--c-ink)), var(--c-ink));
+}
+.lp-dd-ico.lp-dd-nacht svg {
+  width: 100%;
+  height: 100%;
+}
+.lp-head-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.lp-sb-farben {
+  display: flex;
+  gap: 8px;
+}
+.lp-sb-farben button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--c-surface);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--t) 0 22%, var(--f) 26%);
+  box-shadow: 0 0 0 1px var(--c-line-2);
+  cursor: pointer;
+  transition: box-shadow var(--t-2) var(--ease);
+}
+.lp-sb-farben button.on {
+  box-shadow: 0 0 0 2px var(--c-primary);
+}
+.lp-sb-raster {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+.lp .lp-sb {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.lp-sb-poster {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  aspect-ratio: 3 / 4;
+  padding: 10% 8% 9%;
+  border-radius: var(--r-md);
+  background: var(--papier);
+  color: var(--tinte);
+  box-shadow: var(--sh-1);
+  transition: translate var(--t-2) var(--ease), box-shadow var(--t-2) var(--ease);
+}
+.lp-sb-poster svg {
+  width: 100%;
+  height: 100%;
+}
+.lp-sb-poster b {
+  font: 600 clamp(10px, 0.95vw, 13px) / 1 var(--f-ui);
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+@media (hover: hover) {
+  .lp .lp-sb:hover .lp-sb-poster {
+    translate: 0 -4px;
+    box-shadow: var(--sh-2);
+  }
+}
+.lp-sb-zeit {
+  font-size: 13px;
+  color: var(--c-muted);
+  text-align: center;
+}
+.lp-sb-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+.lp-sb-mehr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.lp .lp-sb-mehr button {
+  padding: 7px 14px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 500 13px / 1.2 var(--f-ui);
+  cursor: pointer;
+}
+.lp .lp-sb-mehr button:hover {
+  border-color: var(--c-primary);
+}
+.lp-sb-himmel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .lp-sb-raster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .lp-sb-raster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .lp-sb-zeit {
+    font-size: 11px;
+  }
+}

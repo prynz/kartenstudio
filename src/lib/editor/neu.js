@@ -20,6 +20,7 @@ import { SIZES, fitPrint } from './druck.js';
 import { change } from './zustand.js';
 import { msg } from './ansicht.js';
 import { merc } from '../karte/overpass.js';
+import { farbeAnwenden, himmelMotiv, motivGueltig } from './motiv.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -41,8 +42,8 @@ export function neuAnwenden(S) {
 	if (!istNeu() || !S) return S;
 	S.mode = 'std';
 	S.base = 'stadtplan';
-	// Sternenhimmel nur als Partner im 2er-Set (Druckauftrag), sonst immer die Live-Karte
-	S.motif = S.motif === 'sterne' && S.sky ? 'sterne' : 'karte';
+	// Motiv: Live-Karte, Sternenhimmel über dem Ort oder ein Sternzeichen/Sternbild
+	if (!himmelMotiv(S) || !motivGueltig(S)) S.motif = 'karte';
 	S.multi = null;
 	// Route bleibt (liegt als eigene Ebene über der Live-Karte); nur gültige Strecken
 	S.route = S.route && Array.isArray(S.route.pts) && S.route.pts.length ? S.route : null;
@@ -64,6 +65,8 @@ export function neuAnwenden(S) {
 	if (st.luftbild && c && !inBayern(c[0], c[1])) st = liveStil('stadtplan');
 	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen) };
 	if (S.preset !== st.vorlage || S.design !== 'stadtplan') stilFarben(S, st.vorlage);
+	// Himmel-Motive: Papier und Schrift aus ihrer Farbwelt (2er-Set-Himmel bringt eigene Farben mit)
+	if (himmelMotiv(S) && !(S.sky && S.sky.theme === 'eigen' && !S.sky.fid && S.motif === 'sterne')) farbeAnwenden(S);
 	return S;
 }
 

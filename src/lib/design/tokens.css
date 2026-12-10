@@ -23,7 +23,7 @@
 	--c-err: #b4321f;
 
 	/* ---------- Schriften ---------- */
-	--f-display: 'Playfair Display', 'Iowan Old Style', Georgia, serif; /* Überschriften */
+	--f-display: 'Inter Tight Variable', 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; /* Überschriften: moderne Grotesk */
 	--f-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* Text & Bedienung */
 	--fs-xs: 12px;
 	--fs-sm: 13.5px;

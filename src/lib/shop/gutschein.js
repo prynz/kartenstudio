@@ -40,14 +40,14 @@ const datum = (iso) => iso.split('-').reverse().join('.');
  * @param {{ wert: number, code?: string, gueltigBis?: string, gruss?: Gruss }} g ohne Code = Vorschau
  */
 export async function karte(g) {
-	await Promise.all(['600 80px "Playfair Display"', 'italic 400 60px "Playfair Display"', '500 30px "Inter Variable"', '600 30px "Inter Variable"', '700 30px "Inter Variable"'].map((f) => document.fonts.load(f).catch(() => {})));
+	await Promise.all(['600 80px "Inter Tight Variable"', '500 60px "Inter Tight Variable"', '500 30px "Inter Variable"', '600 30px "Inter Variable"', '700 30px "Inter Variable"'].map((f) => document.fonts.load(f).catch(() => {})));
 	const W = 1800,
 		H = 1200;
 	const cv = document.createElement('canvas');
 	cv.width = W;
 	cv.height = H;
 	const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
-	const serif = '"Playfair Display", Georgia, serif',
+	const serif = '"Inter Tight Variable", "Inter Variable", system-ui, sans-serif',
 		sans = '"Inter Variable", Inter, system-ui, sans-serif';
 	c.fillStyle = F.bg;
 	c.fillRect(0, 0, W, H);
@@ -105,7 +105,7 @@ export async function karte(g) {
 	let y = 470;
 	const gr = g.gruss || {};
 	if (gr.an) {
-		c.font = `italic 400 62px ${serif}`;
+		c.font = `500 60px ${serif}`;
 		c.fillText(`für ${gr.an}`, x, y);
 		y += 80;
 	}
@@ -120,7 +120,7 @@ export async function karte(g) {
 	}
 	if (gr.von) {
 		c.fillStyle = F.tinte;
-		c.font = `italic 400 44px ${serif}`;
+		c.font = `500 42px ${serif}`;
 		y += 26;
 		c.fillText(`– ${gr.von}`, x, y);
 	}

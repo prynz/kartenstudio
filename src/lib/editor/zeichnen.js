@@ -13,6 +13,7 @@ import { LAY_DEFAULT, lum } from '../themen/designs.js';
 import { syncWizard } from './assistent.js';
 import { popDefs, popSymbols, popColor, popK } from '../themen/pop.js';
 import { loadSky, skyReady, skySVG } from '../themen/himmel.js';
+import { ladeSternbilder, sternbilderBereit, sternbildSVG } from '../themen/sternbild.js';
 import { koordSVG } from '../themen/koordinaten.js';
 import { wolkeSVG } from '../themen/wolke.js';
 import { inkColor } from '../themen/designs.js';
@@ -46,7 +47,7 @@ export function geo() {
   const capT = t.on && t.text && !koord ? t.size * CAP[t.font] : 0,
     capS = u.on && u.text && !eigen && !L.ohneSub ? u.size * CAP[u.font] : 0;
   const cSize = Math.round(Math.max(16, (u.size || 34) * 0.62));
-  const capC = L.coords && app.DATA && !koord && !eigen ? cSize * CAP.SgMD : 0;
+  const capC = L.coords && app.DATA && !koord && !eigen && S.motif !== 'sternbild' ? cSize * CAP.SgMD : 0;
   const nt = S.note && S.note.on !== false && S.note.text && !eigen ? S.note.text : '';
   const nSize = Math.round(Math.max(18, (u.size || 34) * 0.72));
   const capN = nt ? nSize * CAP.SgMD : 0;
@@ -154,7 +155,7 @@ export function legendeZeilen(S, size, maxW) {
 }
 /** Werden Markierungen in diesem Motiv gezeichnet? */
 function pinsSichtbar(S) {
-  return !(S.motif === 'sterne' || S.motif === 'koord' || S.motif === 'wolke' || multiOn());
+  return !(S.motif === 'sterne' || S.motif === 'sternbild' || S.motif === 'koord' || S.motif === 'wolke' || multiOn());
 }
 /** Markierungen, die beschriftet sind, durchnummeriert (für Legende und Bezeichnung im Poster) */
 function pinNummern(S) {
@@ -497,6 +498,14 @@ export function mapContent(forExport, vr) {
     if (!farben.length) farben.push(lum(bg) > 0.4 ? '#1b1f2a' : '#ffffff');
     return `<g transform="translate(${(v.cx - MW / 2 / v.z).toFixed(3)},${(v.cy - MH / 2 / v.z).toFixed(3)}) scale(${(1 / v.z).toFixed(6)})">` + (S.bg !== 'none' ? `<rect width="${MW}" height="${MH.toFixed(1)}" fill="${S.bg}"/>` : '') + wolkeSVG({ text: S.wolke.text, form: S.wolke.form, schrift: !!S.wolke.schrift, farben }, MW, MH) + '</g>';
   }
+  // Sternzeichen/Sternbild statt Karte: füllt die Kartenfläche, unabhängig vom Kartenausschnitt
+  if (app.S.motif === 'sternbild' && app.S.sternbild) {
+    const v = app.S.view,
+      w = MW / v.z,
+      h = (MW * v.a) / v.z;
+    if (!sternbilderBereit()) ladeSternbilder().then(() => render());
+    return sternbildSVG(app.S.sternbild, v.cx - w / 2, v.cy - h / 2, w, h, { papier: app.S.bg === 'none' ? '#ffffff' : app.S.bg });
+  }
   // Sternenhimmel statt Karte: Kreis füllt die Kartenfläche, unabhängig vom Kartenausschnitt
   if (app.S.motif === 'sterne' && app.S.sky) {
     const v = app.S.view,
@@ -632,7 +641,7 @@ export function karteSchwer() {
 const MC = { key: '', node: null, hits: null, rect: null, z: 0 };
 function mapKey() {
   const S = app.S;
-  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours), multiKey(), multiOn() ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
+  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours), multiKey(), multiOn() ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'sternbild' ? [S.sternbild, S.bg, S.view.cx, S.view.cy, S.view.a, S.view.z, sternbilderBereit()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
 }
 /** Sichtbarer Bereich plus großzügiger Rand, damit Verschieben ohne Neuzeichnen geht */
 function cullRect() {
@@ -1030,7 +1039,7 @@ function ortsnamenSVG(g) {
 function pinsSVG(g, forExport) {
   const pins = app.S.pins || [];
   const route = app.S.route ? routeSVG() : '';
-  if ((!pins.length && !route) || app.S.motif === 'sterne' || app.S.motif === 'koord' || app.S.motif === 'wolke' || multiOn()) return '';
+  if ((!pins.length && !route) || app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || multiOn()) return '';
   const v = app.S.view,
     k = 1 / v.z,
     sz = (app.S.pinSize || 1) * 1.25;
@@ -1196,7 +1205,7 @@ export function buildSVG(forExport) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
-  if (!typo && g.L.coords && app.DATA) o += `<text id="koordinaten" x="${(g.W / 2 + 1.5).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
+  if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${(g.W / 2 + 1.5).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
   if (!typo && g.lZeilen.length) {
     const pc = app.S.pinColor || '#d64545';
     o += `<g id="legende" font-family="SgMD" font-size="${g.lSize}" fill="${app.S.sub.color}" text-anchor="middle">`;
@@ -1206,7 +1215,7 @@ export function buildSVG(forExport) {
     o += '</g>';
   }
   if (!typo && g.note) o += `<text id="widmung" x="${(g.W / 2 + 1).toFixed(2)}" y="${g.yN.toFixed(2)}" text-anchor="middle" font-family="SgMD" font-size="${g.nSize}" letter-spacing="2" fill="${app.S.sub.color}">${esc(g.note)}</text>`;
-  if (app.S.attr.on && app.S.motif !== 'sterne' && app.S.motif !== 'koord' && app.S.motif !== 'wolke') {
+  if (app.S.attr.on && app.S.motif !== 'sterne' && app.S.motif !== 'sternbild' && app.S.motif !== 'koord' && app.S.motif !== 'wolke') {
     const inBar = g.L.kind === 'bar' && app.S.bar.on && g.barH > 0;
     const onPaper = (!inBar && g.L.kind !== 'top' && g.L.kind !== 'bartop') || !!g.L.papier;
     const col = inBar || onPaper ? app.S.title.color : app.S.mode === 'std' ? BASES[app.S.base].sat || app.S.base === 'dark' || app.S.base === 'fiord' ? '#ffffff' : '#333333' : app.S.cls.haupt.s;

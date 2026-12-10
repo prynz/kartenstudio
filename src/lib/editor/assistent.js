@@ -23,6 +23,9 @@ import { ensureRaster } from '../karte/raster.js';
 import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
+import { initMotivNeu, syncMotivNeu } from './motiv-neu.js';
+import { motivSetzen } from './motiv.js';
+import { ladeSternbilder } from '../themen/sternbild.js';
 import { SORTIMENT, RAHMEN, LAENDER, hatGroesse, standardGroesse, preisNeu, steuerHinweis, lieferText, euro, setPreis, setRabattText } from '../shop/katalog.js';
 import { openPicker } from '../karte/ortswahl.js';
 import { EASE, reducedMotion } from './animation.js';
@@ -324,10 +327,20 @@ function syncOrt() {
 	});
 	$('wzAusrInfo').classList.toggle('hidden', !fest);
 }
+/** @type {string|undefined} */
+let motivVorher;
 export function syncWizard() {
 	const S = app.S;
 	if (!S) return;
-	if (istNeu()) syncStilNeu();
+	if (istNeu()) {
+		syncStilNeu();
+		syncMotivNeu();
+		// andere Bereiche sichtbar (Sternzeichen ohne Ort) → Kerbe neu ausrichten
+		if (S.motif !== motivVorher) {
+			motivVorher = S.motif;
+			requestAnimationFrame(() => markierung());
+		}
+	}
 	const sky = S.motif === 'sterne';
 	const koord = S.motif === 'koord';
 	const wolke = S.motif === 'wolke';
@@ -533,8 +546,17 @@ export function wizardAfterLoad() {
 	if (beispielNachLaden()) return;
 	// Auf der Startseite gewählt (Navigation „Gestalten“): 2er-Set mit Sternenhimmel bzw. eigene Wand → direkt zu „Fertig“
 	if (app.setPending && istNeu()) {
-		const was = app.setPending;
+		const was = String(app.setPending);
 		app.setPending = '';
+		// Sternenhimmel über dem gesuchten Ort bzw. ein Sternzeichen (Startseite) → Motiv setzen, Bereich Stil
+		if (was === 'sterne' || was.startsWith('sternbild')) {
+			const id = was.split(':')[1] || '';
+			(was === 'sterne' ? loadSky() : ladeSternbilder()).then(() => {
+				change(() => motivSetzen(app.S, was === 'sterne' ? 'sterne' : 'sternbild', { id }));
+				if (!advOpen) goStep('stil', false);
+			});
+			return;
+		}
 		if (was === 'himmel') change(() => (app.S.set2 = { ...setWahl(), an: true }));
 		if (!advOpen) {
 			goStep('fertig', false);
@@ -1017,6 +1039,7 @@ export function initWizard() {
 	if (istNeu()) {
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
+		initMotivNeu(smooth);
 		SATZ.extras = 'Herz, Pin oder Stern auf deine Lieblingsorte setzen – und im Poster an die richtige Stelle ziehen.';
 		LABEL.extras = 'Markieren';
 		const xb = document.querySelector('#wzSteps button[data-step="extras"]');

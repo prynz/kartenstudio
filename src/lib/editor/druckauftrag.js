@@ -1,6 +1,7 @@
 // Einstieg für den Druckdienst (server/druck-dienst): Der Dienst öffnet einen bestellten Entwurf
 // (…/#e=…) ohne Bildschirm und holt sich hier die fertige Druckdatei in voller Auflösung.
 // Für Kunden unsichtbar – es wird nur eine Funktion am Fenster bereitgestellt.
+import { ladeSternbilder } from '../themen/sternbild.js';
 import { app as appUntyped } from './app.js';
 import { buildPDF, fitPrint } from './druck.js';
 import { render } from './zeichnen.js';
@@ -14,7 +15,7 @@ export function initDruckauftrag() {
 	const w = /** @type {any} */ (window);
 	/** Editor fertig geladen (Entwurf übernommen)? */
 	// (Sternenhimmel aus einem 2er-Set hat keine Live-Karte)
-	w.__bereit = () => !!(app.S && app.DATA && (document.getElementById('liveKarte') || app.S.motif === 'sterne'));
+	w.__bereit = () => !!(app.S && app.DATA && (document.getElementById('liveKarte') || app.S.motif === 'sterne' || app.S.motif === 'sternbild'));
 	/**
 	 * Druckdatei (PDF mit 3 mm Beschnitt) für ein Produkt.
 	 * @param {{ k: string, q?: boolean, dpi?: number }} p
@@ -28,8 +29,8 @@ export function initDruckauftrag() {
 			clampView(S.view);
 			render();
 		}
-		if (S.motif === 'sterne') {
-			await loadSky();
+		if (S.motif === 'sterne' || S.motif === 'sternbild') {
+			await (S.motif === 'sternbild' ? ladeSternbilder() : loadSky());
 			render();
 		}
 		const { blob, dpi } = await buildPDF({ dpi: p.dpi || 300 });
