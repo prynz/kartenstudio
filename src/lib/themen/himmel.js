@@ -179,7 +179,7 @@ export function skySVG(sky, cx, cy, R, uid = 'h') {
 				}
 			})
 		);
-		o += `<path d="${d}" fill="none" stroke="${T.line}" stroke-opacity=".5" stroke-width="${(R / 420).toFixed(2)}" stroke-linecap="round"/>`;
+		o += `<path d="${d}" fill="none" class="fo-s" stroke="${T.line}" stroke-opacity=".5" stroke-width="${(R / 420).toFixed(2)}" stroke-linecap="round"/>`;
 	}
 	// Sterne: Größe nach Helligkeit, je Farbe ein einziger Pfad (schnell)
 	/** @type {Record<string,string>} */

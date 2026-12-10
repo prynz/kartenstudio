@@ -1,6 +1,7 @@
 // @ts-nocheck – aus dem Prototyp übernommen; Typen folgen bei der Überarbeitung.
 // Poster-Geometrie, SVG bauen, zeichnen, Auswahl anzeigen
 // Aus dem Prototyp übernommen (prototyp/src/script.js).
+import { folieDefs } from './folie.js';
 import { app } from './app.js';
 import { $, CAP, CLS, CLS1, FONTDATA, MW, NS, ORDER, esc } from './basis.js';
 import { BASES } from '../themen/standard.js';
@@ -1138,6 +1139,7 @@ export function buildSVG(forExport) {
     o += `<clipPath id="tc${i}"><rect x="${(r[0] - ue).toFixed(2)}" y="${(r[1] - ue).toFixed(2)}" width="${(r[2] + 2 * ue).toFixed(2)}" height="${(r[2] + 2 * ue).toFixed(2)}"/></clipPath>`;
   });
   o += `<clipPath id="cOut"><rect x="0" y="0" width="${g.W.toFixed(1)}" height="${g.H.toFixed(1)}" rx="${R + f.w / 2}" ry="${R + f.w / 2}"/></clipPath></defs>`;
+  o += folieDefs(g, forExport);
   const papierF = g.L.papier || app.S.bg;
   const verlauf = app.S.bg2 && /^#[0-9a-f]{3,8}$/i.test(app.S.bg2) && app.S.bg !== 'none';
   if (verlauf) o += `<defs><linearGradient id="gBg" x1="0" y1="0" x2="${app.S.bgV ? 0 : 1}" y2="1"><stop offset="0" stop-color="${app.S.bg}"/><stop offset="1" stop-color="${app.S.bg2}"/></linearGradient></defs>`;

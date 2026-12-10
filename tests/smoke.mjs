@@ -1438,6 +1438,39 @@ if (ONLINE)
 		ok((sm.match(/<url>/g) || []).length > 700, 'Sitemap enthält alle Orts-Seiten');
 	});
 
+await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [] } }));
+	await page.evaluate(() => document.querySelector('#lpSterne')?.scrollIntoView());
+	await page.waitForSelector('#lpSterne .lp-sb', { timeout: 20000 });
+	await page.locator('#lpSterne .lp-sb').nth(1).click();
+	await page.waitForFunction(() => (document.getElementById('poster')?.textContent || '').includes('STIER'), null, { timeout: 30000 });
+	await page.waitForTimeout(800);
+	ok(/Geduldig/.test((await page.textContent('#widmung')) || ''), 'Eigenschaften als Widmung');
+	ok(!!(await page.$('#poster path.fo-b')), 'Monogramm unter dem Sternbild');
+	const mass = await page.$$eval('.pm-wert', (e) => e.map((x) => x.textContent));
+	ok(mass[0] === '30 cm' && mass[1] === '40 cm', 'Größenangabe 30 × 40 cm: ' + mass.join(' / '));
+	await page.click('.pm-drehen');
+	await page.waitForTimeout(600);
+	const quer = await page.$$eval('.pm-wert', (e) => e.map((x) => x.textContent));
+	ok(quer[0] === '40 cm' && quer[1] === '30 cm', 'Drehknopf macht Querformat');
+	await page.locator('.ns-teil [data-folie="gold"]').first().click({ force: true });
+	await page.waitForTimeout(500);
+	ok(!!(await page.$('#poster linearGradient#folie')), 'Glanzfolie: Metallverlauf im Poster');
+	ok(await page.evaluate(() => getComputedStyle(document.querySelector('#titel')).fill.includes('url')), 'Glanzfolie: Titel in Folie');
+	await page.click('#wzSteps button[data-step="fertig"]');
+	await page.waitForTimeout(400);
+	ok(/Glanzfolie Gold/.test((await page.textContent('#wiz')) || ''), 'Preis nennt Glanzfolie-Aufpreis');
+	await page.click('#wzSteps button[data-step="stil"]');
+	await page.waitForTimeout(400);
+	for (const v of ['film', 'rahmen', 'nah', 'detail', 'ecke', 'raum']) {
+		await page.click(`[data-av="${v}"]`);
+		await page.waitForFunction(() => !!document.querySelector('#avBuehne .av-img[src^="blob:"]'), null, { timeout: 15000 });
+	}
+	ok(await page.isVisible('#avBuehne'), 'Ansichten: Szenen mit Posterbild');
+	await page.click('[data-av="live"]');
+	ok(await page.isHidden('#avBuehne'), 'Zurück zur Live-Vorschau');
+});
+
 if (ONLINE)
 	await run('Neuer Editor: Land ganz, Adresse genau', { viewport: { width: 1280, height: 860 } }, async (page) => {
 		/** @param {string} q */

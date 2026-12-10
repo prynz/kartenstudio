@@ -1,0 +1,222 @@
+// @ts-nocheck
+// Ansichten neben dem Poster (nach Vorbild großer Poster-Shops, eigene Umsetzung):
+// „Live“ = der Editor, dazu ein kleiner Film und Produktbilder (Rahmen an der Wand, Nahaufnahme,
+// Detail, Rahmenecke, Wohnzimmer). Alles wird aus DEINEM Poster gezeichnet – keine Fotos,
+// keine Videos von außen: ein Bild des Posters (wie die Wandansicht) in CSS-Szenen.
+import './ansichten.css';
+import { app } from './app.js';
+import { istNeu } from './modus.js';
+import { alsBild, buildSVG, geo } from './zeichnen.js';
+import { product, FRAMES, wallScene } from './mockup.js';
+import { liveAn, karteBild, karteBildAktuell } from './neu.js';
+import { folieVon } from '../shop/katalog.js';
+import { reducedMotion } from './animation.js';
+
+const ANSICHTEN = [
+	{ id: 'live', name: 'Live', lang: 'Live-Vorschau zum Bearbeiten' },
+	{ id: 'film', name: 'Film', lang: 'Kurzer Film deines Posters', film: true },
+	{ id: 'rahmen', name: 'Rahmen', lang: 'Im Rahmen an der Wand' },
+	{ id: 'nah', name: 'Nah', lang: 'Nahaufnahme' },
+	{ id: 'detail', name: 'Detail', lang: 'Detail des Motivs' },
+	{ id: 'ecke', name: 'Ecke', lang: 'Rahmenecke' },
+	{ id: 'raum', name: 'Raum', lang: 'Im Wohnzimmer' }
+];
+
+let leiste = null,
+	buehne = null,
+	url = '',
+	bildKey = '',
+	lauf = 0,
+	timer = 0,
+	szKey = '';
+
+/** Sichtbar nur im neuen Editor mit geladenem Poster, nicht in der Produkt-Wandansicht */
+function sichtbar() {
+	const B = document.body.classList;
+	return istNeu() && !!app.DATA && !!app.S && B.contains('wiz-on') && !B.contains('mk-on');
+}
+
+/** Schlüssel des Posterbilds: alles außer der Produktwahl (+ Folie, + Stand der Kartenberechnung) */
+function schluessel() {
+	const { product: _p, ...rest } = app.S;
+	return JSON.stringify([rest, folieVon(product(app.S)), app.DATA && app.DATA.place, (karteBildAktuell() || { px: 0 }).px]);
+}
+
+function setzeBilder() {
+	if (!url) return;
+	document.querySelectorAll('.av-img').forEach((el) => el.getAttribute('src') !== url && el.setAttribute('src', url));
+	document.querySelectorAll('.av-lade').forEach((el) => el.classList.remove('av-lade'));
+}
+
+async function bildRechnen() {
+	const n = ++lauf;
+	try {
+		// Stadtkarte: Kartenbild in guter Auflösung (für Nahaufnahmen) – einmal je Ausschnitt
+		if (liveAn()) await karteBild(1600).catch(() => null);
+		if (n !== lauf) return;
+		const key = schluessel();
+		if (key === bildKey && url) return setzeBilder();
+		const g = geo();
+		const lang = 1600;
+		const w = Math.round(g.W >= g.H ? lang : (lang * g.W) / g.H);
+		const u = await alsBild(buildSVG(true), w);
+		if (n !== lauf) return URL.revokeObjectURL(u);
+		const alt = url;
+		url = u;
+		bildKey = key;
+		setzeBilder();
+		if (alt) setTimeout(() => URL.revokeObjectURL(alt), 1500);
+	} catch (e) {
+		console.warn('Ansichten', e);
+	}
+}
+
+function planen(ms) {
+	clearTimeout(timer);
+	timer = window.setTimeout(() => {
+		const go = () => bildRechnen();
+		if (app.ansicht && app.ansicht !== 'live') go();
+		else if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2000 });
+		else go();
+	}, ms);
+}
+
+/** Rahmen-Daten für die Szenen */
+function rahmenStil() {
+	const P = product(app.S);
+	const g = geo();
+	const gerahmt = P.type === 'gerahmt';
+	const fr = (FRAMES[P.frame] || FRAMES.schwarz).css;
+	const papier = (app.S.lay && app.S.lay.papier) || (app.S.bg && app.S.bg !== 'none' ? app.S.bg : '#ffffff');
+	return {
+		gerahmt,
+		mat: gerahmt && !!P.mat,
+		folie: !!folieVon(P),
+		stil: `--ar:${(g.W / g.H).toFixed(4)};--frame:${fr};--paper:${papier};`
+	};
+}
+
+/** Poster-Objekt (gerahmt oder ohne Rahmen), Bild + Glanz */
+function poster(R, extra = '') {
+	return `<div class="av-p${R.gerahmt ? ' av-gerahmt' : ''}${R.mat ? ' av-mat' : ''}${extra}"><div class="av-papier"><img class="av-img" alt="" draggable="false"${url ? ` src="${url}"` : ''}><i class="av-glanz${R.folie ? ' av-folie' : ''}"></i></div></div>`;
+}
+
+/** Szene als HTML (dieselbe Szene in groß und als Bildchen) */
+function szene(id) {
+	const R = rahmenStil();
+	const wand = 'av-wand';
+	if (id === 'raum') return `<div class="av-sz av-raum">${wallScene(product(app.S)).replace(/class="mk-img"/g, 'class="mk-img av-img"')}</div>`;
+	if (id === 'film')
+		return `<div class="av-sz ${wand} av-film" style="${R.stil}"><div class="av-licht"></div><div class="av-kamera">${poster(R)}</div></div>`;
+	if (id === 'rahmen') return `<div class="av-sz ${wand}" style="${R.stil}"><div class="av-licht"></div><div class="av-fenster"></div>${poster({ ...R, gerahmt: true, mat: R.mat || !R.gerahmt })}</div>`;
+	if (id === 'nah') return `<div class="av-sz av-tisch av-nah" style="${R.stil}">${poster({ ...R, gerahmt: false, mat: false })}<div class="av-licht"></div></div>`;
+	if (id === 'detail')
+		return `<div class="av-sz av-tisch av-detail" style="${R.stil}"><div class="av-scharf">${poster({ ...R, gerahmt: false, mat: false })}</div><div class="av-unscharf" aria-hidden="true">${poster({ ...R, gerahmt: false, mat: false })}</div></div>`;
+	if (id === 'ecke') return `<div class="av-sz ${wand} av-ecke" style="${R.stil}"><div class="av-licht"></div>${poster({ ...R, gerahmt: true, mat: R.mat || !R.gerahmt })}</div>`;
+	return '';
+}
+
+function leisteBauen() {
+	leiste = document.createElement('div');
+	leiste.className = 'av-leiste';
+	leiste.id = 'avLeiste';
+	leiste.setAttribute('role', 'tablist');
+	leiste.setAttribute('aria-label', 'Ansichten');
+	buehne = document.createElement('div');
+	buehne.className = 'av-buehne';
+	buehne.id = 'avBuehne';
+	buehne.hidden = true;
+	const stage = document.querySelector('.stage');
+	stage.appendChild(buehne);
+	stage.appendChild(leiste);
+	leiste.addEventListener('click', (e) => {
+		const b = e.target.closest('[data-av]');
+		if (b) waehlen(b.dataset.av);
+	});
+	leiste.addEventListener('keydown', (e) => {
+		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		e.preventDefault();
+		const i = ANSICHTEN.findIndex((a) => a.id === (app.ansicht || 'live'));
+		const n = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + ANSICHTEN.length) % ANSICHTEN.length;
+		waehlen(ANSICHTEN[n].id);
+		leiste.querySelector(`[data-av="${ANSICHTEN[n].id}"]`).focus();
+	});
+	buehne.addEventListener('click', (e) => {
+		if (e.target.closest('.av-zurueck')) waehlen('live');
+		const p = e.target.closest('.av-pause');
+		if (p) {
+			const an = buehne.classList.toggle('av-angehalten');
+			p.setAttribute('aria-label', an ? 'Film abspielen' : 'Film anhalten');
+			p.innerHTML = an ? ICON_PLAY : ICON_PAUSE;
+		}
+	});
+}
+
+const ICON_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg>';
+
+/** Bildchen der Leiste (nur neu, wenn sich Rahmen/Format/Folie ändern) */
+function leisteZeichnen() {
+	const R = rahmenStil();
+	const key = JSON.stringify([R, product(app.S).room, product(app.S).wall, product(app.S).type, app.ansicht]);
+	if (key === szKey) return;
+	szKey = key;
+	const akt = app.ansicht || 'live';
+	leiste.innerHTML = ANSICHTEN.map(
+		(a) =>
+			`<button type="button" class="av-t${a.id === akt ? ' on' : ''}${url ? '' : ' av-lade'}" role="tab" aria-selected="${a.id === akt}" tabindex="${a.id === akt ? 0 : -1}" data-av="${a.id}" aria-label="${a.lang}" title="${a.lang}"><span class="av-mini">${
+				a.id === 'live' ? `<span class="av-sz av-live-mini" style="${R.stil}">${poster({ ...R, gerahmt: false, mat: false })}</span>` : szene(a.id)
+			}</span>${a.film ? `<i class="av-play">${ICON_PLAY}</i>` : ''}${a.id === 'live' ? '<b>Live</b>' : ''}</button>`
+	).join('');
+	if (akt !== 'live') buehneZeichnen();
+}
+
+function buehneZeichnen() {
+	const id = app.ansicht;
+	const a = ANSICHTEN.find((x) => x.id === id);
+	buehne.classList.remove('av-angehalten');
+	buehne.innerHTML = `<div class="av-gross">${szene(id)}</div>${
+		a && a.film && !reducedMotion() ? `<button type="button" class="av-pause" aria-label="Film anhalten">${ICON_PAUSE}</button>` : ''
+	}<button type="button" class="av-zurueck">Zurück zur Live-Vorschau</button><p class="av-hinweis">Darstellung · im Druck wirken Glanz und Farben je nach Licht etwas anders</p>`;
+	if (!url) buehne.querySelectorAll('.av-p').forEach((p) => p.classList.add('av-lade'));
+	setzeBilder();
+}
+
+/** Ansicht wählen */
+export function waehlen(id) {
+	if (!leiste) return;
+	const vorher = app.ansicht || 'live';
+	app.ansicht = id;
+	leiste.querySelectorAll('[data-av]').forEach((b) => {
+		const on = b.dataset.av === id;
+		b.classList.toggle('on', on);
+		b.setAttribute('aria-selected', String(on));
+		b.tabIndex = on ? 0 : -1;
+	});
+	szKey = '';
+	const live = id === 'live';
+	document.body.classList.toggle('av-an', !live);
+	buehne.hidden = live;
+	if (!live) {
+		buehneZeichnen();
+		if (!reducedMotion() && vorher === 'live') buehne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+		if (schluessel() !== bildKey || !url) planen(0);
+	}
+}
+
+/** Nach jedem Zeichnen (aus zoom()) – prüft, ob Bilder/Leiste neu müssen */
+export function ansichtenSync() {
+	const an = sichtbar();
+	if (!leiste) {
+		if (!an) return;
+		leisteBauen();
+	}
+	document.body.classList.toggle('av-leiste-an', an);
+	leiste.hidden = !an;
+	if (!an) {
+		if (app.ansicht && app.ansicht !== 'live') waehlen('live');
+		return;
+	}
+	leisteZeichnen();
+	if (schluessel() !== bildKey || !url) planen(app.ansicht && app.ansicht !== 'live' ? 350 : liveAn() ? 3500 : 1200);
+}

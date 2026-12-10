@@ -21,6 +21,21 @@ export const LAENDER = {
 	at: { name: 'Österreich', versand: 4.9 }
 };
 
+/** Glanzfolie (Heißfolien-Veredelung) für Papier-Produkte: Linien und Schrift in echtem Metallglanz.
+   Aufpreis = Beispielpreis. Gelato bietet keine Folie an → solche Bestellungen haben keine Gelato-UID
+   (Status „pruefen“), bis ein Druckpartner mit Folienprägung angebunden ist. */
+export const FOLIE = {
+	gold: { name: 'Gold', css: 'linear-gradient(135deg,#a8782a,#f6e3a1 45%,#c99a3c 60%,#8f6a24)' },
+	silber: { name: 'Silber', css: 'linear-gradient(135deg,#7c8186,#f4f6f8 45%,#b5babf 60%,#6d7277)' },
+	rose: { name: 'Roségold', css: 'linear-gradient(135deg,#9c6656,#f3d3c4 45%,#c99482 60%,#86513f)' }
+};
+export const FOLIE_AUFPREIS = 10;
+export const FOLIE_PRODUKTE = ['poster', 'gerahmt'];
+/** Gültige Folie für ein Produkt (sonst ''). @param {{type:string, folie?:string}} P */
+export function folieVon(P) {
+	return P && P.folie && /** @type {any} */ (FOLIE)[P.folie] && FOLIE_PRODUKTE.includes(P.type) ? P.folie : '';
+}
+
 /** Rahmenfarben (Holz) – wie bei Gelato und den Vorbildern: Schwarz, Weiß, Natur */
 export const RAHMEN = {
 	schwarz: 'Schwarz',
@@ -102,6 +117,11 @@ export function preisNeu(P, print, land = 'de') {
 		p += S.passepartout;
 		details.push(`Passepartout +${euro(S.passepartout)}`);
 	}
+	const fo = folieVon(P);
+	if (fo) {
+		p += FOLIE_AUFPREIS;
+		details.push(`Glanzfolie ${/** @type {any} */ (FOLIE)[fo].name} +${euro(FOLIE_AUFPREIS)}`);
+	}
 	if (P.type === 'download') details.push('Druckdatei in voller Auflösung (bis 300 dpi)');
 	const versand = P.type === 'download' ? 0 : /** @type {any} */ (LAENDER)[land]?.versand ?? 0;
 	return { preis: p, text: euro(p), details, versand };
@@ -138,6 +158,8 @@ export const GELATO_UID = {};
 
 /** Gelato-Schlüssel für eine Auswahl (oder null) @param {{type:string,k:string,q?:boolean,frame?:string,mat?:boolean}} p */
 export function gelatoUid(p) {
+	// Folienprägung kann Gelato nicht → Bestellung wird von Hand geprüft
+	if (folieVon(p)) return null;
 	const teile = [p.type, p.k];
 	if (p.type === 'gerahmt') teile.push(p.frame || 'schwarz', p.mat ? 'pp' : '');
 	const k = teile.join('|').replace(/\|$/, '');

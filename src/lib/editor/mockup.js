@@ -1,6 +1,7 @@
 // Produkt-Mockups: zeigt das Motiv live als Poster an der Wand (mit/ohne Rahmen),
 // Leinwand, T-Shirt oder Tasse. Die Szenen sind selbst gezeichnet (HTML/SVG),
 // es werden keine fremden Bilder oder Dienste gebraucht.
+import { folieVon } from '../shop/katalog.js';
 import { app as appUntyped } from './app.js';
 import { alsBild, buildSVG, geo } from './zeichnen.js';
 import { schriftenDa } from './basis.js';
@@ -84,6 +85,7 @@ let motivLauf = 0;
 /** Schlüssel des Motivs: alles am Poster außer der Produktwahl */
 function motivSchluessel() {
 	const { product: _p, ...rest } = app.S;
+	rest.folie = folieVon(product(app.S));
 	// mit Live-Karte: ob das Kartenbild schon gerechnet ist (danach Motiv neu malen)
 	return JSON.stringify([rest, app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, schriftenDa(), (karteBildAktuell() || { px: 0 }).px]);
 }
@@ -265,7 +267,7 @@ const FURN = {
 };
 
 /** @param {any} P */
-function wallScene(P) {
+export function wallScene(P) {
 	const wall = (WALLS[/** @type {keyof typeof WALLS} */ (P.wall)] || WALLS.hell).c;
 	const frame = FRAMES[/** @type {keyof typeof FRAMES} */ (P.frame)] || FRAMES.schwarz;
 	const auf = P.type === 'aufsteller';

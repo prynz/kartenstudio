@@ -269,8 +269,8 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 		Y = (/** @type {number} */ v) => cy + v * s;
 	const r0 = m / 260; // Grundgröße eines Sterns
 	if (kreis) {
-		o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}" fill="none" stroke="${F.linie}" stroke-opacity=".38" stroke-width="${(m / 900).toFixed(2)}"/>`;
-		o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R * 1.035).toFixed(1)}" fill="none" stroke="${F.linie}" stroke-opacity=".18" stroke-width="${(m / 1600).toFixed(2)}"/>`;
+		o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}" fill="none" class="fo-s" stroke="${F.linie}" stroke-opacity=".38" stroke-width="${(m / 900).toFixed(2)}"/>`;
+		o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(R * 1.035).toFixed(1)}" fill="none" class="fo-s" stroke="${F.linie}" stroke-opacity=".18" stroke-width="${(m / 1600).toFixed(2)}"/>`;
 	}
 	// Hintergrundsterne (zart), im Kreis nur innerhalb
 	if (sb.fern !== false) {
@@ -301,7 +301,7 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 				d += `M${(ax + ux * luecke).toFixed(1)} ${(ay + uy * luecke).toFixed(1)}L${(bx - ux * luecke).toFixed(1)} ${(by - uy * luecke).toFixed(1)}`;
 			}
 		});
-		o += `<path d="${d}" fill="none" stroke="${F.linie}" stroke-opacity=".72" stroke-width="${(m / 700).toFixed(2)}" stroke-linecap="round"/>`;
+		o += `<path d="${d}" fill="none" class="fo-s" stroke="${F.linie}" stroke-opacity=".72" stroke-width="${(m / 700).toFixed(2)}" stroke-linecap="round"/>`;
 	}
 	// Sterne des Sternbilds: Lichthof + Kern
 	let hof = '',
@@ -318,7 +318,7 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 			sx = cx - symH / 2,
 			sy = cy + R + symAbst;
 		const ink = opt.tinte || F.tinte;
-		o += `<path d="${sym}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${k.toFixed(4)})" fill="none" stroke="${ink}" stroke-width="${(4.6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+		o += `<path d="${sym}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${k.toFixed(4)})" fill="none" class="fo-b" stroke="${ink}" stroke-width="${(4.6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 	}
 	return o;
 }

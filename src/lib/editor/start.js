@@ -23,6 +23,7 @@ import { initDirekt } from './direkt.js';
 import { initDruckauftrag } from './druckauftrag.js';
 import { initKorb } from '../shop/korb.js';
 import { initWerkzeuge } from './werkzeuge.js';
+import { initFolie } from './folie.js';
 import { initStartseiteZurueck, revealEditor } from './animation.js';
 import { saveDraft } from './entwurf.js';
 
@@ -56,6 +57,7 @@ export function start() {
   initDruckauftrag();
   initKorb();
   initWerkzeuge();
+  initFolie();
   initStartseiteZurueck();
   // Zurück auf der Startseite: Entwurf sichern, „Weiter mit …“ öffnet das offene Poster wieder (ohne Neuladen)
   document.addEventListener('ks-startseite', () => {

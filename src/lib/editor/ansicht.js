@@ -8,6 +8,8 @@ import { mapSel, panel } from './seitenleiste.js';
 import { setTool } from './bedienung.js';
 import { snap, updUndo } from './zustand.js';
 import { massSync } from './mass.js';
+import { ansichtenSync } from './ansichten.js';
+import { folieSync } from './folie.js';
 import { istNeu } from './modus.js';
 
 /**
@@ -41,12 +43,18 @@ export function zoom() {
     padY = narrow ? (dock ? 78 : 26) : dock ? 136 : 150; // PC: unten Platz für die Werkzeuge am Poster
   // Neuer Editor: Platz für die Größenangabe unten/rechts (beidseitig, damit das Poster mittig bleibt)
   const mass = istNeu() && app.S.print && !B.contains('mk-on') ? (narrow ? 44 : 64) : 0;
-  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass, (F.h - padY - mass) * g.W / g.H));
+  // Ansichten-Leiste: PC rechts, Handy unten (beidseitig Platz, damit das Poster mittig bleibt)
+  const leiste = istNeu() && !!app.S.print && B.contains('wiz-on') && !B.contains('mk-on');
+  const lx = leiste && !narrow ? 150 : 0,
+    ly = leiste && narrow ? 100 : 0;
+  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass - lx, (F.h - padY - mass - ly) * g.W / g.H));
   app.poster.style.width = base * z + 'px';
   // Ecken des Schattens an die Rahmenrundung anpassen
   const R = Math.max(0, app.S.frame.r) + app.S.frame.w / 2;
   app.poster.style.borderRadius = R > 0.5 ? (R * base * z / g.W).toFixed(1) + 'px' : '0';
   massSync();
+  ansichtenSync();
+  folieSync();
 }
 export function msg(t, c) {
   const m = $('msg');

@@ -948,6 +948,8 @@
 <div class="ns-teil" data-fuer="sterne sternbild">
 <div class="lab">Farben</div>
 <div class="ns-farben" id="nsFarben" role="radiogroup" aria-label="Farben"></div>
+<div class="lab">Glanzfolie</div>
+<div class="fo-box" data-folie-box></div>
 </div>
 <div class="ns-teil" data-fuer="karte">
 <div class="lab">Gezeichnet</div>
@@ -1082,6 +1084,7 @@
 </div>
 <div class="mk-opt" data-for="gerahmt aufsteller"><div class="lab">Rahmen</div><div class="mk-sw" id="mkFrameSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkMat"><span>Passepartout (heller Rand)</span></label></div>
+<div class="mk-opt" data-for="poster gerahmt leinwand alu acryl" data-nur-neu><div class="lab">Veredelung: Glanzfolie</div><div class="fo-box" data-folie-box></div></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
 <div class="mk-opt mk-set2" data-for="poster gerahmt alu acryl" data-nur-neu>

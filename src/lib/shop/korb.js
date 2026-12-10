@@ -5,7 +5,7 @@
 import { app as appUntyped } from '../editor/app.js';
 import { istNeu } from '../editor/modus.js';
 import { KONFIG } from '../konfig.js';
-import { SORTIMENT, RAHMEN, LAENDER, GUTSCHEIN, euro, steuerHinweis, lieferText, postenPreis, istGutschein, gutscheinAbzug, gutscheinFormat, setPreis, setRabattFuer, setRabattText } from './katalog.js';
+import { SORTIMENT, RAHMEN, LAENDER, GUTSCHEIN, euro, steuerHinweis, lieferText, postenPreis, istGutschein, gutscheinAbzug, gutscheinFormat, setPreis, setRabattFuer, setRabattText, FOLIE, folieVon } from './katalog.js';
 import { initGutschein, gutscheinOeffnen, dankeGutscheine, karteLaden } from './gutschein.js';
 import { draftPayload } from '../editor/entwurf.js';
 import { product } from '../editor/mockup.js';
@@ -26,7 +26,7 @@ const SCHLUESSEL = 'kartenstudio.korb.v1';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * @typedef {{ id: string, entwurf: any, produkt: { type: string, k: string, q: boolean, frame: string, mat: boolean },
+ * @typedef {{ id: string, entwurf: any, produkt: { type: string, k: string, q: boolean, frame: string, mat: boolean, folie?: string },
  *   menge: number, titel: string, ort: string, bild: string, set?: string, gruss?: {an?: string, von?: string, text?: string} }} Posten
  */
 const GS_SCHLUESSEL = 'kartenstudio.gutschein.v1';
@@ -71,6 +71,8 @@ export function beschreibung(p) {
 		t.push(/** @type {any} */ (RAHMEN)[p.frame] || p.frame);
 		if (p.mat) t.push('Passepartout');
 	}
+	const fo = folieVon(p);
+	if (fo) t.push('Glanzfolie ' + /** @type {any} */ (FOLIE)[fo].name);
 	return t.join(' · ');
 }
 
@@ -105,7 +107,7 @@ export async function inDenKorb() {
 	const S = app.S;
 	if (!S || !S.print) return;
 	const P = product(S);
-	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat };
+	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat, folie: folieVon(P) };
 	const zwei = setAn(S) && P.type !== 'download';
 	const orte = P.type !== 'download' && !zwei ? orteAuswahl(S) : [];
 	const knopf = /** @type {HTMLButtonElement|null} */ (document.querySelector('.wz-order'));
