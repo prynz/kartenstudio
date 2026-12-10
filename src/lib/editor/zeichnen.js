@@ -504,7 +504,7 @@ export function mapContent(forExport, vr) {
       w = MW / v.z,
       h = (MW * v.a) / v.z;
     if (!sternbilderBereit()) ladeSternbilder().then(() => render());
-    return sternbildSVG(app.S.sternbild, v.cx - w / 2, v.cy - h / 2, w, h, { papier: app.S.bg === 'none' ? '#ffffff' : app.S.bg });
+    return sternbildSVG(app.S.sternbild, v.cx - w / 2, v.cy - h / 2, w, h, { papier: app.S.bg === 'none' ? '#ffffff' : app.S.bg, tinte: app.S.title.color });
   }
   // Sternenhimmel statt Karte: Kreis füllt die Kartenfläche, unabhängig vom Kartenausschnitt
   if (app.S.motif === 'sterne' && app.S.sky) {
@@ -641,7 +641,7 @@ export function karteSchwer() {
 const MC = { key: '', node: null, hits: null, rect: null, z: 0 };
 function mapKey() {
   const S = app.S;
-  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours), multiKey(), multiOn() ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'sternbild' ? [S.sternbild, S.bg, S.view.cx, S.view.cy, S.view.a, S.view.z, sternbilderBereit()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
+  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours), multiKey(), multiOn() ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'sternbild' ? [S.sternbild, S.bg, S.title.color, S.view.cx, S.view.cy, S.view.a, S.view.z, sternbilderBereit()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
 }
 /** Sichtbarer Bereich plus großzügiger Rand, damit Verschieben ohne Neuzeichnen geht */
 function cullRect() {

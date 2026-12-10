@@ -7,6 +7,8 @@ import { drawSel, geo, render } from './zeichnen.js';
 import { mapSel, panel } from './seitenleiste.js';
 import { setTool } from './bedienung.js';
 import { snap, updUndo } from './zustand.js';
+import { massSync } from './mass.js';
+import { istNeu } from './modus.js';
 
 /**
  * Größe der Vorschaufläche merken (ResizeObserver), statt sie bei jedem Zeichnen abzufragen –
@@ -37,11 +39,14 @@ export function zoom() {
   const dock = !B.contains('wiz-on') && !(narrow && B.contains('sheet-big'));
   const padX = narrow ? 32 : 80,
     padY = narrow ? (dock ? 78 : 26) : dock ? 136 : 150; // PC: unten Platz für die Werkzeuge am Poster
-  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX, (F.h - padY) * g.W / g.H));
+  // Neuer Editor: Platz für die Größenangabe unten/rechts (beidseitig, damit das Poster mittig bleibt)
+  const mass = istNeu() && app.S.print && !B.contains('mk-on') ? (narrow ? 44 : 64) : 0;
+  const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass, (F.h - padY - mass) * g.W / g.H));
   app.poster.style.width = base * z + 'px';
   // Ecken des Schattens an die Rahmenrundung anpassen
   const R = Math.max(0, app.S.frame.r) + app.S.frame.w / 2;
   app.poster.style.borderRadius = R > 0.5 ? (R * base * z / g.W).toFixed(1) + 'px' : '0';
+  massSync();
 }
 export function msg(t, c) {
   const m = $('msg');

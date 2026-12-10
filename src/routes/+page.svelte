@@ -940,6 +940,8 @@
 <div class="ns-sb" id="nsZeichen" role="radiogroup" aria-label="Sternzeichen"></div>
 <div class="lab">Weitere Sternbilder</div>
 <div class="ns-sb" id="nsBilder" role="radiogroup" aria-label="Weitere Sternbilder"></div>
+<label class="tog wz-tog fx-tog" id="nsSymbolBox"><input type="checkbox" id="nsSymbol"><span>Symbol<small>Das Tierkreiszeichen als feines Monogramm unter dem Sternbild</small></span></label>
+<label class="tog wz-tog fx-tog" id="nsEigenBox"><input type="checkbox" id="nsEigen"><span>Eigenschaften<small>Drei typische Wesenszüge als Zeile auf dem Poster</small></span></label>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="nsKreis"><span>Kreis<small>Feiner Ring um das Sternbild</small></span></label>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="nsFern"><span>Hintergrundsterne<small>Die schwächeren Sterne drumherum</small></span></label>
 </div>

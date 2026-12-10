@@ -4,8 +4,8 @@ import { app as appUntyped } from './app.js';
 import { $ } from './basis.js';
 import { change } from './zustand.js';
 import { loadSky } from '../themen/himmel.js';
-import { HIMMEL_FARBEN, STERNBILDER, STERNZEICHEN, himmelFarbe, ladeSternbilder, sternbildSVG } from '../themen/sternbild.js';
-import { farbeAnwenden, himmelZeit, motivSetzen } from './motiv.js';
+import { HIMMEL_FARBEN, STERNBILDER, STERNZEICHEN, himmelFarbe, istTierkreis, ladeSternbilder, sternbildSVG } from '../themen/sternbild.js';
+import { eigenschaftenSetzen, farbeAnwenden, himmelZeit, motivSetzen } from './motiv.js';
 import { stilSetzen } from './neu.js';
 
 /** @type {any} */
@@ -82,6 +82,8 @@ export function initMotivNeu(smooth) {
 	schalter('nsMilch', (S, v) => S.sky && (S.sky.mw = v));
 	schalter('nsKreis', (S, v) => S.sternbild && (S.sternbild.kreis = v));
 	schalter('nsFern', (S, v) => S.sternbild && (S.sternbild.fern = v));
+	schalter('nsSymbol', (S, v) => S.sternbild && (S.sternbild.symbol = v));
+	schalter('nsEigen', (S, v) => eigenschaftenSetzen(S, v));
 }
 
 /** Anzeige mit dem Zustand abgleichen */
@@ -122,6 +124,12 @@ export function syncMotivNeu() {
 		});
 		/** @type {HTMLInputElement} */ ($('nsKreis')).checked = S.sternbild.kreis !== false;
 		/** @type {HTMLInputElement} */ ($('nsFern')).checked = S.sternbild.fern !== false;
+		// Symbol und Eigenschaften gibt es nur bei den zwölf Tierkreiszeichen
+		const tk = istTierkreis(S.sternbild.id);
+		/** @type {HTMLElement} */ ($('nsSymbolBox')).hidden = !tk;
+		/** @type {HTMLElement} */ ($('nsEigenBox')).hidden = !tk;
+		/** @type {HTMLInputElement} */ ($('nsSymbol')).checked = S.sternbild.symbol !== false;
+		/** @type {HTMLInputElement} */ ($('nsEigen')).checked = S.sternbild.eigen !== false;
 		minisZeichnen();
 	}
 }

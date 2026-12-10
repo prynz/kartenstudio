@@ -40,6 +40,43 @@ export const STERNBILDER = [
 	{ id: 'Aql', name: 'Adler', latein: 'Aquila' }
 ];
 
+/**
+ * Monogramme der Tierkreiszeichen – selbst gezeichnete Linien im Feld 100 × 100 (nicht aus einer Schrift,
+ * damit sie überall gleich aussehen und im Druck scharf sind).
+ */
+export const SYMBOLE = {
+	Ari: 'M50 88V46M50 46C50 22 36 12 24 16C12 20 12 40 26 42M50 46C50 22 64 12 76 16C88 20 88 40 74 42',
+	Tau: 'M28 64a22 22 0 1 0 44 0a22 22 0 1 0 -44 0M14 16C18 34 34 42 50 42C66 42 82 34 86 16',
+	Gem: 'M20 14C38 22 62 22 80 14M20 86C38 78 62 78 80 86M38 19V81M62 19V81',
+	Cnc: 'M18 38a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M28 28C46 16 70 18 86 32M62 62a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M72 72C54 84 30 82 14 68',
+	Leo: 'M18 64a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M42 62C44 44 34 28 46 18C58 8 78 16 76 34C74 50 62 60 64 74C66 86 80 88 88 78',
+	Vir: 'M12 28C18 24 24 28 24 36V80M24 38C24 24 42 24 42 38V80M42 38C42 24 60 24 60 38V66C60 82 70 86 80 80M60 54C66 42 84 42 84 56C84 72 70 82 56 90',
+	Lib: 'M12 80H88M12 64H34C26 58 22 50 22 42C22 26 34 18 50 18C66 18 78 26 78 42C78 50 74 58 66 64H88',
+	Sco: 'M10 28C16 24 22 28 22 36V78M22 38C22 24 40 24 40 38V78M40 38C40 24 58 24 58 38V72C58 82 64 84 72 84H86M78 76L86 84L78 92',
+	Sgr: 'M16 84L84 16M54 16H84V46M30 48L52 70',
+	Cap: 'M12 28C20 24 26 30 26 38V72M26 40C26 24 46 22 50 38L58 72C60 84 74 86 82 76C88 68 84 54 72 56C62 58 60 74 54 84C50 90 42 90 38 86',
+	Aqr: 'M14 44L28 32L42 44L56 32L70 44L84 32M14 70L28 58L42 70L56 58L70 70L84 58',
+	Psc: 'M24 14C44 34 44 66 24 86M76 14C56 34 56 66 76 86M28 50H72'
+};
+
+/** Drei typische Eigenschaften je Sternzeichen (eigene Auswahl, positiv formuliert) */
+export const EIGENSCHAFTEN = {
+	Ari: ['Mutig', 'Tatkräftig', 'Leidenschaftlich'],
+	Tau: ['Geduldig', 'Verlässlich', 'Genussvoll'],
+	Gem: ['Neugierig', 'Gesellig', 'Vielseitig'],
+	Cnc: ['Fürsorglich', 'Gefühlvoll', 'Treu'],
+	Leo: ['Großherzig', 'Stolz', 'Strahlend'],
+	Vir: ['Gewissenhaft', 'Hilfsbereit', 'Klug'],
+	Lib: ['Harmonisch', 'Charmant', 'Gerecht'],
+	Sco: ['Entschlossen', 'Tiefgründig', 'Loyal'],
+	Sgr: ['Abenteuerlustig', 'Optimistisch', 'Frei'],
+	Cap: ['Ehrgeizig', 'Beständig', 'Zielstrebig'],
+	Aqr: ['Originell', 'Unabhängig', 'Menschlich'],
+	Psc: ['Einfühlsam', 'Fantasievoll', 'Sanft']
+};
+/** @param {string} id */
+export const istTierkreis = (id) => !!(/** @type {any} */ (SYMBOLE)[id]);
+
 const ALLE = [...STERNZEICHEN, ...STERNBILDER];
 /** @param {string} id */
 export const sternbildInfo = (id) => /** @type {{id:string,name:string,latein:string,von?:string,bis?:string}} */ (ALLE.find((x) => x.id === id) || STERNZEICHEN[4]);
@@ -205,9 +242,9 @@ export const sternbilderBereit = () => !!DATEN;
 
 /**
  * Sternbild als SVG in die Fläche (x, y, w, h) – Hintergrund in Papierfarbe.
- * @param {{id:string, farbe?:string, fern?:boolean, kreis?:boolean, linien?:boolean}} sb
+ * @param {{id:string, farbe?:string, fern?:boolean, kreis?:boolean, linien?:boolean, symbol?:boolean}} sb
  * @param {number} x @param {number} y @param {number} w @param {number} h
- * @param {{papier?:string, ohneGrund?:boolean}} [opt]
+ * @param {{papier?:string, tinte?:string, ohneGrund?:boolean}} [opt]
  */
 export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 	const F = himmelFarbe(sb.farbe);
@@ -215,14 +252,19 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 	let o = opt.ohneGrund ? '' : `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${papier}"/>`;
 	if (!DATEN) return o;
 	const f = form(DATEN, sb.id);
-	const cx = x + w / 2,
-		cy = y + h / 2,
-		m = Math.min(w, h);
-	// Kreis (optional) und Größe des Sternbilds darin
-	const R = m * 0.44;
+	const m = Math.min(w, h);
 	const kreis = sb.kreis !== false;
+	// Monogramm unter dem Sternbild: Platz dafür unten freihalten, Sternbild rückt nach oben
+	const sym = sb.symbol !== false && istTierkreis(sb.id) ? /** @type {any} */ (SYMBOLE)[sb.id] : '';
+	const symH = sym ? m * 0.085 : 0,
+		symAbst = sym ? m * 0.055 : 0;
+	// Kreis (optional) und Größe des Sternbilds darin
+	const R = Math.min(m * 0.44, Math.max(m * 0.25, (h * 0.96 - symH - symAbst) / 2));
+	const block = 2 * R + symAbst + symH;
+	const cx = x + w / 2,
+		cy = sym ? y + (h - block) / 2 + R : y + h / 2;
 	// Größe: im Kreis passt der äußerste Stern mit Abstand hinein, sonst füllt es 78 % der Fläche
-	const s = kreis ? (R * 0.8) / f.rmax : Math.min((w * 0.78) / Math.max(f.b, 0.2), (h * 0.78) / Math.max(f.h, 0.2));
+	const s = kreis ? (R * 0.8) / f.rmax : Math.min((w * 0.78) / Math.max(f.b, 0.2), ((sym ? 2 * R : h) * 0.82) / Math.max(f.h, 0.2));
 	const X = (/** @type {number} */ u) => cx + u * s,
 		Y = (/** @type {number} */ v) => cy + v * s;
 	const r0 = m / 260; // Grundgröße eines Sterns
@@ -270,14 +312,24 @@ export function sternbildSVG(sb, x, y, w, h, opt = {}) {
 		kern += punkt(X(p.x), Y(p.y), r);
 	});
 	o += `<path d="${hof}" fill="${F.stern}" fill-opacity=".14"/><path d="${kern}" fill="${F.stern}"/>`;
+	if (sym) {
+		// Monogramm in der Schriftfarbe, fein gezeichnet; Strichstärke bleibt beim Skalieren gleich dünn
+		const k = symH / 100,
+			sx = cx - symH / 2,
+			sy = cy + R + symAbst;
+		const ink = opt.tinte || F.tinte;
+		o += `<path d="${sym}" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${k.toFixed(4)})" fill="none" stroke="${ink}" stroke-width="${(4.6).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+	}
 	return o;
 }
 
 /**
- * Texte für das Poster eines Sternbilds.
- * @param {string} id
+ * Texte für das Poster eines Sternbilds (Widmung = drei Eigenschaften oder lateinischer Name).
+ * @param {string} id @param {boolean} [eigen]
  */
-export function sternbildTexte(id) {
+export function sternbildTexte(id, eigen = true) {
 	const I = sternbildInfo(id);
-	return { titel: I.name.toUpperCase(), sub: I.von ? `${I.von} – ${I.bis}` : I.latein, widmung: I.von ? I.latein : 'Sternbild' };
+	const E = /** @type {any} */ (EIGENSCHAFTEN)[id];
+	const widmung = I.von ? (eigen && E ? E.join(' · ') : I.latein) : 'Sternbild';
+	return { titel: I.name.toUpperCase(), sub: I.von ? `${I.von} – ${I.bis}` : I.latein, widmung };
 }

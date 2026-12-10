@@ -85,10 +85,10 @@ export function motivSetzen(S, motiv, opt = {}) {
 	} else {
 		const d = new Date();
 		const id = opt.id && istSternbild(opt.id) ? opt.id : (S.sternbild && S.sternbild.id) || sternzeichenAm(d.getMonth() + 1, d.getDate());
-		const vorher = S.sternbild && S.sternbild.id && S.motif === 'sternbild' ? sternbildTexte(S.sternbild.id) : null;
-		S.sternbild = { kreis: true, fern: true, ...(S.sternbild || {}), id };
+		const vorher = S.sternbild && S.sternbild.id && S.motif === 'sternbild' ? sternbildTexte(S.sternbild.id, S.sternbild.eigen !== false) : null;
+		S.sternbild = { kreis: true, fern: true, symbol: true, eigen: true, ...(S.sternbild || {}), id };
 		S.motif = 'sternbild';
-		const t = sternbildTexte(id);
+		const t = sternbildTexte(id, S.sternbild.eigen !== false);
 		// Texte nur ersetzen, wenn sie noch die automatisch gesetzten sind
 		if (!vorher || S.title.text === vorher.titel) S.title.text = t.titel;
 		if (!vorher || S.sub.text === vorher.sub) S.sub.text = t.sub;
@@ -103,4 +103,12 @@ export function himmelZeit(S, w) {
 	const alt = skyLabel(S.sky);
 	Object.assign(S.sky, w);
 	if (!S.note || !S.note.text || S.note.text === alt) S.note = { on: true, text: skyLabel(S.sky), auto: true };
+}
+
+/** Eigenschaften-Zeile an/aus: Widmung folgt, solange sie noch die automatische ist @param {any} S @param {boolean} an */
+export function eigenschaftenSetzen(S, an) {
+	if (!S.sternbild) return;
+	const alt = sternbildTexte(S.sternbild.id, S.sternbild.eigen !== false).widmung;
+	S.sternbild.eigen = an;
+	if (!S.note || !S.note.text || S.note.text === alt) S.note = { on: true, text: sternbildTexte(S.sternbild.id, an).widmung, auto: true };
 }
