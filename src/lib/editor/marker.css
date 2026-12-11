@@ -346,7 +346,7 @@ body.mk2-zieht * {
 	cursor: move !important;
 	filter: drop-shadow(0 1px 4px color-mix(in srgb, var(--c-primary) 35%, transparent));
 }
-/* Maus über einer Markierung (pinhover.js): Lichthof atmet, Handzeiger, Schild am Zeiger */
+/* Maus über einer Markierung (pinhover.js): gestrichelter Lichthof atmet, Handzeiger */
 body.pin-ueber #canvas,
 body.pin-ueber #canvas * {
 	cursor: grab !important;
@@ -364,53 +364,22 @@ body.pin-zieht * {
 @keyframes pin-halo {
 	0%,
 	100% {
-		transform: scale(0.92);
+		transform: scale(0.96);
 		opacity: 1;
 	}
 	50% {
-		transform: scale(1.08);
-		opacity: 0.7;
+		transform: scale(1.04);
+		opacity: 0.75;
 	}
 }
 #poster [data-pin].pin-hover > path:not(.pin-kreuz) {
 	filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--c-ink) 35%, transparent));
 }
-.pin-tipp {
-	position: fixed;
-	z-index: 1001;
-	left: 0;
-	top: 0;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 5px 10px;
-	border-radius: var(--r-pill);
-	background: var(--c-primary);
-	color: var(--c-surface);
-	font: 600 var(--fs-xs) / 1 var(--f-ui);
-	white-space: nowrap;
-	box-shadow: var(--sh-2);
-	pointer-events: none;
-	opacity: 0;
-	transform: translateY(4px);
-	transition:
-		opacity var(--t-1) var(--ease),
-		transform var(--t-1) var(--ease);
-}
-.pin-tipp::before {
-	content: '';
-	width: 12px;
-	height: 12px;
-	background: currentColor;
-	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.pin-tipp.da {
-	opacity: 1;
-	transform: none;
-}
 @media (prefers-reduced-motion: reduce) {
 	#poster .pin-halo {
 		animation: none;
 	}
+}
+#poster .pin-ring {
+	pointer-events: none;
 }

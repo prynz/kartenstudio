@@ -8,18 +8,8 @@ import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
 import { karteGesperrt } from './sperre.js';
-import { pinHover, weg as pinHoverWeg } from './pinhover.js';
+import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
 
-/** Nächste Markierung im Umkreis (Bildschirm-px) – bei gesperrter Karte reicht „ungefähr drauf“ */
-function pinNahe(cx, cy, r = 44) {
-  let best = null, bd = r;
-  document.querySelectorAll('#poster [data-pin]').forEach(g => {
-    const p = g.querySelector('path') || g, b = p.getBoundingClientRect();
-    const d = Math.hypot(cx - (b.left + b.right) / 2, cy - (b.top + b.bottom) / 2);
-    if (d < bd) { bd = d; best = g; }
-  });
-  return best;
-}
 let sperrHinweis = 0;
 
 export function idOf(t) {
@@ -227,7 +217,8 @@ export function initEditorBedienung() {
     if (ev.button !== 0) return;
     // Markierung (Pin) anfassen und verschieben
     const fest = app.tool === 'move' && karteGesperrt();
-    const pe = (ev.target.closest && ev.target.closest('[data-pin]')) || (fest ? pinNahe(ev.clientX, ev.clientY) : null);
+    // nur das Symbol (und seine Beschriftung) plus schmaler Rand – nicht „irgendwo in der Nähe“
+    const pe = (ev.target.closest && ev.target.closest('[data-pin]')) || (app.tool === 'move' ? pinBei(ev.clientX, ev.clientY, RAND[ev.pointerType] ?? 6) : null);
     if (pe && app.S.pins && app.S.pins[+pe.dataset.pin]) {
       const i = +pe.dataset.pin,
         m = svgToMap(toSvg(ev.clientX, ev.clientY));
@@ -291,7 +282,6 @@ export function initEditorBedienung() {
       return;
     }
     if (app.drag.pin != null) {
-      document.querySelector('.pin-tipp')?.classList.remove('da');
       document.body.classList.add('pin-zieht');
       const m = svgToMap(toSvg(ev.clientX, ev.clientY)),
         P = app.S.pins[app.drag.pin],

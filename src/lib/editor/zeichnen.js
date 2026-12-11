@@ -1076,7 +1076,6 @@ function pinsSVG(g, forExport) {
     const s = (k * sz).toFixed(4);
     const gew = !forExport && app.pinGewaehlt === i;
     o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" class="${gew ? 'pin-gewaehlt' : ''}${app.pinHover === i ? ' pin-hover' : ''}" style="cursor:grab"`}>`;
-    if (!forExport) o += `<circle r="26" cy="${p.i === 'pin' ? -20 : 0}" fill="transparent"/>`;
     // Maus darüber (pinhover.js) oder gerade gezogen: Lichthof bleibt auch nach dem Neuzeichnen
     if (!forExport && (app.pinHover === i || (app.drag && app.drag.pin === i && app.drag.moved))) o += haloSVG(p.i, col);
     // Gewählt: gestrichelter Ring = „diese Markierung ist angefasst, jetzt ziehen“

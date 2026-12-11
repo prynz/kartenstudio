@@ -1529,7 +1529,11 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await page.mouse.move(m.x + 120, m.y + 80);
 	await page.mouse.move(m.x, m.y);
 	await page.waitForTimeout(200);
-	ok(await page.evaluate(() => !!document.querySelector('#poster [data-pin="1"] .pin-halo') && !!document.querySelector('.pin-tipp.da') && document.body.classList.contains('pin-ueber')), 'Maus über Markierung: Lichthof, Hand und „Ziehen zum Verschieben“');
+	ok(await page.evaluate(() => !!document.querySelector('#poster [data-pin="1"] .pin-halo[stroke-dasharray]') && document.body.classList.contains('pin-ueber')), 'Maus über Markierung: gestrichelter Lichthof und Hand-Zeiger');
+	const bb = await page.$eval('#poster [data-pin="1"] path', (e) => { const r = e.getBoundingClientRect(); return { r: r.right, b: r.bottom }; });
+	await page.mouse.move(bb.r + 22, m.y);
+	await page.waitForTimeout(150);
+	ok(!(await page.evaluate(() => document.body.classList.contains('pin-ueber'))), 'Deutlich neben dem Symbol: kein Greifen');
 	await page.mouse.click(m.x, m.y);
 	await page.waitForTimeout(300);
 	ok(!!(await page.$('#poster [data-pin="1"] .pin-ring')), 'Angeklickte Markierung ist gewählt (Ring)');
@@ -1559,9 +1563,10 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await kartenZug();
 	ok((await key()) === k0, 'Gesperrte Karte bewegt sich beim Ziehen nicht');
 	const p0 = await mitte();
-	await page.mouse.move(p0.x + 16, p0.y + 12);
+	const rand = await page.$eval('#poster [data-pin="1"] path', (e) => e.getBoundingClientRect().right);
+	await page.mouse.move(rand + 3, p0.y);
 	await page.mouse.down();
-	for (let k = 1; k <= 8; k++) await page.mouse.move(p0.x + 16 - k * 8, p0.y + 12);
+	for (let k = 1; k <= 8; k++) await page.mouse.move(rand + 3 - k * 8, p0.y);
 	await page.mouse.up();
 	await page.waitForTimeout(300);
 	ok(Math.abs((await mitte()).x - p0.x + 64) < 4, 'Gesperrt: Ziehen knapp neben der Markierung verschiebt sie');
