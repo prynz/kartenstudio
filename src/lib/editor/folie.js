@@ -60,6 +60,8 @@ export function folieSync() {
 	const boxen = document.querySelectorAll('[data-folie-box]');
 	if (!boxen.length || !app.S) return;
 	const P = product(app.S);
+	// Leinwand: keine Glanzfolie (beim Druckdienst nicht erhältlich) → Auswahl ganz ausblenden
+	document.querySelectorAll('[data-folie-teil]').forEach((t) => (/** @type {HTMLElement} */ (t).hidden = P.type === 'leinwand'));
 	const geht = FOLIE_PRODUKTE.includes(P.type);
 	const akt = folieVon(P);
 	const html =

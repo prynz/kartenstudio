@@ -35,7 +35,7 @@ let kette = Promise.resolve();
 
 /**
  * Eine Druckdatei rechnen.
- * @param {any} entwurf @param {{k:string,q?:boolean}} produkt
+ * @param {any} entwurf @param {{k:string,q?:boolean,type?:string,kante?:string}} produkt
  * @returns {Promise<string>} Dateiname
  */
 export async function druckdatei(entwurf, produkt) {
@@ -49,7 +49,7 @@ export async function druckdatei(entwurf, produkt) {
 	try {
 		await page.goto(link(entwurf));
 		await page.waitForFunction(() => /** @type {any} */ (window).__bereit && /** @type {any} */ (window).__bereit(), null, { timeout: 90000 });
-		const r = await page.evaluate((p) => /** @type {any} */ (window).__druckdatei(p), { k: produkt.k, q: !!produkt.q, dpi: DPI });
+		const r = await page.evaluate((p) => /** @type {any} */ (window).__druckdatei(p), { k: produkt.k, q: !!produkt.q, dpi: DPI, leinwand: produkt.type === 'leinwand' ? { kante: produkt.kante || 'spiegel' } : null });
 		const datei = crypto.randomBytes(18).toString('base64url') + '.pdf';
 		fs.writeFileSync(path.join(ORDNER, datei), Buffer.concat(r.teile.map((/** @type {string} */ t) => Buffer.from(t, 'base64'))));
 		console.log(`✓ Druckdatei ${datei} (${Math.round(r.bytes / 1024)} KB, ${r.dpi} dpi)`);

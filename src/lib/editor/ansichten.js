@@ -9,7 +9,9 @@ import { istNeu } from './modus.js';
 import { alsBild, buildSVG, geo } from './zeichnen.js';
 import { product, FRAMES, wallScene } from './mockup.js';
 import { liveAn, karteBild, karteBildAktuell } from './neu.js';
-import { folieVon } from '../shop/katalog.js';
+import { folieVon, kanteVon } from '../shop/katalog.js';
+import { paperOrFree } from './druck.js';
+import { leinwandHTML, leinwand3dBinden } from './leinwand3d.js';
 import { reducedMotion } from './animation.js';
 
 const ANSICHTEN = [
@@ -19,8 +21,34 @@ const ANSICHTEN = [
 	{ id: 'nah', name: 'Nah', lang: 'Nahaufnahme' },
 	{ id: 'detail', name: 'Detail', lang: 'Detail des Motivs' },
 	{ id: 'ecke', name: 'Ecke', lang: 'Rahmenecke' },
-	{ id: 'raum', name: 'Raum', lang: 'Im Wohnzimmer' }
+	{ id: 'raum', name: 'Raum', lang: 'Im Wohnzimmer' },
+	{ id: 'leinwand', name: '3D', lang: 'Leinwand in 3D – mit Kante und Umschlag', nurLeinwand: true }
 ];
+/** Ansichten, die zum gewählten Produkt passen (Leinwand: 3D statt Rahmen/Ecke) */
+function liste() {
+	const lw = istLeinwand();
+	return ANSICHTEN.filter((a) => (a.nurLeinwand ? lw : !(lw && (a.id === 'rahmen' || a.id === 'ecke'))));
+}
+const istLeinwand = () => !!app.S && product(app.S).type === 'leinwand';
+
+/** Daten für die Leinwand-Szene */
+export function leinwandDaten() {
+	const P = product(app.S);
+	const Z = paperOrFree(app.S);
+	const papier = (app.S.lay && app.S.lay.papier) || (app.S.bg && app.S.bg !== 'none' ? app.S.bg : '#ffffff');
+	return { url, wcm: Z.w, hcm: Z.h, kante: kanteVon(P) || 'spiegel', papier };
+}
+
+/** Posterbild holen (für das 3D-Fenster im Bereich Fertig) */
+export async function posterBild() {
+	if (schluessel() !== bildKey || !url) await bildRechnen();
+	return url;
+}
+
+/** Leinwand-Bühne nach Moduswechsel neu zeichnen */
+export function leinwandNeu() {
+	if (buehne && app.ansicht === 'leinwand') buehneZeichnen();
+}
 
 let leiste = null,
 	buehne = null,
@@ -105,6 +133,7 @@ function poster(R, extra = '') {
 function szene(id) {
 	const R = rahmenStil();
 	const wand = 'av-wand';
+	if (id === 'leinwand') return `<div class="av-sz av-lw">${leinwandHTML({ ...leinwandDaten(), mini: true })}</div>`;
 	if (id === 'raum') return `<div class="av-sz av-raum">${wallScene(product(app.S)).replace(/class="mk-img"/g, 'class="mk-img av-img"')}</div>`;
 	if (id === 'film')
 		return `<div class="av-sz ${wand} av-film" style="${R.stil}"><div class="av-licht"></div><div class="av-kamera">${poster(R)}</div></div>`;
@@ -136,11 +165,13 @@ function leisteBauen() {
 	leiste.addEventListener('keydown', (e) => {
 		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
 		e.preventDefault();
-		const i = ANSICHTEN.findIndex((a) => a.id === (app.ansicht || 'live'));
-		const n = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + ANSICHTEN.length) % ANSICHTEN.length;
-		waehlen(ANSICHTEN[n].id);
-		leiste.querySelector(`[data-av="${ANSICHTEN[n].id}"]`).focus();
+		const L = liste();
+		const i = L.findIndex((a) => a.id === (app.ansicht || 'live'));
+		const n = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + L.length) % L.length;
+		waehlen(L[n].id);
+		leiste.querySelector(`[data-av="${L[n].id}"]`).focus();
 	});
+	leinwand3dBinden(() => leinwandNeu());
 	buehne.addEventListener('click', (e) => {
 		if (e.target.closest('.av-zurueck')) waehlen('live');
 		const p = e.target.closest('.av-pause');
@@ -158,15 +189,15 @@ const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden=
 /** Bildchen der Leiste (nur neu, wenn sich Rahmen/Format/Folie ändern) */
 function leisteZeichnen() {
 	const R = rahmenStil();
-	const key = JSON.stringify([R, product(app.S).room, product(app.S).wall, product(app.S).type, app.ansicht]);
+	const key = JSON.stringify([R, product(app.S).room, product(app.S).wall, product(app.S).type, kanteVon(product(app.S)), app.ansicht, paperOrFree(app.S)]);
 	if (key === szKey) return;
 	szKey = key;
 	const akt = app.ansicht || 'live';
-	leiste.innerHTML = ANSICHTEN.map(
+	leiste.innerHTML = liste().map(
 		(a) =>
 			`<button type="button" class="av-t${a.id === akt ? ' on' : ''}${url ? '' : ' av-lade'}" role="tab" aria-selected="${a.id === akt}" tabindex="${a.id === akt ? 0 : -1}" data-av="${a.id}" aria-label="${a.lang}" title="${a.lang}"><span class="av-mini">${
 				a.id === 'live' ? `<span class="av-sz av-live-mini" style="${R.stil}">${poster({ ...R, gerahmt: false, mat: false })}</span>` : szene(a.id)
-			}</span>${a.film ? `<i class="av-play">${ICON_PLAY}</i>` : ''}${a.id === 'live' ? '<b>Live</b>' : ''}</button>`
+			}</span>${a.film ? `<i class="av-play">${ICON_PLAY}</i>` : ''}${a.id === 'live' ? '<b>Live</b>' : a.id === 'leinwand' ? '<b>3D</b>' : ''}</button>`
 	).join('');
 	if (akt !== 'live') buehneZeichnen();
 }
@@ -175,6 +206,11 @@ function buehneZeichnen() {
 	const id = app.ansicht;
 	const a = ANSICHTEN.find((x) => x.id === id);
 	buehne.classList.remove('av-angehalten');
+	if (id === 'leinwand') {
+		buehne.innerHTML = `<div class="av-gross av-gross-lw">${leinwandHTML(leinwandDaten())}</div><button type="button" class="av-zurueck">Zurück zur Live-Vorschau</button>`;
+		if (!url) buehne.querySelectorAll('.lw3').forEach((p) => p.classList.add('av-lade'));
+		return setzeBilder();
+	}
 	buehne.innerHTML = `<div class="av-gross">${szene(id)}</div>${
 		a && a.film && !reducedMotion() ? `<button type="button" class="av-pause" aria-label="Film anhalten">${ICON_PAUSE}</button>` : ''
 	}<button type="button" class="av-zurueck">Zurück zur Live-Vorschau</button><p class="av-hinweis">Darstellung · im Druck wirken Glanz und Farben je nach Licht etwas anders</p>`;
@@ -217,6 +253,7 @@ export function ansichtenSync() {
 		if (app.ansicht && app.ansicht !== 'live') waehlen('live');
 		return;
 	}
+	if (app.ansicht && !liste().some((a) => a.id === app.ansicht)) waehlen('live');
 	leisteZeichnen();
 	if (schluessel() !== bildKey || !url) planen(app.ansicht && app.ansicht !== 'live' ? 350 : liveAn() ? 3500 : 1200);
 }

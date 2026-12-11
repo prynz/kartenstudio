@@ -391,7 +391,9 @@ aside.nodata .wiz{opacity:.45;pointer-events:none}
 .mk-matted .mk-paper img{box-shadow:0 0 0 1px rgba(0,0,0,.08),inset 0 0 0 1px rgba(0,0,0,.1)}
 .mk-leinwand .mk-paper{box-shadow:calc(var(--u) * 1.2) calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(0,0,0,.26),0 .2cqh .5cqh rgba(0,0,0,.16)}
 /* Leinwand: sichtbare Seitenkante des Keilrahmens (rechts, ≈ 2 cm) + feine Gewebestruktur */
-.mk-leinwand .mk-paper::before{content:"";position:absolute;top:0;bottom:0;left:100%;width:calc(var(--u) * 1.1);background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.34)),var(--paper,#fff);transform:skewY(40deg);transform-origin:0 0;pointer-events:none}
+.mk-leinwand .mk-kante{position:absolute;top:0;bottom:0;left:100%;width:calc(var(--u) * 2);overflow:hidden;background:var(--kf,#fff);transform:skewY(40deg) scaleX(.55);transform-origin:0 0;pointer-events:none}
+.mk-leinwand .mk-kante::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.14),rgba(0,0,0,.3))}
+.mk-leinwand .mk-kante-img{position:absolute;top:0;left:calc(var(--u) * var(--wcm) * -1);width:calc(var(--u) * var(--wcm));height:100%;max-width:none;object-fit:fill;transform:scaleX(-1);transform-origin:100% 50%}
 .mk-leinwand .mk-paper::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.28;background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),linear-gradient(115deg,rgba(255,255,255,.12),rgba(0,0,0,.05))}
 .mk-studio{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#fbfaf8,#e4e1db 78%)}
 .mk-table{background:linear-gradient(#efece6 0 64%,#d8cab5 64% 100%)}

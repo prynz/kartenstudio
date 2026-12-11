@@ -17,7 +17,7 @@
 //
 // TESTMODUS=1: keine echte Zahlung – die Kasse springt direkt auf „bezahlt“, Gelato bekommt nur
 // Entwürfe (orderType "draft", werden nicht gedruckt). So lässt sich alles ohne Kosten prüfen.
-import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzug, gutscheinFormat, gutscheinGueltigBis, setPreis, setRabattFuer, folieVon } from '../../../src/lib/shop/katalog.js';
+import { SORTIMENT, LAENDER, GUTSCHEIN, istGutschein, postenPreis, gutscheinAbzug, gutscheinFormat, gutscheinGueltigBis, setPreis, setRabattFuer, folieVon, kanteVon, KANTEN } from '../../../src/lib/shop/katalog.js';
 import { stripeKasse, stripeSignaturOk, stripeSitzung } from './stripe.js';
 import { gelatoBestellung, gelatoProdukt } from './gelato.js';
 import { speicher } from './speicher.js';
@@ -61,8 +61,8 @@ export function pruefeKorb(posten, land) {
 		const roh = JSON.stringify(p.entwurf || null);
 		if (!p.entwurf || roh.length > 200000) throw new Error('Entwurf fehlt oder ist zu groß');
 		if (pr.type !== 'download') physisch = true;
-		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}${folieVon(pr) ? ' · Glanzfolie' : ''}${rabatt[i] ? ' · Set' : ''}`;
-		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat, folie: folieVon(pr) }, menge, preis, voll, set: sets[i].set, name, titel: kurz(p.titel, 60) };
+		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}${folieVon(pr) ? ' · Glanzfolie' : ''}${kanteVon(pr) ? ' · Kante ' + KANTEN[kanteVon(pr)].name.toLowerCase() : ''}${rabatt[i] ? ' · Set' : ''}`;
+		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat, folie: folieVon(pr), ...(kanteVon(pr) ? { kante: kanteVon(pr) } : {}) }, menge, preis, voll, set: sets[i].set, name, titel: kurz(p.titel, 60) };
 	});
 	const versand = physisch ? LAENDER[/** @type {keyof typeof LAENDER} */ (land)].versand : 0;
 	const r = (/** @type {number} */ x) => Math.round(x * 100) / 100;

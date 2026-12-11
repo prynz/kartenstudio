@@ -11,6 +11,7 @@ import { massSync } from './mass.js';
 import { ebenenSync } from './ebenen.js';
 import { ansichtenSync } from './ansichten.js';
 import { folieSync } from './folie.js';
+import { leinwandSync } from './leinwand.js';
 import { istNeu } from './modus.js';
 
 /**
@@ -56,6 +57,7 @@ export function zoom() {
   massSync();
   ansichtenSync();
   folieSync();
+  leinwandSync();
   ebenenSync();
 }
 export function msg(t, c) {

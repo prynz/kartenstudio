@@ -1,7 +1,7 @@
 // Produkt-Mockups: zeigt das Motiv live als Poster an der Wand (mit/ohne Rahmen),
 // Leinwand, T-Shirt oder Tasse. Die Szenen sind selbst gezeichnet (HTML/SVG),
 // es werden keine fremden Bilder oder Dienste gebraucht.
-import { folieVon } from '../shop/katalog.js';
+import { folieVon, kanteVon } from '../shop/katalog.js';
 import { app as appUntyped } from './app.js';
 import { alsBild, buildSVG, geo } from './zeichnen.js';
 import { schriftenDa } from './basis.js';
@@ -150,6 +150,14 @@ function partner(P) {
 	}));
 }
 
+/** Sichtbare Seitenkante einer Leinwand (rechts, 2 cm): gespiegeltes Motiv oder Farbe – wie gewählt */
+function leinwandKante(/** @type {any} */ P, /** @type {string} */ papier) {
+	const k = kanteVon(P);
+	if (!k) return '';
+	const f = k === 'weiss' ? '#ffffff' : papier;
+	return `<i class="mk-kante" style="--kf:${f}" aria-hidden="true">${k === 'spiegel' ? '<img class="mk-img mk-kante-img" alt="" draggable="false">' : ''}</i>`;
+}
+
 /** Mockup neu zeichnen (verzögert, damit schnelles Tippen flüssig bleibt) */
 export function scheduleMockup(delay = 120) {
 	clearTimeout(timer);
@@ -227,9 +235,8 @@ export function renderMockup() {
 	else if (P.type === 'download') html = downloadScene();
 	else html = wallScene(P);
 	box.innerHTML = html;
-	const img = box.querySelector('.mk-img');
-	// bis das neue Motiv fertig ist, bleibt das vorige stehen (kein leerer Rahmen)
-	if (img && url) /** @type {HTMLImageElement|SVGImageElement} */ (img).setAttribute(img.tagName === 'image' ? 'href' : 'src', url);
+	// bis das neue Motiv fertig ist, bleibt das vorige stehen (kein leerer Rahmen) – auch in der Leinwand-Kante
+	if (url) box.querySelectorAll('.mk-img').forEach((img) => img.setAttribute(img.tagName === 'image' ? 'href' : 'src', url));
 	box.querySelectorAll('.mk-set-img').forEach((el) => {
 		const i = +(/** @type {HTMLElement} */ (el).dataset.i || 0);
 		const pp = partner(P);
@@ -313,7 +320,7 @@ export function wallScene(P) {
 ${
 		set
 			? `<div class="mk-set" style="--gap:${luecke}">${(namen || ['', '', '']).map((nm, i) => `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-set-img" data-i="${i}" alt="${nm ? nm.replace(/"/g, '') : `Poster ${i + 1} des Sets`}"></div></div>`).join('')}</div>`
-			: `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs"></div></div>`
+			: `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs">${leinwandKante(P, paperBg)}</div></div>`
 	}
 <div class="mk-size">${set ? `${n}er-Set · je ` : ''}${label}</div>
 </div>`;

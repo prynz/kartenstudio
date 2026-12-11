@@ -1484,6 +1484,35 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	ok(await page.$eval('#wzLayout [data-tl="tl-karte"]', (b) => b.classList.contains('on')), 'Auswahl bleibt markiert');
 });
 
+await run('Neuer Editor: Leinwand (Kante, 3D, Druckbogen)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForTimeout(1500);
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('fertig'));
+	await page.click('#wzProd button[data-t="leinwand"]');
+	await page.waitForSelector('#lwKante .lw-k', { state: 'visible', timeout: 10000 });
+	ok((await page.$$('#lwKante .lw-k')).length === 3, 'Leinwand: 3 Kanten zur Auswahl');
+	const folie = await page.evaluate(() => [...document.querySelectorAll('[data-folie-box]')].some((e) => e.getClientRects().length));
+	ok(!folie, 'Leinwand: keine Glanzfolie angeboten');
+	await page.click('#lwKante [data-kante="weiss"]');
+	await page.waitForTimeout(400);
+	ok(await page.evaluate(() => /** @type {any} */ (window).__app?.S?.product?.kante === 'weiss' || document.querySelector('#lwKante [data-kante="weiss"]')?.classList.contains('on')), 'Kante „Weiß“ gewählt');
+	await page.click('#lw3dAuf');
+	await page.waitForSelector('#lwFenster .lw3-box', { state: 'visible', timeout: 10000 });
+	ok((await page.$$('#lwFenster .lw3-f')).length === 6, '3D-Leinwand mit 6 Flächen');
+	await page.click('#lwFenster [data-lw3-modus="bogen"]');
+	await page.waitForSelector('#lwFenster .lw3-bogen', { state: 'visible' });
+	ok(/39,8 × 49,8 cm/.test(await page.textContent('#lwFenster .lw3-mass')), 'Druckbogen 30×40 + 2×4,9 cm Umschlag');
+	await page.keyboard.press('Escape');
+	ok(!(await page.isVisible('#lwFenster')), '3D-Fenster schließt mit Esc');
+	const pdf = await page.evaluate(async () => {
+		const x = await /** @type {any} */ (window).__druckdatei({ k: '30x40', dpi: 72, leinwand: { kante: 'spiegel' } });
+		const m = atob(x.teile[0]).slice(0, 4000).match(/MediaBox\s*\[([^\]]+)\]/);
+		return m ? m[1].trim().split(/\s+/).slice(2).map((v) => Math.round((+v / 72) * 25.4)) : null;
+	});
+	ok(!!pdf && pdf[0] === 398 && pdf[1] === 498, `Leinwand-Druckdatei 398 × 498 mm (${pdf})`);
+});
+
 await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));

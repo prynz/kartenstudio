@@ -987,8 +987,8 @@
 <div class="ns-teil" data-fuer="sterne sternbild">
 <div class="lab">Farben</div>
 <div class="ns-farben" id="nsFarben" role="radiogroup" aria-label="Farben"></div>
-<div class="lab">Glanzfolie</div>
-<div class="fo-box" data-folie-box></div>
+<div data-folie-teil><div class="lab">Glanzfolie</div>
+<div class="fo-box" data-folie-box></div></div>
 </div>
 <div class="ns-teil" data-fuer="karte">
 <div class="lab">Gezeichnet</div>
@@ -1124,9 +1124,11 @@
 <label class="tog wz-tog wz-quer"><input type="checkbox" data-quer><span>Querformat</span></label>
 <div class="wz-free" id="wzFree"><p class="wz-hint">„Frei“ = Format wie in der Vorschau. Hoch-, Querformat oder Quadrat stellst du unter <button type="button" class="wz-link wz-inline" data-geh="ort">Ort › Ausrichtung</button> ein.</p></div>
 </div>
+<div class="mk-opt" data-for="leinwand" data-nur-neu><div class="lab">Kante der Leinwand</div><div class="lw-kanten" id="lwKante"></div>
+<button type="button" class="lw-3d-knopf" id="lw3dAuf"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span><b>In 3D ansehen</b><small>Drehen, Kante und Umschlag ansehen</small></span></button></div>
 <div class="mk-opt" data-for="gerahmt aufsteller"><div class="lab">Rahmen</div><div class="mk-sw" id="mkFrameSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkMat"><span>Passepartout (heller Rand)</span></label></div>
-<div class="mk-opt" data-for="poster gerahmt leinwand alu acryl" data-nur-neu><div class="lab">Veredelung: Glanzfolie</div><div class="fo-box" data-folie-box></div></div>
+<div class="mk-opt" data-for="poster gerahmt alu acryl" data-nur-neu><div class="lab">Veredelung: Glanzfolie</div><div class="fo-box" data-folie-box></div></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
 <div class="mk-opt mk-set2" data-for="poster gerahmt leinwand alu acryl" data-nur-neu>

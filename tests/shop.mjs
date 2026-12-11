@@ -70,7 +70,7 @@ await page.click('#lgo');
 await page.waitForSelector('#lresults button', { timeout: 30000 });
 await page.click('#lresults button');
 await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
-await page.click('#wzSteps button[data-step="fertig"]');
+await page.evaluate(() => /** @type {any} */ (window).__bereich('fertig'));
 await page.click('#wzProd button[data-t="gerahmt"]');
 await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
 await page.waitForTimeout(500);
@@ -137,7 +137,7 @@ const [karteDl] = await Promise.all([page.waitForEvent('download', { timeout: 30
 ok(/^Gutschein-KS-.*\.png$/.test(karteDl.suggestedFilename()), 'Gutscheinkarte als Bild');
 await page.click('#dankeZu');
 // einlösen: Poster 30 × 40 (24,90 €) mit dem 75-€-Gutschein → nichts mehr zu zahlen, Rest 50,10 €
-await page.click('#wzSteps button[data-step="fertig"]');
+await page.evaluate(() => /** @type {any} */ (window).__bereich('fertig'));
 await page.click('#wzProd button[data-t="poster"]');
 await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
 await page.waitForTimeout(400);
@@ -164,7 +164,7 @@ ok(!(await page.evaluate(() => localStorage.getItem('kartenstudio.gutschein.v1')
 
 // ---------- 2er-Set: Karte + Sternenhimmel ----------
 await page.click('#dankeZu').catch(() => {});
-await page.click('#wzSteps button[data-step="fertig"]');
+await page.evaluate(() => /** @type {any} */ (window).__bereich('fertig'));
 await page.click('#wzProd button[data-t="poster"]');
 await page.locator('[data-sizes] button[data-k="30x40"]').filter({ visible: true }).first().click();
 await page.check('#set2An');

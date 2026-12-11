@@ -9,6 +9,7 @@ import { karteFuerExport, liveAn, REF } from './neu.js';
 import { RASTER, rasterKey, detailRaster } from '../karte/raster.js';
 import { popK } from '../themen/pop.js';
 import { DESIGNS } from '../themen/designs.js';
+import { LEINWAND } from '../shop/katalog.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -164,13 +165,16 @@ async function posterImage() {
  * Druck-PDF: Seite = Endformat + 3 mm Beschnitt rundum, Poster mittig im Endformat,
  * Beschnitt in Papierfarbe. TrimBox/BleedBox sind gesetzt, damit die Druckerei weiß, wo geschnitten wird.
  */
-export async function buildPDF(opt = /** @type {{dpi?: number}} */ ({})) {
+export async function buildPDF(opt = /** @type {{dpi?: number, leinwand?: {kante?: string}|null}} */ ({})) {
 	const S = app.S;
 	const P = paperOrFree(S);
-	const dpi = opt.dpi || exportDpi(P);
+	// Leinwand: statt 3 mm Beschnitt der Umschlag nach Gelato-Vorlage (je Seite 49 mm), Kante gespiegelt/einfarbig
+	const lw = opt.leinwand || null;
+	const RAND = lw ? LEINWAND.umschlag : BLEED;
+	const dpi = opt.dpi || exportDpi({ w: P.w + (2 * (RAND - BLEED)) / 10, h: P.h + (2 * (RAND - BLEED)) / 10 });
 	const mm = (/** @type {number} */ v) => (v * 72) / 25.4; // mm → PDF-Punkte
-	const pw = P.w * 10 + 2 * BLEED,
-		ph = P.h * 10 + 2 * BLEED; // Seite in mm
+	const pw = P.w * 10 + 2 * RAND,
+		ph = P.h * 10 + 2 * RAND; // Seite in mm
 	const W = Math.round((pw / 25.4) * dpi),
 		H = Math.round((ph / 25.4) * dpi);
 	// Live-Karte in Druckauflösung rechnen (Kartenbreite in Bildpunkten)
@@ -193,6 +197,7 @@ export async function buildPDF(opt = /** @type {{dpi?: number}} */ ({})) {
 		dh = g.H * fit * pxmm;
 	ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
 	URL.revokeObjectURL(url);
+	if (lw) umschlagMalen(ctx, W, H, Math.round(RAND * pxmm), lw.kante || 'spiegel', ctx.fillStyle);
 	const jpg = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
 	if (!jpg) throw new Error('Bild konnte nicht erstellt werden');
 	const data = new Uint8Array(await jpg.arrayBuffer());
@@ -201,14 +206,16 @@ export async function buildPDF(opt = /** @type {{dpi?: number}} */ ({})) {
 	const PW = mm(pw).toFixed(2),
 		PH = mm(ph).toFixed(2),
 		b = mm(BLEED).toFixed(2);
-	const trim = `[${b} ${b} ${(mm(pw) - mm(BLEED)).toFixed(2)} ${(mm(ph) - mm(BLEED)).toFixed(2)}]`;
+	// Leinwand: die ganze Datei ist die Druckfläche (Gelato-Vorlage), das sichtbare Vorderformat steht in der ArtBox
+	const trim = lw ? `[0 0 ${PW} ${PH}]` : `[${b} ${b} ${(mm(pw) - mm(BLEED)).toFixed(2)} ${(mm(ph) - mm(BLEED)).toFixed(2)}]`;
+	const vorne = `[${mm(RAND).toFixed(2)} ${mm(RAND).toFixed(2)} ${(mm(pw) - mm(RAND)).toFixed(2)} ${(mm(ph) - mm(RAND)).toFixed(2)}]`;
 	const content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
 	const enc = new TextEncoder();
 	/** @type {(string|Uint8Array)[][]} */
 	const objs = [
 		['<< /Type /Catalog /Pages 2 0 R >>'],
 		['<< /Type /Pages /Kids [3 0 R] /Count 1 >>'],
-		[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /BleedBox [0 0 ${PW} ${PH}] /TrimBox ${trim} /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`],
+		[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /BleedBox [0 0 ${PW} ${PH}] /TrimBox ${trim}${lw ? ` /ArtBox ${vorne}` : ''} /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`],
 		[`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`, data, '\nendstream'],
 		[`<< /Length ${content.length} >>\nstream\n${content}\nendstream`],
 		[`<< /Title (Kartenstudio - ${pdfStr(String(app.DATA.place || 'Karte'))}) /Producer (Kartenstudio) >>`]
@@ -234,6 +241,46 @@ export async function buildPDF(opt = /** @type {{dpi?: number}} */ ({})) {
 	push(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
 	push(`trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${objs.length} 0 R >>\nstartxref\n${xref}\n%%EOF`);
 	return { blob: new Blob(/** @type {BlobPart[]} */ (parts), { type: 'application/pdf' }), dpi, paper: P };
+}
+
+/**
+ * Umschlag der Leinwand füllen: Rand `r` (Bildpunkte) rundum um das Vorderformat.
+ * „spiegel“ = die äußeren Streifen des Motivs gespiegelt nach außen (Ecken in beide Richtungen),
+ * sonst einfarbig (Papierfarbe bzw. Weiß). @param {CanvasRenderingContext2D} ctx
+ * @param {number} W @param {number} H @param {number} r @param {string} kante @param {any} papier
+ */
+export function umschlagMalen(ctx, W, H, r, kante, papier) {
+	const fw = W - 2 * r,
+		fh = H - 2 * r;
+	if (kante !== 'spiegel') {
+		ctx.fillStyle = kante === 'weiss' ? '#ffffff' : papier;
+		ctx.fillRect(0, 0, W, r);
+		ctx.fillRect(0, H - r, W, r);
+		ctx.fillRect(0, 0, r, H);
+		ctx.fillRect(W - r, 0, r, H);
+		return;
+	}
+	const src = document.createElement('canvas');
+	src.width = W;
+	src.height = H;
+	/** @type {CanvasRenderingContext2D} */ (src.getContext('2d')).drawImage(ctx.canvas, 0, 0);
+	/** Streifen (sx,sy,sw,sh) gespiegelt nach (dx,dy) zeichnen @param {number} sx @param {number} sy @param {number} sw @param {number} sh @param {number} dx @param {number} dy @param {boolean} fx @param {boolean} fy */
+	const spiegel = (sx, sy, sw, sh, dx, dy, fx, fy) => {
+		ctx.save();
+		ctx.translate(dx + (fx ? sw : 0), dy + (fy ? sh : 0));
+		ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+		ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+		ctx.restore();
+	};
+	spiegel(r, r, fw, r, r, 0, false, true); // oben
+	spiegel(r, H - 2 * r, fw, r, r, H - r, false, true); // unten
+	spiegel(r, r, r, fh, 0, r, true, false); // links
+	spiegel(W - 2 * r, r, r, fh, W - r, r, true, false); // rechts
+	spiegel(r, r, r, r, 0, 0, true, true); // Ecken
+	spiegel(W - 2 * r, r, r, r, W - r, 0, true, true);
+	spiegel(r, H - 2 * r, r, r, 0, H - r, true, true);
+	spiegel(W - 2 * r, H - 2 * r, r, r, W - r, H - r, true, true);
+	src.width = src.height = 1;
 }
 
 /** Text für PDF-Metadaten (nur einfache Zeichen) @param {string} s */

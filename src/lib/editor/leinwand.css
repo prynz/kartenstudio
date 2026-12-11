@@ -1,0 +1,613 @@
+/* Leinwand: Kanten-Auswahl, 3D-Szene (drehbar) und aufgeklappter Druckbogen.
+   Bedienung nur mit Tokens; Holz/Leinen sind Produktfarben (Darstellung des Materials). */
+
+/* ---------- Auswahl im Bereich Fertig ---------- */
+.lw-wahl {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+.lw-k {
+	all: unset;
+	box-sizing: border-box;
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	padding: 10px 6px 9px;
+	border-radius: var(--r-md);
+	background: var(--c-surface);
+	box-shadow: 0 0 0 1px var(--c-line);
+	font: 600 12.5px/1.15 var(--f-ui);
+	color: var(--c-ink);
+	text-align: center;
+	cursor: pointer;
+	transition:
+		box-shadow var(--t-1) var(--ease),
+		transform var(--t-1) var(--ease);
+}
+.lw-k:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 0 0 1px var(--c-line-2), var(--sh-1);
+}
+.lw-k.on {
+	box-shadow: 0 0 0 2px var(--c-primary);
+}
+.lw-k:focus-visible,
+.lw-3d-knopf:focus-visible,
+.lw-chip:focus-visible,
+.lw-f-zu:focus-visible,
+.lw3-leiste button:focus-visible {
+	outline: 2px solid var(--c-accent);
+	outline-offset: 2px;
+}
+.lw-info {
+	margin: 8px 0 0;
+	font: 400 12.5px/1.45 var(--f-ui);
+	color: var(--c-muted);
+}
+.lw-3d-knopf {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	margin-top: 12px;
+	padding: 11px 14px;
+	border-radius: var(--r-md);
+	background: var(--c-accent-soft);
+	color: var(--c-accent-ink);
+	cursor: pointer;
+	transition: transform var(--t-1) var(--ease), box-shadow var(--t-1) var(--ease);
+}
+.lw-3d-knopf:hover {
+	transform: translateY(-1px);
+	box-shadow: var(--sh-1);
+}
+.lw-3d-knopf span {
+	display: grid;
+	gap: 2px;
+}
+.lw-3d-knopf b {
+	font: 600 14px/1.2 var(--f-ui);
+}
+.lw-3d-knopf small {
+	font: 400 12px/1.3 var(--f-ui);
+	color: var(--c-muted);
+}
+
+/* ---------- 3D-Szene ---------- */
+.lw3 {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	--lw-mark: var(--c-accent);
+}
+.lw3-flaeche {
+	position: relative;
+	width: 100%;
+	height: min(56vh, 520px);
+	container-type: size;
+	perspective: 1700px;
+	display: grid;
+	place-items: center;
+	touch-action: none;
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.lw3-zieht .lw3-flaeche {
+	cursor: grabbing;
+}
+.lw3-boden {
+	position: absolute;
+	left: 50%;
+	bottom: 4%;
+	width: 62cqw;
+	height: 9cqh;
+	transform: translateX(-50%);
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgba(0, 0, 0, 0.2), transparent);
+	pointer-events: none;
+}
+.lw3-box {
+	--bw: min(50cqw, calc(72cqh * var(--ar)));
+	--bh: calc(var(--bw) / var(--ar));
+	--d: calc(var(--bw) * var(--dr));
+	position: relative;
+	width: var(--bw);
+	height: var(--bh);
+	transform-style: preserve-3d;
+	transform: rotateX(var(--rx)) rotateY(var(--ry));
+}
+.lw3-box.lw3-weich {
+	transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lw3-f {
+	position: absolute;
+	overflow: hidden;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	background: var(--kf, #fff);
+}
+.lw3-f img,
+.lw3-st img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: fill;
+	pointer-events: none;
+}
+.lw3-vorn {
+	inset: 0;
+	transform: translateZ(calc(var(--d) / 2));
+	background: var(--paper, #fff);
+}
+.lw3-rechts,
+.lw3-links {
+	top: 0;
+	left: calc(50% - var(--d) / 2);
+	width: var(--d);
+	height: 100%;
+}
+.lw3-rechts {
+	transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
+}
+.lw3-links {
+	transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
+}
+.lw3-oben,
+.lw3-unten {
+	left: 0;
+	top: calc(50% - var(--d) / 2);
+	width: 100%;
+	height: var(--d);
+}
+.lw3-oben {
+	transform: rotateX(90deg) translateZ(calc(var(--bh) / 2));
+}
+.lw3-unten {
+	transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2));
+}
+.lw3-hinten {
+	inset: 0;
+	transform: rotateY(180deg) translateZ(calc(var(--d) / 2));
+	/* rohes Leinen */
+	background:
+		repeating-linear-gradient(0deg, rgba(120, 100, 70, 0.07) 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(90deg, rgba(120, 100, 70, 0.07) 0 1px, transparent 1px 3px),
+		#ece4d4;
+	/* umgeschlagener Rand (bedruckt) */
+	box-shadow: inset 0 0 0 calc(var(--bw) * var(--rueck-f, 0.07)) var(--kf, #fff);
+}
+.lw3-sp {
+	position: absolute;
+	display: block;
+}
+/* Licht: Kanten je nach Seite dunkler */
+.lw3-licht {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.lw3-rechts .lw3-licht {
+	background: linear-gradient(90deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.26));
+}
+.lw3-links .lw3-licht {
+	background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.2));
+}
+.lw3-oben .lw3-licht {
+	background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.06));
+}
+.lw3-unten .lw3-licht {
+	background: linear-gradient(rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.36));
+}
+/* Leinwand-Struktur vorne */
+.lw3-struktur {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	mix-blend-mode: multiply;
+	opacity: 0.35;
+	background:
+		repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+		repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+		linear-gradient(120deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.05));
+}
+/* Keilrahmen hinten */
+.lw3-holz {
+	position: absolute;
+	inset: calc(var(--bw) * var(--rueck-f, 0.07) - 1px);
+	border: calc(var(--bw) * 0.045) solid #c49a63;
+	border-image: linear-gradient(135deg, #d4ad78, #b98a52 45%, #c9a06a) 1;
+	box-shadow: inset 0 0 0 1px rgba(80, 50, 20, 0.25), 0 0 0 1px rgba(80, 50, 20, 0.2);
+}
+.lw3-strebe {
+	position: absolute;
+	top: calc(var(--bw) * var(--rueck-f, 0.07));
+	bottom: calc(var(--bw) * var(--rueck-f, 0.07));
+	left: calc(50% - var(--bw) * 0.022);
+	width: calc(var(--bw) * 0.044);
+	background: linear-gradient(90deg, #c9a06a, #b98a52);
+	box-shadow: 0 0 0 1px rgba(80, 50, 20, 0.2);
+}
+/* Markierung: Vorderkante + Kante (2 cm) */
+.lw3-vmark {
+	position: absolute;
+	inset: 0;
+	border: 2px dashed var(--lw-mark);
+	pointer-events: none;
+}
+.lw3-mark {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: color-mix(in srgb, var(--lw-mark) 22%, transparent);
+	outline: 2px dashed var(--lw-mark);
+	outline-offset: -2px;
+}
+.lw3-lab {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	padding: 2px 7px;
+	border-radius: var(--r-pill);
+	background: var(--lw-mark);
+	color: var(--c-surface);
+	font: 600 10px/1.3 var(--f-ui);
+	white-space: nowrap;
+	pointer-events: none;
+}
+.lw3-rechts .lw3-lab {
+	transform: translate(-50%, -50%) rotate(-90deg);
+}
+.lw3-lab-h {
+	top: auto;
+	bottom: 8%;
+	background: var(--c-primary);
+	font-size: 11px;
+}
+
+/* ---------- Aufgeklappt (Druckbogen) ---------- */
+.lw3-bogen-huelle {
+	width: 100%;
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	padding: 6px 0 2px;
+}
+.lw3-bogen {
+	position: relative;
+	width: min(100%, calc(min(50vh, 470px) * var(--br, 1)));
+	background: var(--kf, #fff);
+	box-shadow: 0 0 0 1px var(--c-line-2), var(--sh-2);
+}
+.lw3-st {
+	position: absolute;
+	overflow: hidden;
+	background: var(--kf, #fff);
+}
+.lw3-front {
+	background: var(--paper, #fff);
+}
+.lw3-falz-vorn,
+.lw3-falz-hinten {
+	position: absolute;
+	pointer-events: none;
+}
+.lw3-falz-vorn {
+	border: 2px dashed var(--lw-mark);
+}
+.lw3-falz-hinten {
+	border: 1.5px dashed var(--c-ink);
+	opacity: 0.55;
+}
+.lw3-rueckzone {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 8px);
+	clip-path: polygon(
+		evenodd,
+		0 0,
+		100% 0,
+		100% 100%,
+		0 100%,
+		0 0,
+		var(--a) var(--b),
+		var(--a) calc(100% - var(--b)),
+		calc(100% - var(--a)) calc(100% - var(--b)),
+		calc(100% - var(--a)) var(--b),
+		var(--a) var(--b)
+	);
+}
+.lw3-bl {
+	position: absolute;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	padding: 3px 9px;
+	border-radius: var(--r-pill);
+	font: 600 11px/1.3 var(--f-ui);
+	white-space: nowrap;
+	pointer-events: none;
+	box-shadow: var(--sh-1);
+}
+.lw3-bl-vorn {
+	transform: translate(-50%, 0);
+	background: var(--c-primary);
+	color: var(--c-surface);
+}
+.lw3-bl-kante {
+	transform: translate(-50%, -50%) rotate(-90deg);
+	background: var(--lw-mark);
+	color: var(--c-surface);
+}
+.lw3-bl-um {
+	background: var(--c-surface);
+	color: var(--c-ink);
+}
+.lw3-legende {
+	list-style: none;
+	margin: 2px 0 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px 16px;
+	font: 400 12px/1.4 var(--f-ui);
+	color: var(--c-muted);
+}
+.lw3-legende li {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+.lw3-legende i {
+	flex: none;
+	width: 18px;
+	height: 10px;
+	border-radius: 2px;
+}
+.lg-vorn {
+	border: 2px dashed var(--lw-mark);
+}
+.lg-hinten {
+	border: 1.5px dashed var(--c-ink);
+	opacity: 0.6;
+}
+.lg-um {
+	background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 5px);
+	box-shadow: 0 0 0 1px var(--c-line-2);
+}
+.lw3-mass {
+	margin: 0;
+	font: 600 12px/1.3 var(--f-ui);
+	color: var(--c-ink);
+}
+
+/* ---------- Bedienleiste ---------- */
+.lw3-leiste {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 12px;
+	max-width: 100%;
+}
+.lw3-schalter,
+.lw3-blicke {
+	display: flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: var(--r-pill);
+	background: var(--c-surface-2);
+	box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.lw3-leiste button {
+	all: unset;
+	box-sizing: border-box;
+	padding: 6px 11px;
+	border-radius: var(--r-pill);
+	font: 600 12.5px/1 var(--f-ui);
+	color: var(--c-ink);
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background var(--t-1) var(--ease), color var(--t-1) var(--ease);
+}
+.lw3-leiste button:hover {
+	background: var(--c-surface);
+}
+.lw3-schalter [aria-checked='true'] {
+	background: var(--c-primary);
+	color: var(--c-surface);
+}
+.lw3-schalter [aria-checked='true']:hover {
+	background: var(--c-primary);
+}
+.lw3-mk {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font: 500 12.5px/1.2 var(--f-ui);
+	color: var(--c-ink);
+	cursor: pointer;
+}
+.lw3-mk input {
+	accent-color: var(--c-accent);
+	width: 16px;
+	height: 16px;
+	margin: 0;
+}
+.lw3-tipp {
+	margin: -4px 0 0;
+	font: 400 11.5px/1.3 var(--f-ui);
+	color: var(--c-muted);
+}
+
+/* ---------- Mini (Leiste der Ansichten) ---------- */
+.lw3-mini {
+	position: absolute;
+	inset: 0;
+	gap: 0;
+	background: var(--c-surface-2);
+}
+.lw3-mini .lw3-flaeche {
+	height: 100%;
+	perspective: 260px;
+	cursor: inherit;
+}
+.lw3-mini .lw3-box {
+	--bw: min(52cqw, calc(64cqh * var(--ar)));
+}
+.lw3-mini .lw3-boden {
+	display: none;
+}
+.av-lw {
+	position: absolute;
+	inset: 0;
+}
+
+/* ---------- In der Ansichten-Bühne ---------- */
+.av-gross-lw {
+	display: grid;
+	place-items: center;
+}
+.av-gross-lw > .lw3 {
+	position: absolute;
+	inset: 12px 120px 64px 24px;
+	justify-content: center;
+}
+.av-gross-lw .lw3-flaeche {
+	height: min(70cqh, 620px);
+	flex: none;
+}
+.av-gross-lw .lw3-bogen {
+	width: min(100%, calc(min(62cqh, 560px) * var(--br, 1)));
+}
+.av-lade .av-img,
+.lw3.av-lade img {
+	opacity: 0;
+}
+
+/* ---------- Fenster „In 3D ansehen“ ---------- */
+.lw-fenster {
+	position: fixed;
+	inset: 0;
+	z-index: 120;
+	display: grid;
+	place-items: center;
+	padding: 16px;
+	background: color-mix(in srgb, var(--c-ink) 46%, transparent);
+}
+.lw-fenster[hidden] {
+	display: none;
+}
+.lw-f-karte {
+	position: relative;
+	width: min(920px, 100%);
+	max-height: calc(100dvh - 32px);
+	overflow: auto;
+	display: grid;
+	gap: 12px;
+	padding: 18px 20px 20px;
+	border-radius: var(--r-xl);
+	background: var(--c-bg);
+	box-shadow: var(--sh-3);
+}
+.lw-f-kopf {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+.lw-f-kopf h2 {
+	margin: 0;
+	font: 700 22px/1.2 var(--f-display);
+	color: var(--c-ink);
+}
+.lw-f-mass {
+	margin: 3px 0 0;
+	font: 500 13px/1.3 var(--f-ui);
+	color: var(--c-muted);
+}
+.lw-f-zu {
+	all: unset;
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	color: var(--c-ink);
+	background: var(--c-surface);
+	box-shadow: 0 0 0 1px var(--c-line);
+	cursor: pointer;
+}
+.lw-f-zu:hover {
+	background: var(--c-surface-2);
+}
+.lw-f-buehne {
+	border-radius: var(--r-lg);
+	background: radial-gradient(circle at 50% 35%, var(--c-surface), var(--c-bg-2) 80%);
+	padding: 6px 8px 14px;
+}
+.lw-f-kanten {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+.lw-f-kanten::before {
+	content: 'Kante:';
+	align-self: center;
+	font: 600 12.5px/1 var(--f-ui);
+	color: var(--c-muted);
+}
+.lw-chip {
+	all: unset;
+	padding: 7px 13px;
+	border-radius: var(--r-pill);
+	font: 600 12.5px/1 var(--f-ui);
+	color: var(--c-ink);
+	background: var(--c-surface);
+	box-shadow: 0 0 0 1px var(--c-line);
+	cursor: pointer;
+}
+.lw-chip.on {
+	color: var(--c-surface);
+	background: var(--c-primary);
+	box-shadow: none;
+}
+.lw-f-info {
+	margin: 0;
+	font: 400 12.5px/1.5 var(--f-ui);
+	color: var(--c-muted);
+	text-align: center;
+}
+@media (max-width: 900px) {
+	.av-gross-lw > .lw3 {
+		inset: 8px 8px 150px;
+	}
+}
+@media (max-width: 600px) {
+	.lw-f-karte {
+		padding: 14px 12px 16px;
+	}
+	.lw3-flaeche {
+		height: min(46vh, 420px);
+	}
+	.lw3-box {
+		--bw: min(58cqw, calc(64cqh * var(--ar)));
+	}
+	.lw3-blicke button {
+		padding: 6px 8px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lw3-box.lw3-weich {
+		transition: none;
+	}
+}

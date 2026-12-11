@@ -25,6 +25,7 @@ import { initKorb } from '../shop/korb.js';
 import { initWerkzeuge } from './werkzeuge.js';
 import { initMarker } from './marker.js';
 import { initFolie } from './folie.js';
+import { initLeinwand } from './leinwand.js';
 import { initStartseiteZurueck, revealEditor } from './animation.js';
 import { saveDraft } from './entwurf.js';
 
@@ -60,6 +61,7 @@ export function start() {
   initWerkzeuge();
   initMarker();
   initFolie();
+  initLeinwand();
   initStartseiteZurueck();
   // Zurück auf der Startseite: Entwurf sichern, „Weiter mit …“ öffnet das offene Poster wieder (ohne Neuladen)
   document.addEventListener('ks-startseite', () => {

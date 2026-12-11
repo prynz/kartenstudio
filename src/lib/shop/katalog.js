@@ -36,6 +36,23 @@ export function folieVon(P) {
 	return P && P.folie && /** @type {any} */ (FOLIE)[P.folie] && FOLIE_PRODUKTE.includes(P.type) ? P.folie : '';
 }
 
+/** Leinwand (Gelato „Canvas“, schmaler Keilrahmen ≈ 2 cm): Die Leinwand wird um den Rahmen gelegt.
+   Druckdatei nach der Gelato-Vorlage „Wrapped Canvas Print“ (Rahmen slim 2 cm): je Seite 34 mm + 15 mm =
+   49 mm über das sichtbare Vorderformat hinaus (Beispiel Gelato: 200 × 300 mm vorne → Datei 298 × 398 mm).
+   Davon sind ≈ 20 mm als Kante sichtbar, der Rest wird auf die Rückseite umgeschlagen.
+   Glanzfolie gibt es für Leinwand NICHT (Gelato bietet keine Veredelung auf Leinwand an). */
+export const LEINWAND = { tiefe: 20, umschlag: 49 };
+/** Wie die Kante bedruckt wird */
+export const KANTEN = {
+	spiegel: { name: 'Gespiegelt', desc: 'Die äußeren 2 cm deines Motivs laufen gespiegelt um die Kante – vorne bleibt alles vollständig sichtbar.' },
+	farbe: { name: 'Papierfarbe', desc: 'Die Kante ist einfarbig in der Papierfarbe deines Posters – ruhig und klar.' },
+	weiss: { name: 'Weiß', desc: 'Weiße Kante wie bei einer Galerie-Leinwand.' }
+};
+/** Kante eines Leinwand-Postens (Standard „gespiegelt“) @param {{type:string, kante?:string}} P */
+export function kanteVon(P) {
+	return P && P.type === 'leinwand' ? (P.kante && /** @type {any} */ (KANTEN)[P.kante] ? P.kante : 'spiegel') : '';
+}
+
 /** Rahmenfarben (Holz) – wie bei Gelato und den Vorbildern: Schwarz, Weiß, Natur */
 export const RAHMEN = {
 	schwarz: 'Schwarz',
@@ -45,7 +62,7 @@ export const RAHMEN = {
 
 /**
  * @typedef {{ name: string, desc: string, papier?: string, groessen: Record<string, number>,
- *   ek?: Record<string, number|null>, rahmen?: boolean, umschlag?: number, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
+ *   ek?: Record<string, number|null>, rahmen?: boolean, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
  */
 
 /** @type {Record<string, Produkt>} */
@@ -71,9 +88,6 @@ export const SORTIMENT = {
 		desc: 'Strukturierte Leinwand auf Holz-Keilrahmen gespannt, fertig zum Aufhängen',
 		papier: 'Leinwand (Baumwoll-Mischgewebe), Keilrahmen aus Holz, ca. 2 cm tief',
 		groessen: { '30x40': 49.9, '40x50': 64.9, '50x70': 84.9, '70x100': 129.9, '30x30': 44.9, '50x50': 74.9 },
-		// Die Leinwand wird um den Keilrahmen gelegt: Der Druck braucht rundum ≈ 2 cm Umschlag
-		// (Spiegelkante oder Fortsetzung der Karte). TODO beim Anbinden von Gelato: Druckdatei mit Umschlag.
-		umschlag: 2,
 		tage: 3
 	},
 	alu: {
@@ -158,7 +172,7 @@ export function lieferText(typ, jetzt = new Date()) {
 
 /**
  * Gelato-Produktschlüssel (productUid) je Auswahl – NACH DEM ANLEGEN DES GELATO-KONTOS EINTRAGEN.
- * Schlüssel: „produkt|größe|rahmen|pp“ (Rahmen und pp = Passepartout nur bei „gerahmt“).
+ * Schlüssel: „produkt|größe|rahmen|pp“ (Rahmen und pp = Passepartout nur bei „gerahmt“), Leinwand: „leinwand|30x40“.
  * Die genauen productUid-Werte stehen im Gelato-Dashboard (Produktkatalog) bzw. über die
  * Product API. Solange ein Eintrag fehlt, wird die Bestellung als „von Hand prüfen“ markiert.
  * Beispiel (Platzhalter, nicht echt): 'poster|30x40': 'flat_300x400-mm-…'
@@ -172,6 +186,7 @@ export function gelatoUid(p) {
 	if (folieVon(p)) return null;
 	const teile = [p.type, p.k];
 	if (p.type === 'gerahmt') teile.push(p.frame || 'schwarz', p.mat ? 'pp' : '');
+	// Leinwand: Gelato-Produkt „Canvas, wrapped, slim frame“ je Größe (Kante steckt in der Druckdatei)
 	const k = teile.join('|').replace(/\|$/, '');
 	return GELATO_UID[k] || null;
 }

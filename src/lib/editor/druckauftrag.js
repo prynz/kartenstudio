@@ -18,7 +18,7 @@ export function initDruckauftrag() {
 	w.__bereit = () => !!(app.S && app.DATA && (document.getElementById('liveKarte') || app.S.motif === 'sterne' || app.S.motif === 'sternbild'));
 	/**
 	 * Druckdatei (PDF mit 3 mm Beschnitt) für ein Produkt.
-	 * @param {{ k: string, q?: boolean, dpi?: number }} p
+	 * @param {{ k: string, q?: boolean, dpi?: number, leinwand?: {kante?: string}|null }} p
 	 * @returns {Promise<{ teile: string[], dpi: number, bytes: number }>} Base64 in Stücken (große Dateien)
 	 */
 	w.__druckdatei = async (p) => {
@@ -33,7 +33,7 @@ export function initDruckauftrag() {
 			await (S.motif === 'sternbild' ? ladeSternbilder() : loadSky());
 			render();
 		}
-		const { blob, dpi } = await buildPDF({ dpi: p.dpi || 300 });
+		const { blob, dpi } = await buildPDF({ dpi: p.dpi || 300, leinwand: p.leinwand || null });
 		const u = new Uint8Array(await blob.arrayBuffer());
 		/** @type {string[]} */
 		const teile = [];
