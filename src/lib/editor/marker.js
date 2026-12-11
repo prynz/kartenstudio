@@ -10,6 +10,7 @@ import { toSvg, svgToMap } from './bedienung.js';
 import { msg } from './ansicht.js';
 import { istNeu } from './modus.js';
 import { kartenXY } from './neu.js';
+import { ausrichten } from './ausrichten.js';
 import { mercInv } from '../karte/raster.js';
 import { holen } from '../karte/suche.js';
 import { KONFIG } from '../konfig.js';
@@ -261,13 +262,9 @@ function bauen() {
 		const i = +(li.dataset.i || 0);
 		if (t.closest('[data-weg]')) return ((app.pinGewaehlt = null), change(() => app.S.pins.splice(i, 1)));
 		if (t.closest('[data-hin]')) {
-			// Ausschnitt zur Markierung schieben
-			const p = app.S.pins[i];
-			change(() => {
-				app.S.view = { ...app.S.view, cx: +p.x, cy: +p.y };
-				clampView(app.S.view);
-			});
-			return blinken(i);
+			// Karte so schieben, dass die Markierung genau in der Mitte steht (sanft, mit Hilfslinien)
+			ausrichten(i, 'mitte');
+			return setTimeout(() => blinken(i), 440);
 		}
 		if (t.closest('[data-symwahl]')) {
 			li.classList.toggle('wahl');
@@ -324,7 +321,7 @@ export function markerSync() {
 	const html = pins
 		.map(
 			(/** @type {any} */ p, /** @type {number} */ i) =>
-				`<li data-i="${i}"><div class="mk2-z"><button type="button" class="mk2-sym" data-symwahl title="Symbol ändern" aria-label="Symbol von Markierung ${i + 1} ändern">${symbol(p.i, 20, esc(farbe()))}</button><input class="inp" type="text" maxlength="40" data-label placeholder="Beschriftung (optional)" aria-label="Beschriftung der Markierung ${i + 1}" autocomplete="off"><button type="button" class="mk2-k" data-hin title="Im Poster zeigen" aria-label="Markierung ${i + 1} im Poster zeigen">${ZIEL}</button><button type="button" class="mk2-k" data-weg title="Löschen" aria-label="Markierung ${i + 1} löschen">${MUELL}</button></div><div class="mk2-formen">${Object.keys(PIN_SHAPES)
+				`<li data-i="${i}"><div class="mk2-z"><button type="button" class="mk2-sym" data-symwahl title="Symbol ändern" aria-label="Symbol von Markierung ${i + 1} ändern">${symbol(p.i, 20, esc(farbe()))}</button><input class="inp" type="text" maxlength="40" data-label placeholder="Beschriftung (optional)" aria-label="Beschriftung der Markierung ${i + 1}" autocomplete="off"><button type="button" class="mk2-k" data-hin title="In die Mitte des Posters rücken" aria-label="Markierung ${i + 1} in die Mitte des Posters rücken">${ZIEL}</button><button type="button" class="mk2-k" data-weg title="Löschen" aria-label="Markierung ${i + 1} löschen">${MUELL}</button></div><div class="mk2-formen">${Object.keys(PIN_SHAPES)
 					.map((k) => `<button type="button" data-neuform="${k}" class="${k === p.i ? 'an' : ''}" aria-label="${/** @type {any} */ (PIN_SHAPES)[k].name}">${symbol(k, 16)}</button>`)
 					.join('')}</div></li>`
 		)

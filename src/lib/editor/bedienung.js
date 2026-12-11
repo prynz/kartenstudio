@@ -10,6 +10,7 @@ import { openSec, panel } from './seitenleiste.js';
 import { karteGesperrt, markierModus } from './sperre.js';
 import { istNeu } from './modus.js';
 import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
+import { fangKarte, fangPin, fangPruefen, linien, linienAus } from './ausrichten.js';
 
 let sperrHinweis = 0;
 
@@ -64,6 +65,8 @@ export function endDrag(ev) {
   app.drag = null;
   app.cv.classList.remove('dragging');
   $('marq').style.display = 'none';
+  // eingerastete Hilfslinien noch kurz stehen lassen, dann ausblenden
+  linienAus(d.moved ? 700 : 0);
   if (d.pin != null) {
     document.body.classList.remove('pin-zieht');
     // Markierung nur angetippt (nicht gezogen): Werkzeug entscheidet (Beschriftung / Entfernen)
@@ -316,6 +319,8 @@ export function initEditorBedienung() {
         vr = visRect();
       P.x = Math.min(vr[2], Math.max(vr[0], m.x + app.drag.dx));
       P.y = Math.min(vr[3], Math.max(vr[1], m.y + app.drag.dy));
+      // Hilfslinien: Mitte / oberes Drittel (Alt = frei)
+      linien(ev.altKey ? null : fangPin(P));
       render();
       return;
     }
@@ -327,7 +332,10 @@ export function initEditorBedienung() {
         cx: app.drag.v0.cx - (b.x - a.x) / app.drag.v0.z,
         cy: app.drag.v0.cy - (b.y - a.y) / app.drag.v0.z
       };
+      // Markierung rastet an Hilfslinien ein (Mitte / oberes Drittel), Alt = frei
+      const f = ev.altKey ? null : fangKarte(app.S.view);
       clampView(app.S.view);
+      linien(f && fangPruefen(f, app.S.view));
       renderView();
       return;
     }

@@ -8,6 +8,7 @@ import { change, clampView } from './zustand.js';
 import { render, PIN_SHAPES } from './zeichnen.js';
 import { toSvg, svgToMap } from './bedienung.js';
 import { msg } from './ansicht.js';
+import { ausrichten } from './ausrichten.js';
 import { liveAn, trefferBei, faerbenBei, entfernenBei, markeFaerben, markeEntfernen, standortZeigen, standortSichtbar, kartenXY } from './neu.js';
 
 /** @type {any} */
@@ -151,7 +152,7 @@ function beschriftung(i, cx, cy, neu = false, fokus = true) {
 	schliessen();
 	const el = document.createElement('div');
 	el.className = 'wp-pop wp-text';
-	el.innerHTML = `<label>${neu ? 'Beschriftung (optional)' : 'Beschriftung'}<input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label><small>Markierung ziehen = verschieben · Enter übernimmt</small>`;
+	el.innerHTML = `<label>${neu ? 'Beschriftung (optional)' : 'Beschriftung'}<input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label><div class="wp-ausr"><span>Karte ausrichten</span><button type="button" data-ausr="mitte" title="Markierung genau in die Mitte des Posters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 12h17" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>Mitte</button><button type="button" data-ausr="oben" title="Markierung mittig ins obere Drittel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 9.2h17" stroke-dasharray="2 2"/><circle cx="12" cy="9.2" r="2.2" fill="currentColor" stroke="none"/></svg>Oberes Drittel</button></div><small>Markierung ziehen = verschieben · Enter übernimmt</small>`;
 	const inp = /** @type {HTMLInputElement} */ (el.querySelector('input'));
 	inp.value = p.label || '';
 	let fertig = false;
@@ -175,6 +176,14 @@ function beschriftung(i, cx, cy, neu = false, fokus = true) {
 		}
 	};
 	inp.onblur = () => setTimeout(ok, 0);
+	// Ausrichten: pointerdown statt click (das Feld darf vorher nicht durch blur zugehen)
+	el.querySelectorAll('[data-ausr]').forEach((b) =>
+		b.addEventListener('pointerdown', (e) => {
+			e.preventDefault();
+			ok();
+			ausrichten(i, /** @type {any} */ (/** @type {HTMLElement} */ (b).dataset.ausr));
+		})
+	);
 	zeigenNebenPin(el, i, cx, cy);
 	pinWaehlen(i); // erst nach zeigen() – das schließt vorher alles (und hebt die Auswahl auf)
 	if (fokus) setTimeout(() => inp.focus(), 30);

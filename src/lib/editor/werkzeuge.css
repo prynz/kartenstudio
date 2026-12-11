@@ -363,3 +363,83 @@ body[data-werkzeug='radierer'] #canvas * {
 		animation: none;
 	}
 }
+/* Ausrichten im Beschriftungsfeld */
+.wp-ausr {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	padding: 0 4px 8px;
+}
+.wp-ausr > span {
+	flex: 1 0 100%;
+	color: var(--c-muted);
+	font-size: var(--fs-xs);
+	font-weight: 600;
+}
+.wp-ausr button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px 0 9px;
+	border: 1px solid var(--c-line-2);
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	color: var(--c-ink);
+	font: 500 13px/1 var(--f-ui);
+	cursor: pointer;
+	transition:
+		background-color var(--t-1) var(--ease),
+		border-color var(--t-1) var(--ease);
+}
+.wp-ausr button svg {
+	color: var(--c-accent-ink);
+}
+@media (hover: hover) {
+	.wp-ausr button:hover {
+		border-color: var(--c-primary);
+		background: var(--c-primary-soft);
+	}
+}
+/* Hilfslinien beim Ausrichten (ausrichten.js) */
+.hilfslinien {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	pointer-events: none;
+}
+.hilfslinien i {
+	position: absolute;
+	opacity: 0;
+	transition: opacity 0.18s var(--ease);
+}
+.hilfslinien i.an {
+	opacity: 1;
+}
+.hilfslinien .hl-v {
+	width: 0;
+	border-left: 1.5px dashed var(--c-accent);
+	transform: translateX(-0.75px);
+}
+.hilfslinien .hl-h {
+	height: 0;
+	border-top: 1.5px dashed var(--c-accent);
+	transform: translateY(-0.75px);
+}
+.hilfslinien .hl-h span {
+	position: absolute;
+	right: 6px;
+	bottom: 4px;
+	padding: 2px 7px;
+	border-radius: var(--r-pill);
+	background: var(--c-accent);
+	color: var(--c-surface);
+	font: 600 10.5px/1.4 var(--f-ui);
+	white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+	.hilfslinien i {
+		transition: none;
+	}
+}

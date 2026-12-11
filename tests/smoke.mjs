@@ -1601,6 +1601,63 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	ok(!(await page.$('#ebListe [data-id="pins"].offen')) && !(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), '„Fertig“ im Band beendet den Markierungsmodus');
 });
 
+await run('Neuer Editor: Markierung ausrichten (Hilfslinien)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('pins'));
+	await page.waitForSelector('#mkMarker .mk2-symbole', { state: 'visible' });
+	await page.click('#mkMarker [data-sym="herz"]');
+	await page.waitForTimeout(300);
+	await page.click('.mk-modus-fertig');
+	await page.waitForTimeout(300);
+	const mitte = async (sel) => {
+		const b = await page.locator(sel).boundingBox();
+		return b ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : null;
+	};
+	const an = (k) => page.$eval(`.hilfslinien .${k}`, (e) => e.classList.contains('an')).catch(() => false);
+	const pb = await page.locator('#poster').boundingBox();
+	if (!pb) throw new Error('kein Poster');
+	// etwas hineinzoomen (das Offline-Beispiel ist ein kleines Kartenstück, am Rand geht es nicht weiter)
+	const p0 = await mitte('#poster [data-pin="0"]');
+	if (p0) await page.mouse.move(p0.x, p0.y);
+	for (let k = 0; k < 4; k++) (await page.mouse.wheel(0, -120), await page.waitForTimeout(60));
+	await page.waitForTimeout(400);
+	// Karte ziehen: Herz (in der Mitte) wandert mit – nahe der Mitte rastet es ein
+	const x0 = pb.x + pb.width * 0.8,
+		y0 = pb.y + pb.height * 0.62;
+	await page.mouse.move(x0, y0);
+	await page.mouse.down();
+	for (let k = 1; k <= 8; k++) await page.mouse.move(x0 + k * 10, y0 + k * 9);
+	ok(!(await an('hl-v')), 'Weit weg von der Mitte: keine Hilfslinie');
+	const weg = await mitte('#poster [data-pin="0"]');
+	for (let k = 7; k >= 0; k--) await page.mouse.move(x0 + k * 10 + 4, y0 + k * 9 - 3);
+	ok((await an('hl-v')) && (await an('hl-h')), 'Nahe der Mitte: senkrechte + waagrechte Hilfslinie erscheinen');
+	const da = await mitte('#poster [data-pin="0"]');
+	const v = await mitte('.hilfslinien .hl-v');
+	ok(!!(da && v && weg && Math.abs(da.x - v.x) < 3 && Math.abs(weg.x - v.x) > 40), 'Markierung rastet genau auf der Mittellinie ein');
+	await page.mouse.up();
+	await page.waitForTimeout(900);
+	ok(!(await an('hl-v')), 'Hilfslinien blenden nach dem Loslassen aus');
+	// Ein Klick: „Oberes Drittel“
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('pins'));
+	await page.waitForTimeout(300);
+	const p = await mitte('#poster [data-pin="0"]');
+	if (p) await page.mouse.click(p.x, p.y);
+	await page.waitForSelector('.wp-text [data-ausr="oben"]', { timeout: 3000 });
+	await page.click('.wp-text [data-ausr="oben"]');
+	await page.waitForTimeout(700);
+	const p2 = await mitte('#poster [data-pin="0"]');
+	const h = await mitte('.hilfslinien .hl-h');
+	const v2 = await mitte('.hilfslinien .hl-v');
+	ok(!!(p2 && h && v2 && Math.abs(p2.y - h.y) < 4 && Math.abs(p2.x - v2.x) < 4 && (await page.textContent('.hilfslinien .hl-h span')) === 'Oberes Drittel'), 'Knopf „Oberes Drittel“ schiebt die Karte samt Herz dorthin');
+	await page.keyboard.press('Control+z');
+	await page.waitForTimeout(300);
+	const p3 = await mitte('#poster [data-pin="0"]');
+	ok(!!(p3 && p2 && Math.abs(p3.y - p2.y) > 20), 'Ausrichten ist rückgängig machbar');
+	await page.screenshot({ path: 'test-results/ausrichten.png' });
+});
+
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
