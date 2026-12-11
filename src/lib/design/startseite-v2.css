@@ -4062,20 +4062,26 @@ header:has(~ .app #landing:not(.hidden)) {
   --g-w: min(400px, 100cqw - 32px);
   --S: min(max(100cqw, 100cqh), (100cqh - 24px - var(--g-h) - 34px) / 0.6);
   --oben: min(0px, (100cqh - var(--g-h) - 34px + 24px) / 2 - 0.42 * var(--S));
+  /* Unterkante des Regals im Foto (y 73,5 %) */
+  --regal: calc(var(--oben) + 0.735 * var(--S));
   animation: lp-h4-auf 1.3s var(--ease) 0.05s both;
 }
 .lp-h4-bild {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* nach links weich in die weiße Fläche, unten ein Hauch */
+  /*
+   * nach links weich in die weiße Fläche (die ersten 3 % ganz frei: sonst blitzt die Kante beim Einblenden
+   * als feiner Strich auf); unten läuft das Foto direkt unter dem Regal aus – darunter zeigt das Originalfoto
+   * Kommode und Stuhlkante, die wie Lichtflecken/Fehler am Rand wirkten
+   */
   -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
-    linear-gradient(0deg, transparent 0%, #000 12%);
+    linear-gradient(90deg, transparent 0%, transparent 3%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
+    linear-gradient(180deg, #000 var(--regal), transparent calc(var(--regal) + 0.045 * var(--S)));
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
-    linear-gradient(0deg, transparent 0%, #000 12%);
+    linear-gradient(90deg, transparent 0%, transparent 3%, rgb(0 0 0 / 0.18) 20%, rgb(0 0 0 / 0.7) 40%, #000 56%),
+    linear-gradient(180deg, #000 var(--regal), transparent calc(var(--regal) + 0.045 * var(--S)));
   mask-composite: intersect;
 }
 .lp-h4-foto {
@@ -4106,9 +4112,8 @@ header:has(~ .app #landing:not(.hidden)) {
     transparent 70%
   );
   mix-blend-mode: soft-light;
-  opacity: 0.5;
-  animation: lp-h4-licht 9s ease-in-out infinite alternate;
-  will-change: opacity;
+  /* ruhig, ohne „Atmen“ – das wirkte wie flackerndes Licht */
+  opacity: 0.6;
 }
 /* Beschriftung auf dem Poster (wie gedruckt) */
 .lp-h4-druck {
@@ -4246,8 +4251,8 @@ header:has(~ .app #landing:not(.hidden)) {
     --S: max(100cqw, min(150cqw, (100cqh - 24px - var(--g-h) - 34px) / 0.6));
   }
   .lp-h4-bild {
-    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 var(--regal), transparent calc(var(--regal) + 0.045 * var(--S)));
+    mask-image: linear-gradient(180deg, #000 var(--regal), transparent calc(var(--regal) + 0.045 * var(--S)));
   }
   .lp-h4-foto {
     right: auto;
@@ -4285,7 +4290,8 @@ header:has(~ .app #landing:not(.hidden)) {
   width: 44.922%;
   height: 49.805%;
   opacity: 0;
-  transition: opacity 0.35s var(--ease);
+  /* gleich lang wie das Einblenden der ersten Karte – sonst steht kurz ein leeres Papier im Rahmen */
+  transition: opacity 1.4s cubic-bezier(0.45, 0, 0.25, 1);
 }
 .lp-h4-karte.an .lp-h4-papier {
   opacity: 1;
