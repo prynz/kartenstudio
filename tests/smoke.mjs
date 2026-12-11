@@ -1455,7 +1455,7 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
 	await page.click('#wzSteps button[data-step="text"]');
 	await page.waitForSelector('#wzLayout [data-tl]', { state: 'visible', timeout: 10000 });
-	ok((await page.$$('#wzLayout [data-tl]')).length === 7, '7 Text-Layouts zur Auswahl');
+	ok((await page.$$('#wzLayout [data-tl]')).length === 9, '9 Text-Layouts zur Auswahl');
 	ok(await page.$eval('#wzLayout [data-tl="stadtplan"]', (b) => b.classList.contains('on')), 'Standard: Text darunter');
 	await page.click('#wzLayout [data-tl="tl-ecke-or"]');
 	await page.waitForTimeout(700);
