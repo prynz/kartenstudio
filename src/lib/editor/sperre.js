@@ -93,4 +93,10 @@ export function sperreSync() {
 	if (auf) auf.style.display = fest ? 'none' : '';
 }
 
-if (typeof window !== 'undefined') addEventListener('ks-werkzeug', () => sperreSync());
+if (typeof window !== 'undefined') {
+	addEventListener('ks-werkzeug', () => sperreSync());
+	// Zurück zur Startseite: Markierungsmodus beenden – das Band gehört nur in den Editor
+	document.addEventListener('ks-startseite', () => {
+		if (autoSperre()) modusBeenden();
+	});
+}

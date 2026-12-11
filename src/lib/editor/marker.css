@@ -449,7 +449,8 @@ body.pin-zieht * {
 	}
 }
 body.mk-on .mk-modus,
-body.av-an .mk-modus {
+body.av-an .mk-modus,
+body:has(#landing:not(.hidden)) .mk-modus {
 	display: none;
 }
 @media (max-width: 900px) {
