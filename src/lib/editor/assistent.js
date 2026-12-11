@@ -345,6 +345,11 @@ function syncOrt() {
 	const zg = !H && !R ? 'alle' : H && !R ? 'strassen' : !H && R ? 'haeuser' : '';
 	all('#wzZeig button').forEach((b) => b.classList.toggle('on', b.dataset.zg === zg));
 	$('wzZeig').classList.toggle('hidden', S.mode === 'std' && !liveAn());
+	const ln = (S.karte && S.karte.linien) || 'normal';
+	all('#wzLinien button').forEach((b) => {
+		b.classList.toggle('on', b.dataset.ln === ln);
+		b.setAttribute('aria-checked', String(b.dataset.ln === ln));
+	});
 	const on = /** @type {HTMLInputElement} */ ($('wzOrtsnamen'));
 	on.checked = S.mode === 'std' ? !!S.labels : !!S.ortsnamen;
 	const keine = S.mode !== 'std' && !(app.DATA.orte && app.DATA.orte.length);
@@ -1262,6 +1267,10 @@ export function initWizard() {
 						STRASSEN.forEach((k) => S.cls[k] && (S.cls[k].h = z === 'haeuser' ? true : k === 'haupt' || k === 'neben' ? false : !!(P[k] && P[k].h)));
 					})
 				))
+	);
+	// Linienstärke (neuer Editor): drei feste, druckfeste Stufen – gilt für alle Kartenstile
+	all('#wzLinien button').forEach(
+		(b) => (b.onclick = () => change(() => (app.S.karte = { ...(app.S.karte || {}), linien: b.dataset.ln })))
 	);
 	$('wzOrtsnamen').addEventListener('change', (e) => {
 		const an = /** @type {HTMLInputElement} */ (e.target).checked;

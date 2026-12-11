@@ -13,7 +13,7 @@ import { mercInv } from '../karte/raster.js';
 import { buildSVG, geo, alsBild } from './zeichnen.js';
 import { liveDaten } from '../karte/daten.js';
 import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
-import { kartenQuelle } from '../karte/stadtplan-stil.js';
+import { kartenQuelle, verdichten, DICHTE, LINIEN } from '../karte/stadtplan-stil.js';
 import { applyDesign, DESIGNS } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
@@ -26,7 +26,7 @@ import { farbeAnwenden, himmelMotiv, motivGueltig } from './motiv.js';
 const app = appUntyped;
 
 /** Bezugsbreite der Karte in CSS-Pixeln (bestimmt Zoomstufe und damit Detail und Linienstärke) */
-export const REF = 800;
+export const REF = 800 * DICHTE;
 
 /** Läuft gerade der neue Editor mit Live-Karte? */
 export function liveAn() {
@@ -63,7 +63,7 @@ export function neuAnwenden(S) {
 	// Luftbild gibt es nur in Bayern – woanders zurück zum Stadtplan
 	const c = app.DATA && app.DATA.center;
 	if (st.luftbild && c && !inBayern(c[0], c[1])) st = liveStil('stadtplan');
-	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen) };
+	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen), ...(S.karte && LINIEN[S.karte.linien] ? { linien: S.karte.linien } : {}) };
 	if (S.preset !== st.vorlage || S.design !== layoutFuer(S) || (st.papier && S.bg !== st.papier)) stilFarben(S, st.vorlage, st);
 	// Himmel-Motive: Papier und Schrift aus ihrer Farbwelt (2er-Set-Himmel bringt eigene Farben mit)
 	if (himmelMotiv(S) && !(S.sky && S.sky.theme === 'eigen' && !S.sky.fid && S.motif === 'sterne')) farbeAnwenden(S);
@@ -139,7 +139,7 @@ export function stilSetzen(S, id) {
 /** Aktueller Kartenstil + Höhenlinien */
 function karteOpt() {
 	const k = (app.S && app.S.karte) || {};
-	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen };
+	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen, linien: LINIEN[k.linien] ? k.linien : 'normal' };
 }
 
 /** Sichtbare Ebenen nach „Kartendetails“ (S.cls.haus.h = Gebäude aus, Straßen aus = nur Gebäude) */
@@ -209,7 +209,7 @@ function stilKomplett(lib) {
 		d = details(),
 		mitte = app.DATA.center,
 		m = marken();
-	return stilJSON(o.stil, d, o.hoehen, lib, mitte).then((st) => mitMarken(st, m));
+	return stilJSON(o.stil, d, o.hoehen, lib, mitte).then((st) => verdichten(mitMarken(st, m), LINIEN[o.linien].f));
 }
 
 /** Antipp-Modus „Haus hervorheben“ ein/aus @param {boolean} an */
@@ -622,7 +622,8 @@ export function liveSync() {
 	// Bildschirm-Elemente auf der Karte (Standort-Punkt) behalten ihre Größe
 	st.setProperty('--ik', (1 / k).toFixed(4));
 	// gestochen scharf: Pixeldichte an die Bildschirmgröße anpassen (nur bei deutlicher Änderung)
-	const sollPr = Math.min(3, Math.max(1, (window.devicePixelRatio || 1) * k));
+	// (bei doppelter Bezugsbreite darf sie unter 1 fallen – sonst rechnet der Grafikchip 4× so viele Bildpunkte)
+	const sollPr = Math.min(3, Math.max(1 / DICHTE, (window.devicePixelRatio || 1) * k));
 	if (Math.abs(sollPr - pr) / pr > 0.12 && karte.setPixelRatio) {
 		pr = sollPr;
 		karte.setPixelRatio(pr);

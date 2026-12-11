@@ -47,6 +47,66 @@ export function kartenQuelle(mitte) {
 	return drin ? { type: 'vector', url: 'pmtiles://' + KONFIG.eigeneKarten, attribution: '© OpenMapTiles © OpenStreetMap' } : { type: 'vector', url: KONFIG.tileJson };
 }
 
+/**
+ * Feinere Daten in der Übersicht: Die Live-Karte wird mit doppelter Bezugsbreite gerechnet (REF in neu.js),
+ * also eine Zoomstufe höher → MapLibre lädt die genaueren Kacheln (kleine Straßen, Häuser schon in der
+ * Gesamtansicht einer Großstadt, wie bei Poster-Shops mit eigenen Kacheln). Damit Linien gleich kräftig
+ * bleiben, rechnet `verdichten()` jeden fertigen Stil um: Zoom-Stufen aller Werte +1, Linienbreiten ×2.
+ * Mindest-Zoomstufen der Ebenen bleiben → Details erscheinen eine Stufe früher.
+ */
+export const DICHTE = /** @type {number} */ (2);
+const DZ = Math.log2(DICHTE);
+const BREITEN = new Set(['line-width', 'line-gap-width', 'line-offset', 'line-blur', 'circle-radius', 'circle-stroke-width', 'fill-extrusion-height', 'fill-extrusion-base']);
+/** Zoom-Kurven (Ausdruck oder alte „stops“-Schreibweise) verschieben, ggf. Werte malnehmen @param {any} v @param {number} f */
+function umrechnen(v, f) {
+	const mal = (/** @type {any} */ x) => (f === 1 ? x : typeof x === 'number' ? +(x * f).toFixed(4) : ['*', f, x]);
+	if (typeof v === 'number') return mal(v);
+	if (Array.isArray(v)) {
+		if ((v[0] === 'interpolate' || v[0] === 'interpolate-hcl' || v[0] === 'interpolate-lab') && Array.isArray(v[2]) && v[2][0] === 'zoom') {
+			const r = v.slice(0, 3);
+			for (let i = 3; i < v.length; i += 2) r.push(v[i] + DZ, mal(v[i + 1]));
+			return r;
+		}
+		if (v[0] === 'step' && Array.isArray(v[1]) && v[1][0] === 'zoom') {
+			const r = [v[0], v[1], mal(v[2])];
+			for (let i = 3; i < v.length; i += 2) r.push(v[i] + DZ, mal(v[i + 1]));
+			return r;
+		}
+		// sonstige Ausdrücke (z. B. nach Klasse): Zahlen darin nicht anfassen, nur als Ganzes malnehmen
+		return f === 1 ? v : ['*', f, v];
+	}
+	if (v && typeof v === 'object' && Array.isArray(v.stops)) {
+		const zoomStops = v.stops.length && !Array.isArray(v.stops[0][0]) && v.property === undefined;
+		if (!zoomStops) return v;
+		return { ...v, stops: v.stops.map((/** @type {any[]} */ [z, w]) => [z + DZ, typeof w === 'number' ? +(w * f).toFixed(4) : w]) };
+	}
+	return v;
+}
+/** Linienstärke in drei Stufen (druckfest: „Fein“ bleibt über der Druckgrenze, „Kräftig“ läuft nicht zu) */
+export const LINIEN = /** @type {Record<string, {name: string, f: number}>} */ ({ fein: { name: 'Fein', f: 0.75 }, normal: { name: 'Normal', f: 1 }, kraeftig: { name: 'Kräftig', f: 1.4 } });
+/** @param {any} S */
+export const linienFaktor = (S) => (LINIEN[(S && S.karte && S.karte.linien) || 'normal'] || LINIEN.normal).f;
+/**
+ * Stil auf die doppelte Bezugsbreite umrechnen (liefert eine Kopie)
+ * @param {any} st @param {number} [lf] Linienstärke-Faktor (LINIEN)
+ */
+export function verdichten(st, lf = 1) {
+	if ((DICHTE === 1 && lf === 1) || !st) return st;
+	const layers = st.layers.map((/** @type {any} */ l) => {
+		const n = { ...l };
+		if (typeof l.maxzoom === 'number') n.maxzoom = Math.min(24, l.maxzoom + DZ);
+		for (const teil of ['paint', 'layout']) {
+			if (!l[teil]) continue;
+			n[teil] = {};
+			for (const [k, v] of Object.entries(l[teil])) n[teil][k] = umrechnen(v, teil === 'paint' && BREITEN.has(k) && !/^fill-extrusion/.test(k) ? DICHTE * (k === 'line-offset' ? 1 : lf) : 1);
+		}
+		return n;
+	});
+	return { ...st, layers };
+}
+/** Kachelquelle (unverändert – MapLibre erlaubt für Vektorkacheln nur 512er-Kacheln) @param {any} q */
+export const feinerQuelle = (q) => ({ ...q });
+
 /** @param {number[][]} stufen [[zoom, breite], …] @param {number} [f] Faktor */
 const breite = (stufen, f = 1) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stufen.flatMap(([z, w]) => [z, +(w * f).toFixed(3)])];
 
@@ -130,7 +190,7 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 	);
 	return {
 		version: 8,
-		sources: { omt: quelle },
+		sources: { omt: feinerQuelle(quelle) },
 		layers
 	};
 }

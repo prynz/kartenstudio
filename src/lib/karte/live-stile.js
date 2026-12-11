@@ -7,7 +7,7 @@
 // Dazu das Extra „Höhenlinien“ (aus einem freien Höhenmodell im Browser berechnet).
 import { KONFIG } from '../konfig.js';
 import { asset } from '$app/paths';
-import { stadtplanStil, STADTPLAN, STRASSEN_QUELLEN, HAUS_QUELLEN, kartenQuelle } from './stadtplan-stil.js';
+import { stadtplanStil, STADTPLAN, STRASSEN_QUELLEN, HAUS_QUELLEN, kartenQuelle, feinerQuelle, DICHTE } from './stadtplan-stil.js';
 
 const NAVY = '#262c3a';
 
@@ -119,6 +119,8 @@ let demLib = null;
  * @param {any} lib MapLibre
  */
 async function hoehenQuelle(lib, topo = false) {
+	// Zoomstufen passend zur doppelten Bezugsbreite (siehe DICHTE in stadtplan-stil.js)
+	const stufenVerschieben = (/** @type {Record<number, number[]>} */ t) => Object.fromEntries(Object.entries(t).map(([z, v]) => [+z + Math.log2(DICHTE), v]));
 	if (!DEM) {
 		const mod = /** @type {any} */ (await import('maplibre-contour'));
 		const mlc = mod.default || mod;
@@ -135,8 +137,8 @@ async function hoehenQuelle(lib, topo = false) {
 				// [feine, kräftige] Linie in Metern je Zoomstufe
 				// Topografie-Stile: dichter, mit drei Stufen (fein · mittel · kräftig)
 				thresholds: topo
-					? { 7: [50, 250, 500], 9: [25, 100, 250], 11: [10, 50, 100], 12: [5, 25, 50], 14: [5, 25, 50] }
-					: { 7: [200, 1000], 9: [100, 500], 11: [50, 250], 12: [20, 100], 14: [10, 50] },
+					? stufenVerschieben({ 7: [50, 250, 500], 9: [25, 100, 250], 11: [10, 50, 100], 12: [5, 25, 50], 14: [5, 25, 50] })
+					: stufenVerschieben({ 7: [200, 1000], 9: [100, 500], 11: [50, 250], 12: [20, 100], 14: [10, 50] }),
 				elevationKey: 'ele',
 				levelKey: 'level',
 				contourLayer: 'hoehen'
@@ -227,7 +229,7 @@ export async function stilJSON(id, d, hoehen, lib, mitte) {
 	else {
 		st = await holeStil(/** @type {string} */ (S.url));
 		// Vektorkacheln der fertigen Stile ebenfalls aus der gewählten Quelle (gleiches Schema)
-		for (const q of Object.values(st.sources)) if (/** @type {any} */ (q).type === 'vector') Object.assign(q, quelle);
+		for (const q of Object.values(st.sources)) if (/** @type {any} */ (q).type === 'vector') Object.assign(q, feinerQuelle(quelle));
 		// Beschriftungen aus: Ortsname und Titel stehen ja auf dem Poster
 		st.layers = st.layers.filter((/** @type {any} */ l) => l.type !== 'symbol' && !/-pattern"/.test(JSON.stringify(l.paint || {})));
 		if (S.luftbild) {

@@ -611,3 +611,18 @@
 		transition: none;
 	}
 }
+
+/* ---------- Linienstärke (Bereich Ort › Kartendetails) ---------- */
+.oa-linien {
+	margin-top: 12px;
+}
+.oa-sub {
+	margin: 0 0 6px;
+	font: 600 12.5px/1.2 var(--f-ui);
+	color: var(--c-muted);
+}
+.oa-hinweis {
+	margin: 6px 0 0;
+	font: 400 12px/1.4 var(--f-ui);
+	color: var(--c-muted);
+}

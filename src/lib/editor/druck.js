@@ -10,6 +10,7 @@ import { RASTER, rasterKey, detailRaster } from '../karte/raster.js';
 import { popK } from '../themen/pop.js';
 import { DESIGNS } from '../themen/designs.js';
 import { LEINWAND } from '../shop/katalog.js';
+import { linienFaktor } from '../karte/stadtplan-stil.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -87,7 +88,7 @@ export function quality() {
 	if (liveAn()) {
 		// Live-Karte: wird für den Druck in voller Auflösung (bis 300 dpi) neu gerechnet.
 		// Feinste Linien sind ≈ 0,3 Bildpunkte bei der Bezugsbreite REF → so dick werden sie gedruckt:
-		const mm = (0.3 * MW * mmPerUnit) / REF;
+		const mm = (0.3 * linienFaktor(S) * (REF / 800) * MW * mmPerUnit) / REF; // Stile sind auf 800 px Bezugsbreite ausgelegt
 		const t = mm.toFixed(2).replace('.', ',');
 		if (mm < 0.08) items.push({ level: 'warn', text: `Die feinsten Wege werden nur ${t} mm dünn – im Druck sehr zart. Etwas hineinzoomen oder größeres Format wählen.` });
 		else items.push({ level: 'ok', text: `Linien ab ${t} mm – gut druckbar.` });

@@ -1513,6 +1513,21 @@ await run('Neuer Editor: Leinwand (Kante, 3D, Druckbogen)', { viewport: { width:
 	ok(!!pdf && pdf[0] === 398 && pdf[1] === 498, `Leinwand-Druckdatei 398 × 498 mm (${pdf})`);
 });
 
+await run('Neuer Editor: Linienstärke und feinere Kartendaten', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForTimeout(1500);
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('ort'));
+	await page.waitForSelector('#wzLinien [data-ln]', { state: 'visible', timeout: 10000 });
+	ok(await page.$eval('#wzLinien [data-ln="normal"]', (b) => b.classList.contains('on')), 'Linienstärke: Standard „Normal“');
+	await page.click('#wzLinien [data-ln="kraeftig"]');
+	await page.waitForTimeout(500);
+	ok(await page.$eval('#wzLinien [data-ln="kraeftig"]', (b) => b.getAttribute('aria-checked') === 'true'), 'Linienstärke „Kräftig“ gewählt');
+	await page.click('#undo');
+	await page.waitForTimeout(400);
+	ok(await page.$eval('#wzLinien [data-ln="normal"]', (b) => b.classList.contains('on')), 'Rückgängig stellt „Normal“ wieder her');
+});
+
 await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));

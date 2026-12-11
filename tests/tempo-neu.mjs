@@ -86,7 +86,7 @@ ok(fps >= GRENZE.ziehenFps / Math.max(1, CPU / 2), `Ziehen: ${fps} Bilder/s`);
 ok(bz < g(GRENZE.blockadeZiehen), `Ziehen: ${bz} ms Blockade`);
 
 // 4. Stilwechsel
-await page.click('#wzSteps button[data-step="stil"]');
+await page.evaluate(() => /** @type {any} */ (window).__bereich('stil'));
 await page.waitForTimeout(600);
 const ts = await jetzt();
 for (const id of ['navy', 'nachtgold', 'vintage', 'stadtplan']) {
