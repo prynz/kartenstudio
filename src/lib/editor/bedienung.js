@@ -7,10 +7,24 @@ import { begin, change, clampView, commit, defView, eff, vLimits, visRect } from
 import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
-import { karteGesperrt } from './sperre.js';
+import { karteGesperrt, markierModus } from './sperre.js';
+import { istNeu } from './modus.js';
 import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
 
 let sperrHinweis = 0;
+
+/** Markierungsmodus öffnen und die angetippte Markierung kurz aufleuchten lassen */
+function markierModusOeffnen(i) {
+  if (window.__bereich) window.__bereich('pins');
+  setTimeout(() => {
+    const g = document.querySelector(`#poster [data-pin="${i}"]`);
+    if (!g) return;
+    g.classList.remove('mk2-blink');
+    void g.getBoundingClientRect();
+    g.classList.add('mk2-blink');
+    setTimeout(() => g.classList.remove('mk2-blink'), 2500);
+  }, 120);
+}
 
 export function idOf(t) {
   if (!t || !t.dataset) return null;
@@ -63,6 +77,19 @@ export function endDrag(ev) {
     // gesperrte Karte: es gab kein begin() → auch kein commit()
     if (!d.fest) commit();
     // Werkzeuge am Poster (Färben, Markierung, Entfernen) – werkzeuge.js
+    // Markierung außerhalb des Markierungsmodus angetippt → Modus öffnen (Radierer entfernt direkt)
+    const pt = !d.moved && istNeu() && !markierModus() && d.t && d.t.closest && d.t.closest('#poster [data-pin]');
+    if (pt) {
+      const i = +pt.dataset.pin;
+      if ((app.werkzeug || 'hand') === 'radierer' && app.pinTippen) {
+        begin();
+        app.pinTippen(i, ev);
+        commit();
+        return;
+      }
+      markierModusOeffnen(i);
+      return;
+    }
     if (!d.moved && app.werkzeugTippen && app.werkzeugTippen(ev)) return;
     // „Haus hervorheben“ aktiv: Antippen markiert das Gebäude unter dem Finger
     if (!d.moved && app.hausWahl && app.hausTippen && app.hausTippen(ev.clientX, ev.clientY)) return;
@@ -218,7 +245,8 @@ export function initEditorBedienung() {
     // Markierung (Pin) anfassen und verschieben
     const fest = app.tool === 'move' && karteGesperrt();
     // nur das Symbol (und seine Beschriftung) plus schmaler Rand – nicht „irgendwo in der Nähe“
-    const pe = (ev.target.closest && ev.target.closest('[data-pin]')) || (app.tool === 'move' ? pinBei(ev.clientX, ev.clientY, RAND[ev.pointerType] ?? 6) : null);
+    // Verschiebbar nur im Markierungsmodus (Zeile „Markierungen“ offen / Markierungs-Werkzeug)
+    const pe = markierModus() ? (ev.target.closest && ev.target.closest('[data-pin]')) || (app.tool === 'move' ? pinBei(ev.clientX, ev.clientY, RAND[ev.pointerType] ?? 6) : null) : null;
     if (pe && app.S.pins && app.S.pins[+pe.dataset.pin]) {
       const i = +pe.dataset.pin,
         m = svgToMap(toSvg(ev.clientX, ev.clientY));

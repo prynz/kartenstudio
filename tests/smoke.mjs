@@ -1581,6 +1581,24 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	k0 = await key();
 	await kartenZug();
 	ok((await key()) === k0, 'Schloss von Hand: Karte gesperrt');
+	await page.click('.pm-sperre');
+	// Außerhalb des Markierungsmodus: Symbol nicht greifbar (Ziehen bewegt die Karte), Antippen öffnet den Modus
+	ok(!(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), 'Ohne Markierungsmodus kein Hinweisband');
+	let q = await mitte();
+	k0 = await key();
+	await page.mouse.move(q.x, q.y);
+	await page.mouse.down();
+	for (let k = 1; k <= 8; k++) await page.mouse.move(q.x + k * 8, q.y);
+	await page.mouse.up();
+	await page.waitForTimeout(300);
+	ok((await key()) !== k0, 'Außerhalb des Modus: Ziehen am Symbol verschiebt die Karte, nicht das Symbol');
+	q = await mitte();
+	await page.mouse.click(q.x, q.y);
+	await page.waitForTimeout(400);
+	ok(!!(await page.$('#ebListe [data-id="pins"].offen')) && (await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), 'Symbol antippen öffnet den Markierungsmodus (Band oben)');
+	await page.click('.mk-modus-fertig');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#ebListe [data-id="pins"].offen')) && !(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), '„Fertig“ im Band beendet den Markierungsmodus');
 });
 
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {

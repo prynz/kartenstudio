@@ -29,7 +29,7 @@ import { nachladenPruefen } from './nachladen.js';
 import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
-import { haloSVG } from './pinhover.js';
+import { haloMass, haloSVG } from './pinhover.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
 // Berechnet, wo Karte, Balken und Text im Poster liegen – je nach Design (app.S.lay).
@@ -1075,11 +1075,14 @@ function pinsSVG(g, forExport) {
     const S = PIN_SHAPES[p.i] || PIN_SHAPES.herz;
     const s = (k * sz).toFixed(4);
     const gew = !forExport && app.pinGewaehlt === i;
-    o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" class="${gew ? 'pin-gewaehlt' : ''}${app.pinHover === i ? ' pin-hover' : ''}" style="cursor:grab"`}>`;
+    o += `<g transform="translate(${(+p.x).toFixed(2)},${(+p.y).toFixed(2)}) scale(${s})"${forExport ? '' : ` data-pin="${i}" class="${gew ? 'pin-gewaehlt' : ''}${app.pinHover === i ? ' pin-hover' : ''}"`}>`;
     // Maus darüber (pinhover.js) oder gerade gezogen: Lichthof bleibt auch nach dem Neuzeichnen
     if (!forExport && (app.pinHover === i || (app.drag && app.drag.pin === i && app.drag.moved))) o += haloSVG(p.i, col);
     // Gewählt: gestrichelter Ring = „diese Markierung ist angefasst, jetzt ziehen“
-    if (gew) o += `<circle class="pin-ring" r="27" cy="${p.i === 'pin' ? -20 : 0}" fill="none" stroke="#fff" stroke-width="5"/><circle class="pin-ring" r="27" cy="${p.i === 'pin' ? -20 : 0}" fill="none" stroke="${col}" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+    if (gew) {
+      const [hx, hy, hr] = haloMass(p.i);
+      o += `<circle class="pin-ring" cx="${hx}" cy="${hy}" r="${hr}" fill="none" stroke="#fff" stroke-width="5"/><circle class="pin-ring" cx="${hx}" cy="${hy}" r="${hr}" fill="none" stroke="${col}" stroke-width="2.2" stroke-dasharray="5 4"/>`;
+    }
     o += `<path d="${S.d}" fill="${col}" fill-rule="evenodd" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>${pinBeschriftung(p, i, nr)}`;
     // Beim Ziehen: kleines Kreuz am genauen Punkt (nur Bildschirm)
     if (!forExport && app.drag && app.drag.pin === i && app.drag.moved) o += '<path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path class="pin-kreuz" d="M-5-5L5 5M-5 5L5-5" fill="none" stroke="#1b2a23" stroke-width="2" stroke-linecap="round"/>';

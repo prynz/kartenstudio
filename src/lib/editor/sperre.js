@@ -4,15 +4,50 @@
 // von Hand über das Schloss oben links am Poster (mass.js).
 import { app } from './app.js';
 import { istNeu } from './modus.js';
-import { msg } from './ansicht.js';
-
-let warFest = false,
-	gemeldet = false;
 
 /** Automatische Sperre gerade aktiv? */
 export function autoSperre() {
 	if (!istNeu() || !document.body.classList.contains('eb-liste-an')) return app.werkzeug === 'pin';
 	return !!document.querySelector('#ebListe .eb-ebene[data-id="pins"].offen') || app.werkzeug === 'pin';
+}
+
+/** Markierungsmodus: nur dann lassen sich Symbole im Poster verschieben (alter Editor: immer) */
+export function markierModus() {
+	if (!istNeu()) return true;
+	return autoSperre();
+}
+
+/** Markierungsmodus beenden (Knopf „Fertig“ im Band) */
+function modusBeenden() {
+	const zeile = document.querySelector('#ebListe .eb-ebene[data-id="pins"].offen [data-eb-wahl]');
+	if (zeile) zeile.click();
+	if (app.werkzeug === 'pin') document.querySelector('#wzPalette [data-w="hand"]')?.click();
+	sperreSync();
+}
+
+/** Band oben über dem Poster: zeigt den Modus und wie man ihn verlässt */
+let band = null;
+function bandSync(an) {
+	if (!band) {
+		const st = document.querySelector('.stage');
+		if (!st) return;
+		band = document.createElement('div');
+		band.className = 'mk-modus';
+		band.setAttribute('role', 'status');
+		band.innerHTML =
+			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>' +
+			'<span><b>Markierungsmodus</b><small>Symbole ziehen zum Verschieben · Karte steht still</small></span>' +
+			'<button type="button" class="mk-modus-fertig">Fertig</button>';
+		band.querySelector('button').addEventListener('click', (e) => {
+			e.stopPropagation();
+			modusBeenden();
+		});
+		st.appendChild(band);
+	}
+	band.classList.toggle('da', an);
+	band.setAttribute('aria-hidden', String(!an));
+	band.querySelector('button').tabIndex = an ? 0 : -1;
+	document.body.classList.toggle('mk-modus-an', an);
 }
 
 /** Darf die Karte gerade NICHT bewegt werden? */
@@ -42,12 +77,7 @@ export function sperreSync() {
 	if (warAuto && !auto) app.autoFrei = false;
 	warAuto = auto;
 	const fest = karteGesperrt();
-	// Einmal je Sitzung erklären, warum die Karte plötzlich stillsteht
-	if (fest && !warFest && auto && !app.karteFest && !gemeldet && app.DATA) {
-		gemeldet = true;
-		msg('Karte gesperrt – jetzt bewegst du nur die Markierungen (Schloss oben links löst sie)', 'ok');
-	}
-	warFest = fest;
+	bandSync(istNeu() && auto && !!app.DATA);
 	document.body.classList.toggle('karte-fest', fest);
 	const b = document.querySelector('.pm-sperre');
 	if (!b) return;

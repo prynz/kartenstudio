@@ -5,6 +5,7 @@
 // selbst plus ein schmaler Rand, nicht mehr ein großer Kreis drumherum.
 import { app } from './app.js';
 import { istNeu } from './modus.js';
+import { markierModus } from './sperre.js';
 
 let aktiv = -1;
 
@@ -28,10 +29,26 @@ export function pinBei(cx, cy, rand) {
 	return best;
 }
 
+/** Optische Mitte + Radius je Symbol (Einheiten der PIN_SHAPES): Mitte = halb zwischen Umriss-Mitte
+ * und Flächen-Schwerpunkt (gemessen), Radius = halbe größte Ausdehnung + 9. Sonst wirkt z. B. der
+ * Kreis ums Herz zu tief (Herz-Schwerpunkt liegt höher als seine Rahmenmitte). */
+const MITTE = {
+	herz: [0, -2.9, 26],
+	pin: [0, -17.7, 28.5],
+	stern: [0, -0.8, 27],
+	punkt: [0, 0, 20],
+	haus: [0, -1, 27],
+	ringe: [0, 0, 26],
+	flagge: [0, -3.9, 26],
+	baum: [0, 0.3, 26.5]
+};
+/** @param {string} form @returns {[number, number, number]} */
+export const haloMass = (form) => MITTE[form] || MITTE.herz;
+
 /** Halo-Kreis (Lichthof) für eine Markierung – auch von pinsSVG benutzt, damit er Neuzeichnen übersteht */
 export function haloSVG(form, col) {
-	const cy = form === 'pin' ? -20 : 0;
-	return `<circle class="pin-halo" r="27" cy="${cy}" fill="${col}" fill-opacity=".08" stroke="${col}" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+	const [cx, cy, r] = haloMass(form);
+	return `<circle class="pin-halo" cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity=".08" stroke="${col}" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="4 3"/>`;
 }
 
 function setzen(i) {
@@ -62,6 +79,14 @@ function finden(ev) {
 export function pinHover(ev) {
 	if (ev.pointerType && ev.pointerType !== 'mouse') return;
 	if (!istNeu() || app.tool !== 'move' || !app.S || !(app.S.pins || []).length) return weg();
+	// Außerhalb des Markierungsmodus: nur Zeigefinger-Hand (antippen öffnet den Modus), kein Lichthof
+	if (!markierModus()) {
+		setzen(-1);
+		const t = ev.target.closest && ev.target.closest('#poster [data-pin]');
+		document.body.classList.toggle('pin-tippbar', !!t);
+		return;
+	}
+	document.body.classList.remove('pin-tippbar');
 	const i = finden(ev);
 	setzen(i);
 }
@@ -69,4 +94,5 @@ export function pinHover(ev) {
 /** Überfahren beenden (Zeiger raus, Ziehen beginnt …) */
 export function weg() {
 	setzen(-1);
+	document.body.classList.remove('pin-tippbar');
 }

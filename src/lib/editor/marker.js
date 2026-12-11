@@ -62,7 +62,7 @@ function setzen(x, y, label) {
 function inDieMitte() {
 	const S = app.S;
 	const off = (((S.pins || []).length % 5) * 14) / S.view.z;
-	if (setzen(S.view.cx + off, S.view.cy + off)) msg('Markierung gesetzt – im Poster an die richtige Stelle ziehen', 'ok');
+	setzen(S.view.cx + off, S.view.cy + off); // Hinweis gibt das Band „Markierungsmodus“
 }
 /** Liegt der Bildschirmpunkt auf der Kartenfläche des Posters? @param {number} cx @param {number} cy */
 function aufKarte(cx, cy) {

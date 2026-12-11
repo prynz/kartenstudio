@@ -383,3 +383,92 @@ body.pin-zieht * {
 #poster .pin-ring {
 	pointer-events: none;
 }
+/* Markierungsmodus-Band oben über dem Poster (sperre.js) */
+.mk-modus {
+	position: absolute;
+	z-index: 6;
+	top: 14px;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 6px 6px 14px;
+	border-radius: var(--r-pill);
+	background: var(--c-primary);
+	color: var(--c-surface);
+	box-shadow: var(--sh-2);
+	font: 500 var(--fs-xs) / 1.2 var(--f-ui);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(-50%, -8px);
+	transition:
+		opacity var(--t-2) var(--ease),
+		transform var(--t-2) var(--ease);
+}
+.mk-modus.da {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translate(-50%, 0);
+}
+.mk-modus span {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+.mk-modus b {
+	font-weight: 650;
+	font-size: var(--fs-sm);
+}
+.mk-modus small {
+	opacity: 0.78;
+	font-size: var(--fs-xs);
+}
+.mk-modus-fertig {
+	all: unset;
+	box-sizing: border-box;
+	padding: 7px 14px;
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	color: var(--c-primary);
+	font: 600 var(--fs-xs) / 1 var(--f-ui);
+	cursor: pointer;
+	transition: background var(--t-1) var(--ease);
+}
+.mk-modus-fertig:hover {
+	background: var(--c-bg);
+}
+.mk-modus-fertig:focus-visible {
+	outline: 2px solid var(--c-accent);
+	outline-offset: 2px;
+}
+/* Meldungen rutschen unter das Band (PC) */
+@media (min-width: 901px) {
+	body.mk-modus-an .toast {
+		top: 70px;
+	}
+}
+body.mk-on .mk-modus,
+body.av-an .mk-modus {
+	display: none;
+}
+@media (max-width: 900px) {
+	/* Handy: Band ersetzt solange die Ansichten-Leiste unten (beim Markieren nicht gebraucht) */
+	body.mk-modus-an #avLeiste {
+		visibility: hidden;
+	}
+	.mk-modus {
+		top: auto;
+		bottom: 22px;
+		padding: 5px 5px 5px 12px;
+		gap: 8px;
+	}
+	.mk-modus small {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mk-modus {
+		transition: none;
+	}
+}
