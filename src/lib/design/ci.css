@@ -1453,3 +1453,14 @@ body.neu #rtFeat .oa-rt {
 	color: var(--c-muted);
 	border-color: var(--c-line-2);
 }
+
+/* ---------- Aktive Eingabefelder (Regel für die ganze Website) ----------
+   Textfelder (Klasse .inp – jedes neue Eingabefeld bekommt sie) zeigen beim Tippen KEINEN harten
+   Fokus-Rahmen (wirkte zu stark), sondern einen etwas kräftigeren Rand und einen zarten Schein.
+   Knöpfe, Schalter usw. behalten den deutlichen Tastatur-Rahmen. */
+.inp:focus-visible,
+.inp:focus {
+	outline: none;
+	border-color: var(--feld-aktiv-rand);
+	box-shadow: var(--feld-aktiv-schein);
+}

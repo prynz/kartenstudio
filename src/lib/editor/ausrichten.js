@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Markierungen ausrichten (wie Hilfslinien in Grafikprogrammen):
 //  • Beim Verschieben der Karte rastet eine Markierung an Hilfslinien ein – senkrechte Mitte,
-//    waagrechte Mitte, oberes Drittel. Eine Linie im Poster zeigt, woran gerade eingerastet ist.
+//    Mitte und Drittel (senkrecht wie waagrecht). Eine Linie im Poster zeigt, woran gerade eingerastet ist.
 //  • Beim Ziehen einer Markierung (Markierungsmodus) rastet sie an denselben Linien ein.
 //  • Ein Klick („Mitte“ / „Oberes Drittel“) schiebt die Karte samt Markierung sanft dorthin.
 // Alt-Taste beim Ziehen = ohne Einrasten. Alles in Kartenflächen-Koordinaten (Breite MW, Höhe MH).
@@ -11,9 +11,23 @@ import { geo, render, renderView } from './zeichnen.js';
 import { begin, clampView, commit } from './zustand.js';
 import { msg } from './ansicht.js';
 
-/** Waagrechte Linien als Anteil der Kartenhöhe */
-export const ZIELE = { mitte: 1 / 2, oben: 1 / 3 };
-const NAME = { 0.5: 'Mitte', [1 / 3]: 'Oberes Drittel' };
+/** Hilfslinien als Anteil der Kartenbreite (x) bzw. -höhe (y): Drittel-Regel + Mitte */
+export const LINIEN_X = [1 / 3, 1 / 2, 2 / 3];
+export const LINIEN_Y = [1 / 3, 1 / 2, 2 / 3];
+/** Ein-Klick-Positionen (Feld „Position im Poster“): Raster aus Dritteln und Mitte */
+export const ZIELE = {
+	'ol': { x: 1 / 3, y: 1 / 3, name: 'Oben links' },
+	'oben': { x: 1 / 2, y: 1 / 3, name: 'Oberes Drittel' },
+	'or': { x: 2 / 3, y: 1 / 3, name: 'Oben rechts' },
+	'links': { x: 1 / 3, y: 1 / 2, name: 'Linkes Drittel' },
+	'mitte': { x: 1 / 2, y: 1 / 2, name: 'Mitte' },
+	'rechts': { x: 2 / 3, y: 1 / 2, name: 'Rechtes Drittel' },
+	'ul': { x: 1 / 3, y: 2 / 3, name: 'Unten links' },
+	'unten': { x: 1 / 2, y: 2 / 3, name: 'Unteres Drittel' },
+	'ur': { x: 2 / 3, y: 2 / 3, name: 'Unten rechts' }
+};
+const NAME_X = (f) => (Math.abs(f - 0.5) < 1e-6 ? 'Mitte' : f < 0.5 ? 'Linkes Drittel' : 'Rechtes Drittel');
+const NAME_Y = (f) => (Math.abs(f - 0.5) < 1e-6 ? 'Mitte' : f < 0.5 ? 'Oberes Drittel' : 'Unteres Drittel');
 const FANG = 9; // Bildschirm-Pixel
 
 /** Bildschirm-Pixel je Poster-Einheit */
@@ -29,15 +43,22 @@ function sichtbarePins() {
 }
 /** Lage einer Markierung in der Kartenfläche bei Ansicht v */
 const lage = (p, v, MH) => ({ x: MW / 2 + (p.x - v.cx) * v.z, y: MH / 2 + (p.y - v.cy) * v.z });
+/** nächste Linie innerhalb tol @returns {{d:number,f:number}|null} */
+function naechste(wert, laenge, liste, tol, best = null) {
+	for (const f of liste) {
+		const d = laenge * f - wert;
+		if (Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, f };
+	}
+	return best;
+}
 
 /**
  * Karte beim Verschieben einrasten: ändert v (vor clampView aufrufen).
- * @returns {{x: boolean, y: number|null}} woran eingerastet wurde
+ * @returns {{x: number|null, y: number|null}} woran eingerastet wurde (Anteil)
  */
 export function fangKarte(v) {
 	const pins = sichtbarePins();
-	const r = { x: false, y: null };
-	if (!pins.length) return r;
+	if (!pins.length) return { x: null, y: null };
 	const MH = MW * v.a,
 		tol = FANG / skala();
 	let bx = null,
@@ -45,16 +66,13 @@ export function fangKarte(v) {
 	for (const p of pins) {
 		const l = lage(p, v, MH);
 		if (l.x < 0 || l.x > MW || l.y < 0 || l.y > MH) continue;
-		const dx = MW / 2 - l.x;
-		if (Math.abs(dx) < tol && (!bx || Math.abs(dx) < Math.abs(bx.d))) bx = { d: dx };
-		for (const f of Object.values(ZIELE)) {
-			const dy = MH * f - l.y;
-			if (Math.abs(dy) < tol && (!by || Math.abs(dy) < Math.abs(by.d))) by = { d: dy, f };
-		}
+		// Karte ziehen: nur Mittellinie senkrecht (sonst „klebt“ die Karte bei mehreren Markierungen)
+		bx = naechste(l.x, MW, [1 / 2], tol, bx);
+		by = naechste(l.y, MH, LINIEN_Y, tol, by);
 	}
 	if (bx) v.cx -= bx.d / v.z;
 	if (by) v.cy -= by.d / v.z;
-	return { x: !!bx, y: by ? by.f : null };
+	return { x: bx ? bx.f : null, y: by ? by.f : null };
 }
 
 /** Prüft nach clampView, ob die Linien noch stimmen (am Kartenrand kann der Ausschnitt nicht weiter) */
@@ -63,9 +81,9 @@ export function fangPruefen(f, v) {
 		MH = MW * v.a;
 	const ok = (fx, fy) => pins.some((p) => {
 		const l = lage(p, v, MH);
-		return (fx == null || Math.abs(l.x - MW / 2) < 0.5) && (fy == null || Math.abs(l.y - MH * fy) < 0.5);
+		return (fx == null || Math.abs(l.x - MW * fx) < 0.5) && (fy == null || Math.abs(l.y - MH * fy) < 0.5);
 	});
-	return { x: f.x && ok(true, null), y: f.y != null && ok(null, f.y) ? f.y : null };
+	return { x: f.x != null && ok(f.x, null) ? f.x : null, y: f.y != null && ok(null, f.y) ? f.y : null };
 }
 
 /** Markierung beim Ziehen einrasten (Karte steht): ändert P */
@@ -74,21 +92,11 @@ export function fangPin(P) {
 		MH = MW * v.a,
 		tol = FANG / skala(),
 		l = lage(P, v, MH);
-	const r = { x: false, y: null };
-	if (Math.abs(l.x - MW / 2) < tol) {
-		P.x = v.cx;
-		r.x = true;
-	}
-	let best = null;
-	for (const f of Object.values(ZIELE)) {
-		const d = MH * f - l.y;
-		if (Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, f };
-	}
-	if (best) {
-		P.y = v.cy + (MH * best.f - MH / 2) / v.z;
-		r.y = best.f;
-	}
-	return r;
+	const bx = naechste(l.x, MW, LINIEN_X, tol),
+		by = naechste(l.y, MH, LINIEN_Y, tol);
+	if (bx) P.x = v.cx + (MW * bx.f - MW / 2) / v.z;
+	if (by) P.y = v.cy + (MH * by.f - MH / 2) / v.z;
+	return { x: bx ? bx.f : null, y: by ? by.f : null };
 }
 
 /* ---------- Hilfslinien im Poster ---------- */
@@ -101,12 +109,12 @@ function ebene() {
 		el = document.createElement('div');
 		el.className = 'hilfslinien';
 		el.setAttribute('aria-hidden', 'true');
-		el.innerHTML = '<i class="hl-v"></i><i class="hl-h"><span></span></i>';
+		el.innerHTML = '<i class="hl-v"><span></span></i><i class="hl-h"><span></span></i>';
 		h.appendChild(el);
 	}
 	return el;
 }
-/** Linien zeigen (x: senkrechte Mitte, y: Anteil der Höhe) – ohne Treffer ausblenden */
+/** Linien zeigen (x/y: Anteil der Breite/Höhe) – ohne Treffer ausblenden */
 export function linien(f) {
 	const e = ebene();
 	if (!e) return;
@@ -124,12 +132,16 @@ export function linien(f) {
 		H = b.y - a.y;
 	const v = e.children[0],
 		w = e.children[1];
-	v.classList.toggle('an', !!(f && f.x));
+	v.classList.toggle('an', !!(f && f.x != null));
 	w.classList.toggle('an', !!(f && f.y != null));
-	v.style.cssText = `left:${L + W / 2}px;top:${T}px;height:${H}px`;
+	if (f && f.x != null) {
+		v.style.cssText = `left:${L + W * f.x}px;top:${T}px;height:${H}px`;
+		// Schild nur, wenn es nicht schon die waagrechte Linie gleich benennt
+		v.firstElementChild.textContent = f.x === 0.5 && f.y != null ? '' : NAME_X(f.x);
+	}
 	if (f && f.y != null) {
 		w.style.cssText = `left:${L}px;top:${T + H * f.y}px;width:${W}px`;
-		w.firstElementChild.textContent = NAME[f.y] || '';
+		w.firstElementChild.textContent = NAME_Y(f.y);
 	}
 }
 export function linienAus(nach = 0) {
@@ -139,14 +151,16 @@ export function linienAus(nach = 0) {
 
 /* ---------- Ein Klick: Markierung an eine Stelle bringen ---------- */
 let anim = 0;
-/** @param {number} i Markierung @param {'mitte'|'oben'} wo */
+/** @param {number} i Markierung @param {keyof typeof ZIELE} wo */
 export function ausrichten(i, wo = 'mitte') {
 	const P = app.S && app.S.pins && app.S.pins[i];
 	if (!P) return;
 	const v0 = { ...app.S.view },
 		MH = MW * v0.a,
-		fy = ZIELE[wo] ?? 0.5;
-	const ziel = { ...v0, cx: +P.x, cy: +P.y - (MH * fy - MH / 2) / v0.z };
+		Z = ZIELE[wo] || ZIELE.mitte,
+		fx = Z.x,
+		fy = Z.y;
+	const ziel = { ...v0, cx: +P.x - (MW * fx - MW / 2) / v0.z, cy: +P.y - (MH * fy - MH / 2) / v0.z };
 	clampView(ziel);
 	begin();
 	cancelAnimationFrame(anim);
@@ -162,9 +176,9 @@ export function ausrichten(i, wo = 'mitte') {
 			app.S.view = ziel;
 			render();
 			commit();
-			const f = fangPruefen({ x: true, y: fy }, ziel);
+			const f = fangPruefen({ x: fx, y: fy }, ziel);
 			linien(f);
-			if (!f.x || f.y == null) msg('Am Rand der Karte – näher heranzoomen, dann passt es genau', 'ok');
+			if (f.x == null || f.y == null) msg('Am Rand der Karte – näher heranzoomen, dann passt es genau', 'ok');
 			linienAus(1400);
 		}
 	};

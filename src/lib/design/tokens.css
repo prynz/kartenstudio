@@ -56,6 +56,9 @@
 	--sh-2: 0 6px 18px rgba(27, 42, 35, 0.08), 0 1px 3px rgba(27, 42, 35, 0.05);
 	--sh-3: 0 18px 48px rgba(27, 42, 35, 0.14), 0 4px 12px rgba(27, 42, 35, 0.06);
 	--ring: 0 0 0 3px rgba(31, 61, 50, 0.16);
+	/* Aktive Eingabefelder (Regel für die ganze Website): Rand leicht kräftiger + zarter Schein, kein harter Rahmen */
+	--feld-aktiv-rand: color-mix(in srgb, var(--c-primary) 28%, var(--c-line-2));
+	--feld-aktiv-schein: 0 0 0 3px color-mix(in srgb, var(--c-primary) 6%, transparent);
 
 	/* ---------- Bewegung ---------- */
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);

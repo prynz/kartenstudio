@@ -36,18 +36,87 @@ function bandSync(an) {
 		band.setAttribute('role', 'status');
 		band.innerHTML =
 			'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>' +
-			'<span><b>Markierungsmodus</b><small>Symbole ziehen zum Verschieben · Karte steht still</small></span>' +
+			'<span class="mk-modus-text"><b>Markierungsmodus</b><small>Symbole ziehen zum Verschieben</small></span>' +
+			// gehört zum Modus: zeigt, dass die Karte dabei gesperrt ist (gleicher Zustand wie das Schloss am Poster)
+			'<button type="button" class="mk-sperre" aria-pressed="true">' +
+			'<svg class="ms-zu" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="ms-auf" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>' +
+			'<span class="ms-text">Karte gesperrt</span></button>' +
 			'<button type="button" class="mk-modus-fertig">Fertig</button>';
-		band.querySelector('button').addEventListener('click', (e) => {
+		band.querySelector('.mk-modus-fertig').addEventListener('click', (e) => {
 			e.stopPropagation();
 			modusBeenden();
+		});
+		band.querySelector('.mk-sperre').addEventListener('click', (e) => {
+			e.stopPropagation();
+			sperreUmschalten();
 		});
 		st.appendChild(band);
 	}
 	band.classList.toggle('da', an);
 	band.setAttribute('aria-hidden', String(!an));
-	band.querySelector('button').tabIndex = an ? 0 : -1;
+	band.querySelectorAll('button').forEach((b) => (b.tabIndex = an ? 0 : -1));
 	document.body.classList.toggle('mk-modus-an', an);
+	const fest = karteGesperrt();
+	const k = band.querySelector('.mk-sperre');
+	k.classList.toggle('frei', !fest);
+	k.setAttribute('aria-pressed', String(fest));
+	k.querySelector('.ms-text').textContent = fest ? 'Karte gesperrt' : 'Karte frei';
+	k.title = fest ? 'Karte ist gesperrt, solange du markierst – antippen zum Lösen' : 'Karte bewegt sich mit – antippen zum Sperren';
+}
+
+/* ---------- Hinweis am Schloss (statt einer Meldung oben) ---------- */
+/** @type {HTMLElement|null} */
+let hinweis = null;
+let hinweisWeg = 0;
+/**
+ * Kurzer Hinweis „Karte gesperrt“ als Sprechblase direkt am Schloss-Knopf: hell (anders als das grüne
+ * Markierungsband), fest über allem (wird nie vom Poster verdeckt), zeigt auf den Knopf, der die Sperre löst.
+ */
+export function sperrHinweis() {
+	const knopf = document.querySelector('.pm-sperre');
+	if (knopf) {
+		knopf.classList.remove('puls');
+		void (/** @type {HTMLElement} */ (knopf).offsetWidth);
+		knopf.classList.add('puls');
+	}
+	// im Markierungsmodus: das Schloss im Band wackelt kurz – kein zweites Banner
+	if (band && band.classList.contains('da')) {
+		const k = band.querySelector('.mk-sperre');
+		k.classList.remove('wackeln');
+		void k.offsetWidth;
+		k.classList.add('wackeln');
+		return;
+	}
+	const r = knopf && knopf.getBoundingClientRect();
+	if (!r || !r.width) return;
+	if (!hinweis) {
+		hinweis = document.createElement('div');
+		hinweis.className = 'sperr-hinweis';
+		hinweis.setAttribute('role', 'status');
+		hinweis.innerHTML =
+			'<span class="sh-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>' +
+			'<span class="sh-text"><b>Karte gesperrt</b><small>Schloss antippen, um die Karte wieder zu bewegen</small></span>';
+		document.body.appendChild(hinweis);
+	}
+	const h = hinweis;
+	h.classList.remove('unten');
+	h.style.left = h.style.top = '0px';
+	h.classList.add('mess');
+	const b = h.getBoundingClientRect();
+	h.classList.remove('mess');
+	// rechts neben dem Schloss (Pfeil zeigt darauf), sonst darunter (schmale Bildschirme)
+	if (r.right + 12 + b.width <= innerWidth - 8) {
+		h.style.left = r.right + 12 + 'px';
+		h.style.top = Math.max(8, r.top + r.height / 2 - b.height / 2) + 'px';
+	} else {
+		h.classList.add('unten');
+		h.style.left = Math.max(8, Math.min(r.left - 6, innerWidth - b.width - 8)) + 'px';
+		h.style.top = r.bottom + 12 + 'px';
+		h.style.setProperty('--pfeil-x', Math.max(14, r.left + r.width / 2 - Math.max(8, Math.min(r.left - 6, innerWidth - b.width - 8))) + 'px');
+	}
+	requestAnimationFrame(() => h.classList.add('da'));
+	clearTimeout(hinweisWeg);
+	hinweisWeg = window.setTimeout(() => h.classList.remove('da'), 3800);
 }
 
 /** Darf die Karte gerade NICHT bewegt werden? */

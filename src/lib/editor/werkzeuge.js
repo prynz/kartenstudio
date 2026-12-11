@@ -4,11 +4,11 @@
 // Die eigentliche Karten-Logik (was liegt unter dem Zeiger, Färben, Standort-Punkt) steckt in neu.js.
 import './werkzeuge.css';
 import { app as appUntyped } from './app.js';
-import { change, clampView } from './zustand.js';
-import { render, PIN_SHAPES } from './zeichnen.js';
+import { change, clampView, begin, commit } from './zustand.js';
+import { render, PIN_SHAPES, geo } from './zeichnen.js';
 import { toSvg, svgToMap } from './bedienung.js';
 import { msg } from './ansicht.js';
-import { ausrichten } from './ausrichten.js';
+import { ausrichten, ZIELE } from './ausrichten.js';
 import { liveAn, trefferBei, faerbenBei, entfernenBei, markeFaerben, markeEntfernen, standortZeigen, standortSichtbar, kartenXY } from './neu.js';
 
 /** @type {any} */
@@ -152,7 +152,16 @@ function beschriftung(i, cx, cy, neu = false, fokus = true) {
 	schliessen();
 	const el = document.createElement('div');
 	el.className = 'wp-pop wp-text';
-	el.innerHTML = `<label>${neu ? 'Beschriftung (optional)' : 'Beschriftung'}<input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label><div class="wp-ausr"><span>Karte ausrichten</span><button type="button" data-ausr="mitte" title="Markierung genau in die Mitte des Posters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 12h17" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>Mitte</button><button type="button" data-ausr="oben" title="Markierung mittig ins obere Drittel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 9.2h17" stroke-dasharray="2 2"/><circle cx="12" cy="9.2" r="2.2" fill="currentColor" stroke="none"/></svg>Oberes Drittel</button></div><small>Markierung ziehen = verschieben · Enter übernimmt</small>`;
+	// Mini-Poster mit den Ein-Klick-Positionen (Drittel + Mitte) im Seitenverhältnis der Kartenfläche
+	const g = geo();
+	const rw = 72,
+		rh = Math.round(Math.max(60, Math.min(96, rw * (g.MH / 1004))));
+	const punkte = Object.entries(ZIELE)
+		.map(([k, z]) => `<button type="button" data-ausr="${k}" title="${z.name}" aria-label="Markierung nach: ${z.name}"><i></i></button>`)
+		.join('');
+	el.innerHTML = `<label class="wp-feld"><span>${neu ? 'Beschriftung <em>optional</em>' : 'Beschriftung'}</span><input class="inp" type="text" maxlength="40" placeholder="z. B. Hier haben wir uns kennengelernt" autocomplete="off"></label>
+<div class="wp-pos"><div class="wp-raster" style="width:${rw}px;height:${rh}px" role="group" aria-label="Position im Poster">${punkte}</div><div class="wp-pos-text"><b>Position im Poster</b><span data-pos-name>Punkt antippen – die Karte rückt die Markierung dorthin.</span></div></div>
+${tastenHilfe()}`;
 	const inp = /** @type {HTMLInputElement} */ (el.querySelector('input'));
 	inp.value = p.label || '';
 	let fertig = false;
@@ -167,6 +176,7 @@ function beschriftung(i, cx, cy, neu = false, fokus = true) {
 		}
 		if (popup === el) schliessen();
 	};
+	const vorher = inp.value;
 	inp.onkeydown = (e) => {
 		e.stopPropagation();
 		if (e.key === 'Enter') ok();
@@ -174,18 +184,33 @@ function beschriftung(i, cx, cy, neu = false, fokus = true) {
 			fertig = true;
 			if (popup === el) schliessen();
 		}
+		// Rückgängig: solange nichts getippt wurde, gilt es fürs Poster (sonst für den Text im Feld)
+		else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') && inp.value === vorher) {
+			e.preventDefault();
+			fertig = true;
+			schliessen();
+			document.getElementById(e.shiftKey || e.key.toLowerCase() === 'y' ? 'redo' : 'undo')?.click();
+		}
+		// Entf im leeren Feld = Markierung löschen; Alt+Pfeile, Strg+D wirken auch beim Tippen
+		else if (pinTaste(e, i, true)) e.preventDefault();
 	};
 	inp.onblur = () => setTimeout(ok, 0);
 	// Ausrichten: pointerdown statt click (das Feld darf vorher nicht durch blur zugehen)
-	el.querySelectorAll('[data-ausr]').forEach((b) =>
+	const name = /** @type {HTMLElement} */ (el.querySelector('[data-pos-name]'));
+	const satz = name.textContent;
+	el.querySelectorAll('[data-ausr]').forEach((b) => {
+		const k = /** @type {keyof typeof ZIELE} */ (/** @type {HTMLElement} */ (b).dataset.ausr);
 		b.addEventListener('pointerdown', (e) => {
 			e.preventDefault();
 			ok();
-			ausrichten(i, /** @type {any} */ (/** @type {HTMLElement} */ (b).dataset.ausr));
-		})
-	);
+			ausrichten(i, k);
+		});
+		b.addEventListener('pointerenter', () => (name.textContent = ZIELE[k].name));
+		b.addEventListener('pointerleave', () => (name.textContent = satz));
+	});
 	zeigenNebenPin(el, i, cx, cy);
 	pinWaehlen(i); // erst nach zeigen() – das schließt vorher alles (und hebt die Auswahl auf)
+	loeschKnopf(i);
 	if (fokus) setTimeout(() => inp.focus(), 30);
 }
 
@@ -204,6 +229,153 @@ function zeigenNebenPin(el, i, cx, cy) {
 	el.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
 }
 
+/* ---------- Tastenkürzel für die gewählte Markierung (PC) ---------- */
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const STRG = MAC ? '⌘' : 'Strg';
+/** Übersicht unten im Feld: am PC die Tastenkürzel, mit dem Finger nur der Hinweis zum Ziehen */
+function tastenHilfe() {
+	if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return '<small class="wp-tipp">Markierung ziehen = verschieben</small>';
+	const k = (/** @type {string} */ t) => `<kbd>${t}</kbd>`;
+	const zeilen = [
+		[k('Enter'), 'übernehmen'],
+		[k('Esc'), 'schließen'],
+		[k('Entf'), 'löschen'],
+		[k(STRG) + k('D'), 'duplizieren'],
+		[k(STRG) + k('Z'), 'rückgängig'],
+		[k(STRG) + k(MAC ? '⇧' : 'Y') + (MAC ? k('Z') : ''), 'wiederholen'],
+		[k('Alt') + k('←↑↓→'), 'verschieben <i>· mit ⇧ weiter</i>', 'breit']
+	];
+	return `<div class="wp-tasten" aria-label="Tastenkürzel">${zeilen.map(([t, w, b]) => `<span${b ? ' class="breit"' : ''}>${t}<em>${w}</em></span>`).join('')}</div>`;
+}
+
+let schiebtSeit = 0;
+/** Bildschirm-Versatz (Pixel) → Versatz in Kartenkoordinaten @param {number} dx @param {number} dy */
+function kartenVersatz(dx, dy) {
+	const a = svgToMap(toSvg(200, 200)),
+		b = svgToMap(toSvg(200 + dx, 200 + dy));
+	return { x: b.x - a.x, y: b.y - a.y };
+}
+/**
+ * Tastenkürzel auf die gewählte Markierung anwenden.
+ * @param {KeyboardEvent} e @param {number} i @param {boolean} imFeld Fokus liegt im Beschriftungsfeld
+ * @returns {boolean} erledigt
+ */
+function pinTaste(e, i, imFeld) {
+	const S = app.S;
+	const p = S && S.pins && S.pins[i];
+	if (!p) return false;
+	const strg = e.ctrlKey || e.metaKey;
+	const feld = /** @type {HTMLInputElement|null} */ (popup && popup.querySelector('input'));
+	// Löschen: außerhalb des Feldes Entf/Rücktaste, im Feld nur Entf bei leerem Text
+	if ((e.key === 'Delete' && (!imFeld || !(feld && feld.value))) || (e.key === 'Backspace' && !imFeld)) {
+		pinLoeschen(i);
+		return true;
+	}
+	if (strg && e.key.toLowerCase() === 'd') {
+		if (S.pins.length >= 20) {
+			msg('Höchstens 20 Markierungen', 'err');
+			return true;
+		}
+		// Kopie leicht versetzt (18 Bildschirm-Pixel schräg unten rechts)
+		const d = kartenVersatz(18, 18);
+		change(() => S.pins.push({ ...p, x: +(+p.x + d.x).toFixed(2), y: +(+p.y + d.y).toFixed(2) }));
+		const n = S.pins.length - 1;
+		const ng = document.querySelector(`#poster [data-pin="${n}"]`);
+		const nr = ng && ng.getBoundingClientRect();
+		beschriftung(n, nr ? (nr.left + nr.right) / 2 : 0, nr ? (nr.top + nr.bottom) / 2 : 0, false, true);
+		msg('Markierung dupliziert', 'ok');
+		return true;
+	}
+	const pfeil = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+	if (pfeil && (e.altKey || !imFeld)) {
+		const schritt = e.shiftKey ? 10 : 2; // Bildschirm-Pixel
+		const d = kartenVersatz(pfeil[0] * schritt, pfeil[1] * schritt);
+		const m = { x: +p.x + d.x, y: +p.y + d.y };
+		// mehrere Tastendrücke kurz hintereinander = ein Rückgängig-Schritt
+		if (!schiebtSeit) begin();
+		clearTimeout(schiebtSeit);
+		schiebtSeit = window.setTimeout(() => {
+			schiebtSeit = 0;
+			commit();
+		}, 500);
+		S.pins[i] = { ...p, x: +m.x.toFixed(3), y: +m.y.toFixed(3) };
+		render();
+		nachfuehren(i);
+		return true;
+	}
+	return false;
+}
+
+/** Feld und Mülleimer folgen der Markierung (nach Verschieben per Tastatur) @param {number} i */
+function nachfuehren(i) {
+	const g = document.querySelector(`#poster [data-pin="${i}"]`);
+	if (!g) return;
+	g.classList.add('pin-gewaehlt');
+	if (popup) {
+		const r = g.getBoundingClientRect();
+		const h = popup.getBoundingClientRect().height,
+			w = popup.getBoundingClientRect().width;
+		const unten = r.bottom + 12,
+			oben = r.top - 12 - h;
+		const y = unten + h <= innerHeight - 8 || oben < 8 ? unten : oben;
+		popup.style.left = Math.max(8, Math.min((r.left + r.right) / 2 - w / 2, innerWidth - w - 8)) + 'px';
+		popup.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
+	}
+	if (weg) loeschKnopf(i);
+}
+
+/** Markierung löschen (Mülleimer, Entf) @param {number} i */
+function pinLoeschen(i) {
+	const S = app.S;
+	if (!S || !S.pins || !S.pins[i]) return;
+	// offenes Feld ohne Speichern schließen, dann löschen
+	if (popup) {
+		const alt = popup;
+		popup = null;
+		alt.remove();
+	}
+	app.pinGewaehlt = null;
+	change(() => S.pins.splice(i, 1));
+	weg?.remove();
+	weg = null;
+	msg('Markierung gelöscht – ' + STRG + '+Z holt sie zurück', 'ok');
+}
+
+/* ---------- Löschen direkt an der Markierung ---------- */
+/** @type {HTMLButtonElement|null} */
+let weg = null;
+/** Kleiner Mülleimer oben rechts an der gewählten Markierung @param {number} i */
+function loeschKnopf(i) {
+	weg?.remove();
+	const g = document.querySelector(`#poster [data-pin="${i}"]`);
+	if (!g) return;
+	// Maße ohne Auswahlring/Lichthof: das eigentliche Symbol
+	const sym = /** @type {SVGGraphicsElement} */ (g.querySelector('path, circle, polygon') || g);
+	const r = sym.getBoundingClientRect();
+	const b = document.createElement('button');
+	b.type = 'button';
+	b.className = 'wp-pin-weg';
+	b.title = 'Markierung löschen';
+	b.setAttribute('aria-label', 'Markierung löschen');
+	b.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7"/></svg>';
+	// oben rechts am Symbol, knapp außerhalb (überdeckt es nicht, greift sich leicht)
+	// wie ein Abzeichen: Mitte auf dem Auswahlring schräg oben rechts
+	const d = matchMedia('(pointer: coarse)').matches ? 32 : 24;
+	const mx = r.right + 5,
+		my = r.top - 5;
+	b.style.left = Math.min(innerWidth - d - 4, mx - d / 2) + 'px';
+	b.style.top = Math.max(4, my - d / 2) + 'px';
+	b.addEventListener('pointerdown', (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		pinLoeschen(i);
+	});
+	b.title = 'Markierung löschen (Entf)';
+	document.body.appendChild(b);
+	weg = b;
+	requestAnimationFrame(() => b.classList.add('da'));
+}
+
 /* ---------- Popups (Farbe, Form, Rechtsklick) ---------- */
 /** @param {HTMLElement} el @param {number} x @param {number} y */
 function zeigen(el, x, y) {
@@ -218,6 +390,8 @@ function zeigen(el, x, y) {
 function schliessen() {
 	if (popup) popup.remove();
 	popup = null;
+	weg?.remove();
+	weg = null;
 	if (app.pinGewaehlt != null) pinWaehlen(null);
 }
 
@@ -444,10 +618,12 @@ export function initWerkzeuge() {
 					alt.querySelector('input')?.blur();
 					alt.remove();
 				}
+				weg?.remove();
+				weg = null;
 				pinWaehlen(Number(/** @type {HTMLElement} */ (pe).dataset.pin), false);
 				return;
 			}
-			if ((popup || app.pinGewaehlt != null) && !(popup && popup.contains(t)) && !leiste.contains(t)) schliessen();
+			if ((popup || app.pinGewaehlt != null) && !(popup && popup.contains(t)) && !t.closest('.wp-pin-weg') && !leiste.contains(t)) schliessen();
 		},
 		true
 	);
@@ -457,9 +633,16 @@ export function initWerkzeuge() {
 	document.addEventListener(
 		'keydown',
 		(e) => {
-			if (!liveAn() || !app.DATA || e.ctrlKey || e.metaKey || e.altKey) return;
 			const t = /** @type {HTMLElement} */ (e.target);
-			if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+			const tippt = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+			// gewählte Markierung (Feld offen, Fokus nicht im Text): Entf, Pfeile, Strg+D
+			if (liveAn() && !tippt && app.pinGewaehlt != null && popup && pinTaste(e, app.pinGewaehlt, false)) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				return;
+			}
+			if (!liveAn() || !app.DATA || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (tippt) return;
 			if (document.getElementById('landing') && !document.getElementById('landing')?.classList.contains('hidden')) return;
 			const k = e.key.toLowerCase();
 			if (e.key === 'Escape' && popup) {

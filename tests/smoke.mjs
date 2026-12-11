@@ -1666,6 +1666,12 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await page.mouse.click(q.x, q.y);
 	await page.waitForTimeout(400);
 	ok(!!(await page.$('#ebListe [data-id="pins"].offen')) && (await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), 'Symbol antippen öffnet den Markierungsmodus (Band oben)');
+	ok((await page.$eval('.mk-modus .mk-sperre', (e) => e.textContent)) === 'Karte gesperrt', 'Band zeigt das Schloss „Karte gesperrt“');
+	await page.click('.mk-modus .mk-sperre');
+	await page.waitForTimeout(200);
+	ok((await page.$eval('.mk-modus .mk-sperre', (e) => e.textContent)) === 'Karte frei' && !(await page.evaluate(() => document.body.classList.contains('karte-fest'))), 'Schloss im Band löst die Karte');
+	await page.click('.mk-modus .mk-sperre');
+	await page.waitForTimeout(200);
 	await page.click('.mk-modus-fertig');
 	await page.waitForTimeout(300);
 	ok(!(await page.$('#ebListe [data-id="pins"].offen')) && !(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), '„Fertig“ im Band beendet den Markierungsmodus');
@@ -1786,6 +1792,42 @@ await run('Neuer Editor: Markierung ausrichten (Hilfslinien)', { viewport: { wid
 	const p3 = await mitte('#poster [data-pin="0"]');
 	ok(!!(p3 && p2 && Math.abs(p3.y - p2.y) > 20), 'Ausrichten ist rückgängig machbar');
 	await page.screenshot({ path: 'test-results/ausrichten.png' });
+	// weitere Positionen: unten rechts (Drittel-Regel)
+	const p4 = await mitte('#poster [data-pin="0"]');
+	if (p4) await page.mouse.click(p4.x, p4.y);
+	await page.waitForSelector('.wp-text [data-ausr="ur"]', { timeout: 3000 });
+	await page.click('.wp-text [data-ausr="ur"]');
+	await page.waitForTimeout(700);
+	ok((await page.textContent('.hilfslinien .hl-h span')) === 'Unteres Drittel' && (await page.textContent('.hilfslinien .hl-v span')) === 'Rechtes Drittel', 'Position „Unten rechts“ zeigt Unteres + Rechtes Drittel');
+	// Löschen direkt an der Markierung
+	await page.waitForTimeout(1500);
+	const p5 = await mitte('#poster [data-pin="0"]');
+	if (p5) await page.mouse.click(p5.x, p5.y);
+	await page.waitForSelector('.wp-pin-weg.da', { timeout: 3000 });
+	const wb = await page.locator('.wp-pin-weg').boundingBox();
+	ok(!!(wb && p5 && wb.x > p5.x - 4 && wb.y + wb.height < p5.y + 4 && Math.hypot(wb.x - p5.x, wb.y - p5.y) < 60), 'Mülleimer erscheint oben rechts an der Markierung');
+	await page.click('.wp-pin-weg');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#poster [data-pin]')).length === 0 && !(await page.$('.wp-text')), 'Mülleimer löscht die Markierung (Feld geht zu)');
+	await page.keyboard.press('Control+z');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#poster [data-pin]')).length === 1, 'Löschen ist rückgängig machbar');
+	// Tastenkürzel (PC): Übersicht im Feld, Strg+D, Alt+Pfeile, Entf
+	const p6 = await mitte('#poster [data-pin="0"]');
+	if (p6) await page.mouse.click(p6.x, p6.y);
+	await page.waitForSelector('.wp-text .wp-tasten', { timeout: 3000 });
+	ok(((await page.textContent('.wp-text .wp-tasten')) || '').includes('duplizieren'), 'Feld zeigt am PC die Tastenkürzel');
+	await page.keyboard.press('Control+d');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#poster [data-pin]')).length === 2, 'Strg+D dupliziert die Markierung');
+	const q0 = await mitte('#poster [data-pin="1"] path');
+	for (let k = 0; k < 5; k++) await page.keyboard.press('Alt+ArrowRight');
+	await page.waitForTimeout(200);
+	const q1 = await mitte('#poster [data-pin="1"] path');
+	ok(!!(q0 && q1 && q1.x - q0.x > 6 && Math.abs(q1.y - q0.y) < 2), 'Alt+Pfeil verschiebt die Markierung');
+	await page.keyboard.press('Delete');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#poster [data-pin]')).length === 1, 'Entf (leeres Feld) löscht die gewählte Markierung');
 });
 
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {

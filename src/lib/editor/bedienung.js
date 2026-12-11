@@ -7,12 +7,12 @@ import { begin, change, clampView, commit, defView, eff, vLimits, visRect } from
 import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
-import { karteGesperrt, markierModus } from './sperre.js';
+import { karteGesperrt, markierModus, sperrHinweis } from './sperre.js';
 import { istNeu } from './modus.js';
 import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
 import { fangKarte, fangPin, fangPruefen, linien, linienAus } from './ausrichten.js';
 
-let sperrHinweis = 0;
+let sperrZeit = 0;
 
 /** Markierungsmodus öffnen und die angetippte Markierung kurz aufleuchten lassen */
 function markierModusOeffnen(i) {
@@ -306,9 +306,9 @@ export function initEditorBedienung() {
     if (!app.drag.moved && Math.hypot(dx, dy) > 4) app.drag.moved = true;
     if (!app.drag.moved) return;
     if (app.drag.fest) {
-      if (Date.now() - sperrHinweis > 6000) {
-        sperrHinweis = Date.now();
-        msg('Karte ist gesperrt – Markierung anfassen zum Verschieben, Schloss oben links löst die Karte', 'ok');
+      if (Date.now() - sperrZeit > 3000) {
+        sperrZeit = Date.now();
+        sperrHinweis();
       }
       return;
     }
