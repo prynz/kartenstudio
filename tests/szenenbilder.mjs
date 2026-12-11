@@ -50,7 +50,8 @@ if (!process.env.NUR || process.env.NUR === 'stil') {
 	await page.waitForSelector('#lresults button', { timeout: 30000 });
 	await page.click('#lresults button');
 	await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
-	await page.click('#wzSteps button[data-step="stil"]');
+	await page.waitForFunction(() => typeof (/** @type {any} */ (window)).__bereich === 'function');
+	await page.evaluate(() => (/** @type {any} */ (window)).__bereich('stil'));
 	await page.evaluate(() => document.querySelector('#wzUmfang [data-z="kern"]')?.click());
 	await page.waitForTimeout(800);
 	const p = await page.locator('#poster').boundingBox();
