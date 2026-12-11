@@ -73,6 +73,10 @@ export const LIVE_STILE = [
 		id: 'abendblau', name: 'Abendblau', desc: 'Hellblaue Straßen auf Nachtblau, Flüsse in leuchtender Koralle, Parks in Altrosa – modern und edel.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: '', papier: '#2b3954', schrift: '#a9cff3',
 		farben: { bg: '#2b3954', gruen: '#6b5671', wasser: '#f2685c', fluss: '#f2685c', haus: null, hausRand: null, haupt: '#bcdcfb', mittel: '#a9cff3', neben: '#93bde6', weg: '#5f7ea6', bahn: '#7a9bc4', grenze: '#5f7ea6', hoehe: 'rgba(169,207,243,.25)', b: { haupt: 1.05, neben: 1.1, weg: 1.2 } }
 	},
+	{
+		id: 'kueste', name: 'Küste', desc: 'Zartes Pfirsich-Land, Meer und Seen in sanftem Türkis, Straßen in Koralle, Grenzen strichpunktiert – leicht und sommerlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#1c1c1c',
+		farben: { bg: '#fcefe5', gruen: null, wasser: '#a5cfbf', wasserRand: '#6ea893', fluss: '#8cc3ae', parkRand: '#4d5b56', haus: null, hausRand: '#efc4b2', haupt: '#e07f68', mittel: '#e8988a', neben: '#eeb3a3', weg: '#f2c8ba', bahn: '#cfa797', grenze: '#4d5352', grenzeStrich: [6, 2.2, 0.6, 2.2], hoehe: 'rgba(100,150,130,.45)', b: { haupt: 0.85, mittel: 0.9, neben: 0.85, weg: 1, haus: 0.8 } }
+	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
 		id: 'topoNacht', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',

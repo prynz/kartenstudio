@@ -66,6 +66,15 @@ export const DESIGNS = {
 		title: { size: 70, ls: 22, font: 'SgMD' },
 		sub: { size: 22, ls: 4, font: 'SgMD' }
 	},
+	// Karte läuft unten ganz in Weiß aus, fetter weit gesperrter Titel, Untertitel zwischen zwei Linien
+	'tl-linien': {
+		name: 'Mit Linien', desc: 'Karte bis an den Rand, läuft unten in Weiß aus – fetter Titel, Untertitel zwischen zwei Linien.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', fade: true, fadeVoll: true, subLinien: true, coords: true, koordKurz: true },
+		title: { size: 76, ls: 14, font: 'SgXB' },
+		sub: { size: 24, ls: 8, font: 'SgMD' },
+		gap: 22
+	},
 	'tl-oben': {
 		name: 'Oben auf der Karte', desc: 'Karte bis an den Rand, Text oben auf der Karte.', nurNeu: true,
 		frame: { w: 0, r: 0, pad: 0 },

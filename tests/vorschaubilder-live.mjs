@@ -21,7 +21,8 @@ await page.click('#lgo');
 await page.waitForSelector('#lresults button', { timeout: 30000 });
 await page.click('#lresults button');
 await page.waitForSelector('#liveKarte canvas', { timeout: 60000 });
-await page.click('#wzSteps button[data-step="stil"]');
+await page.waitForFunction(() => typeof (/** @type {any} */ (window)).__bereich === 'function');
+await page.evaluate(() => (/** @type {any} */ (window)).__bereich('stil'));
 // etwas hineinzoomen, damit Häuser und Straßen gut zu sehen sind
 await page.evaluate(() => document.querySelector('#wzUmfang [data-z="kern"]')?.click());
 await page.waitForTimeout(800);

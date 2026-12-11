@@ -14,7 +14,8 @@ import { KONFIG } from '../konfig.js';
  *   bahn: string, grenze: string, hoehe: string,
  *   b?: { haupt?: number, mittel?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
  *   topo?: { fein: string, mittel: string, haupt: string, b?: number, strich?: boolean },
- *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>
+ *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>,
+ *   grenzeStrich?: number[], parkRand?: string
  * }} Farben
  */
 
@@ -78,6 +79,8 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', L.gruenKlassen || ['grass', 'wood']]], paint: { 'fill-color': L.gruen } });
 		layers.push({ id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': L.gruen } });
 	}
+	// Schutzgebiete/Nationalparks nur als feiner Umriss (Stil „Küste“)
+	if (L.parkRand) layers.push({ id: 'park-rand', type: 'line', source: 'omt', 'source-layer': 'park', layout: { 'line-join': 'round' }, paint: { 'line-color': L.parkRand, 'line-width': breite([[4, 0.35], [10, 0.7], [14, 1.1]]), 'line-opacity': 0.7 } });
 	// „Mosaik“: Nutzungsflächen (Gewerbe, Schulen, Friedhöfe …) als bunte Blöcke
 	if (L.flaechen) {
 		const k = Object.keys(L.flaechen);
@@ -88,9 +91,9 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 	layers.push(
 		{ id: 'fluss', type: 'line', source: 'omt', 'source-layer': 'waterway', layout: { 'line-cap': 'round' }, paint: { 'line-color': L.fluss, 'line-width': breite([[10, 0.6], [14, 1.6], [18, 5]]) } },
 		// Bundesländer/Regionen: zart gestrichelt, nur in der Übersicht (ganzes Land/Bundesland)
-		{ id: 'regionen', type: 'line', source: 'omt', 'source-layer': 'boundary', maxzoom: 10, filter: ['all', ['in', ['get', 'admin_level'], ['literal', [3, 4]]], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': L.grenze, 'line-dasharray': [3, 2], 'line-width': breite([[3, 0.5], [9, 0.9]]) } },
+		{ id: 'regionen', type: 'line', source: 'omt', 'source-layer': 'boundary', maxzoom: 10, filter: ['all', ['in', ['get', 'admin_level'], ['literal', [3, 4]]], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': L.grenze, 'line-dasharray': L.grenzeStrich || [3, 2], 'line-width': breite([[3, 0.5], [9, 0.9]], L.grenzeStrich ? 1.4 : 1) } },
 		// Landesgrenzen (nur an Land) – damit ganze Länder erkennbar sind; im Stadtmaßstab kaum sichtbar
-		{ id: 'grenzen', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': L.grenze, 'line-width': breite([[3, 0.6], [8, 1.2], [14, 1.6]]) } }
+		{ id: 'grenzen', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['<=', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': L.grenze, 'line-width': breite([[3, 0.6], [8, 1.2], [14, 1.6]]), ...(L.grenzeStrich ? { 'line-dasharray': L.grenzeStrich } : {}) } }
 	);
 	if (L.haus) {
 		// „Mosaik“: einzelne Häuser bunt – Farbe nach Kennung (wirkt zufällig, bleibt aber bei jedem Neuzeichnen gleich)

@@ -1207,8 +1207,10 @@ export function buildSVG(forExport) {
       o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${paper}" stop-opacity=".9"/><stop offset=".5" stop-color="${paper}" stop-opacity=".6"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${(y1 - g.my).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     } else {
-      const y0 = Math.max(g.my, g.top - 150);
-      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${paper}" stop-opacity="0"/><stop offset=".55" stop-color="${paper}" stop-opacity=".82"/><stop offset="1" stop-color="${paper}" stop-opacity=".95"/></linearGradient></defs>`;
+      // fadeVoll: Karte läuft ganz in Papierfarbe aus, der Text steht auf freiem Papier
+      const y0 = Math.max(g.my, g.top - (g.L.fadeVoll ? 260 : 150));
+      const st = g.L.fadeVoll ? [[0, 0], [0.45, 0.85], [0.62, 1], [1, 1]] : [[0, 0], [0.55, 0.82], [1, 0.95]];
+      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1">${st.map(([a, b]) => `<stop offset="${a}" stop-color="${paper}" stop-opacity="${b}"/>`).join('')}</linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${y0.toFixed(1)}" width="${MW}" height="${(g.my + g.MH - y0).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     }
   }
@@ -1236,6 +1238,20 @@ export function buildSVG(forExport) {
     const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
     o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
   });
+  // Untertitel zwischen zwei Linien (Text-Layout „Mit Linien“)
+  if (!typo && g.L.subLinien && app.S.sub.on && app.S.sub.text && ausr === 'mitte') {
+    const t = app.S.sub;
+    const fs = passendeGroesse(t.text, t.font, t.size, t.ls, g.W - 2 * (g.sw + Math.max(g.p, 24)));
+    if (!MESS) MESS = document.createElement('canvas').getContext('2d');
+    MESS.font = `${fs}px ${t.font}`;
+    const halb = (MESS.measureText(t.text).width + t.ls * fs / t.size * ([...t.text].length - 1)) / 2;
+    const y = g.yS - fs * CAP[t.font] / 2, lz = 92, luecke = 30;
+    const farbe = t.color;
+    for (const r of [-1, 1]) {
+      const x1 = g.W / 2 + r * (halb + luecke), x2 = x1 + r * lz;
+      o += `<line class="sub-linie" x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${farbe}" stroke-width="3" stroke-linecap="butt"/>`;
+    }
+  }
   if (!typo && g.L.rule && app.S.title.on && app.S.title.text && app.S.sub.on && app.S.sub.text) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
