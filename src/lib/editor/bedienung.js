@@ -8,6 +8,7 @@ import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
 import { karteGesperrt } from './sperre.js';
+import { pinHover, weg as pinHoverWeg } from './pinhover.js';
 
 /** Nächste Markierung im Umkreis (Bildschirm-px) – bei gesperrter Karte reicht „ungefähr drauf“ */
 function pinNahe(cx, cy, r = 44) {
@@ -60,6 +61,7 @@ export function endDrag(ev) {
   app.cv.classList.remove('dragging');
   $('marq').style.display = 'none';
   if (d.pin != null) {
+    document.body.classList.remove('pin-zieht');
     // Markierung nur angetippt (nicht gezogen): Werkzeug entscheidet (Beschriftung / Entfernen)
     if (!d.moved && app.pinTippen) app.pinTippen(d.pin, ev);
     commit();
@@ -276,7 +278,7 @@ export function initEditorBedienung() {
       if (PTS.size >= 2 && pinch.v0) movePinch();
       return;
     }
-    if (!app.drag) return;
+    if (!app.drag) return pinHover(ev);
     const dx = ev.clientX - app.drag.x,
       dy = ev.clientY - app.drag.y;
     if (!app.drag.moved && Math.hypot(dx, dy) > 4) app.drag.moved = true;
@@ -289,6 +291,8 @@ export function initEditorBedienung() {
       return;
     }
     if (app.drag.pin != null) {
+      document.querySelector('.pin-tipp')?.classList.remove('da');
+      document.body.classList.add('pin-zieht');
       const m = svgToMap(toSvg(ev.clientX, ev.clientY)),
         P = app.S.pins[app.drag.pin],
         vr = visRect();
@@ -316,6 +320,7 @@ export function initEditorBedienung() {
     m.style.width = Math.abs(dx) + 'px';
     m.style.height = Math.abs(dy) + 'px';
   });
+  app.cv.addEventListener('pointerleave', () => !app.drag && pinHoverWeg());
   app.cv.addEventListener('pointerup', up);
   app.cv.addEventListener('pointercancel', up);
   app.cv.addEventListener('wheel', ev => {

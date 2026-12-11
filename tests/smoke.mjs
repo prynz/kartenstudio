@@ -1526,6 +1526,10 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	// Im Poster anklicken → gewählt (Ring), Feld verdeckt sie nicht, danach ziehen
 	const mitte = () => page.$eval('#poster [data-pin="1"] path', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, unten: r.bottom }; });
 	let m = await mitte();
+	await page.mouse.move(m.x + 120, m.y + 80);
+	await page.mouse.move(m.x, m.y);
+	await page.waitForTimeout(200);
+	ok(await page.evaluate(() => !!document.querySelector('#poster [data-pin="1"] .pin-halo') && !!document.querySelector('.pin-tipp.da') && document.body.classList.contains('pin-ueber')), 'Maus über Markierung: Lichthof, Hand und „Ziehen zum Verschieben“');
 	await page.mouse.click(m.x, m.y);
 	await page.waitForTimeout(300);
 	ok(!!(await page.$('#poster [data-pin="1"] .pin-ring')), 'Angeklickte Markierung ist gewählt (Ring)');
