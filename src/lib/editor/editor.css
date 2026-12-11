@@ -1339,8 +1339,17 @@ body.mk-on .poster-mass,body:not(.wiz-on) .poster-mass{display:none}
 .pm-drehen:hover{background:var(--c-primary);color:var(--c-surface);border-color:var(--c-primary);transform:rotate(90deg)}
 .pm-drehen:active{transform:rotate(90deg) scale(.92)}
 .pm-drehen:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
-@media (max-width:900px){.pm-unten{top:calc(100% + 8px)}.pm-rechts{left:calc(100% + 8px)}.pm-wert{font-size:10px;padding:3px 5px}.pm-rechts .pm-wert{padding:5px 3px}.pm-drehen{width:28px;height:28px;left:calc(100% + 2px);top:calc(100% + 2px)}}
-@media (prefers-reduced-motion:reduce){.pm-drehen{transition:none}.pm-drehen:hover,.pm-drehen:active{transform:none}}
+/* Schloss oben links: Karte sperren */
+.pm-sperre{all:unset;box-sizing:border-box;pointer-events:auto;position:absolute;right:calc(100% + 6px);bottom:calc(100% + 6px);width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line);box-shadow:var(--sh-1);cursor:pointer;transition:transform var(--t-2,.25s) var(--ease),background var(--t-1,.15s),color var(--t-1,.15s),border-color var(--t-1,.15s)}
+.pm-sperre:hover{border-color:var(--c-primary);color:var(--c-primary);transform:scale(1.06)}
+.pm-sperre.an{background:var(--c-primary);color:var(--c-surface);border-color:var(--c-primary)}
+.pm-sperre.an:hover{background:var(--c-primary-2);color:var(--c-surface)}
+.pm-sperre:active{transform:scale(.92)}
+.pm-sperre:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+body.karte-fest #canvas,body.karte-fest #canvas *{cursor:default}
+body.karte-fest #poster [data-pin],body.karte-fest #poster [data-pin] *{cursor:grab}
+@media (max-width:900px){.pm-unten{top:calc(100% + 8px)}.pm-rechts{left:calc(100% + 8px)}.pm-wert{font-size:10px;padding:3px 5px}.pm-rechts .pm-wert{padding:5px 3px}.pm-drehen{width:28px;height:28px;left:calc(100% + 2px);top:calc(100% + 2px)}.pm-sperre{width:28px;height:28px;right:calc(100% - 14px);bottom:calc(100% - 14px)}}
+@media (prefers-reduced-motion:reduce){.pm-drehen{transition:none}.pm-drehen:hover,.pm-drehen:active,.pm-sperre:hover,.pm-sperre:active{transform:none}}
 /* Glanzfolie-Auswahl */
 .fo-wahl{display:flex;flex-wrap:wrap;gap:8px}
 .fo-k{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:62px;padding:8px 6px 7px;border-radius:var(--r-md);border:1px solid var(--c-line);background:var(--c-surface);cursor:pointer;font:500 12px/1 var(--f-ui);color:var(--c-ink);transition:border-color var(--t-1) var(--ease),box-shadow var(--t-1) var(--ease)}

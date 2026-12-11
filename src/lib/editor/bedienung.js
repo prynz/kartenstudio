@@ -7,6 +7,19 @@ import { begin, change, clampView, commit, defView, eff, vLimits, visRect } from
 import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
+import { karteGesperrt } from './sperre.js';
+
+/** Nächste Markierung im Umkreis (Bildschirm-px) – bei gesperrter Karte reicht „ungefähr drauf“ */
+function pinNahe(cx, cy, r = 44) {
+  let best = null, bd = r;
+  document.querySelectorAll('#poster [data-pin]').forEach(g => {
+    const p = g.querySelector('path') || g, b = p.getBoundingClientRect();
+    const d = Math.hypot(cx - (b.left + b.right) / 2, cy - (b.top + b.bottom) / 2);
+    if (d < bd) { bd = d; best = g; }
+  });
+  return best;
+}
+let sperrHinweis = 0;
 
 export function idOf(t) {
   if (!t || !t.dataset) return null;
@@ -55,7 +68,8 @@ export function endDrag(ev) {
     return;
   }
   if (app.tool === 'move') {
-    commit();
+    // gesperrte Karte: es gab kein begin() → auch kein commit()
+    if (!d.fest) commit();
     // Werkzeuge am Poster (Färben, Markierung, Entfernen) – werkzeuge.js
     if (!d.moved && app.werkzeugTippen && app.werkzeugTippen(ev)) return;
     // „Haus hervorheben“ aktiv: Antippen markiert das Gebäude unter dem Finger
@@ -198,6 +212,7 @@ export function initEditorBedienung() {
     if (ev.pointerType === 'touch') {
       PTS.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (PTS.size === 2) {
+        if (karteGesperrt()) return;
         try {
           app.cv.setPointerCapture(ev.pointerId);
         } catch (e) {}
@@ -209,12 +224,22 @@ export function initEditorBedienung() {
     }
     if (ev.button !== 0) return;
     // Markierung (Pin) anfassen und verschieben
-    const pe = ev.target.closest && ev.target.closest('[data-pin]');
+    const fest = app.tool === 'move' && karteGesperrt();
+    const pe = (ev.target.closest && ev.target.closest('[data-pin]')) || (fest ? pinNahe(ev.clientX, ev.clientY) : null);
     if (pe && app.S.pins && app.S.pins[+pe.dataset.pin]) {
       const i = +pe.dataset.pin,
         m = svgToMap(toSvg(ev.clientX, ev.clientY));
       app.drag = { pin: i, dx: app.S.pins[i].x - m.x, dy: app.S.pins[i].y - m.y, x: ev.clientX, y: ev.clientY, moved: false };
       begin();
+      try {
+        app.cv.setPointerCapture(ev.pointerId);
+      } catch (e) {}
+      ev.preventDefault();
+      return;
+    }
+    // Karte gesperrt: Antippen wirkt weiter (Werkzeuge), Ziehen bewegt die Karte nicht
+    if (fest) {
+      app.drag = { x: ev.clientX, y: ev.clientY, t: ev.target, moved: false, fest: true };
       try {
         app.cv.setPointerCapture(ev.pointerId);
       } catch (e) {}
@@ -256,6 +281,13 @@ export function initEditorBedienung() {
       dy = ev.clientY - app.drag.y;
     if (!app.drag.moved && Math.hypot(dx, dy) > 4) app.drag.moved = true;
     if (!app.drag.moved) return;
+    if (app.drag.fest) {
+      if (Date.now() - sperrHinweis > 6000) {
+        sperrHinweis = Date.now();
+        msg('Karte ist gesperrt – Markierung anfassen zum Verschieben, Schloss oben links löst die Karte', 'ok');
+      }
+      return;
+    }
     if (app.drag.pin != null) {
       const m = svgToMap(toSvg(ev.clientX, ev.clientY)),
         P = app.S.pins[app.drag.pin],
@@ -287,7 +319,7 @@ export function initEditorBedienung() {
   app.cv.addEventListener('pointerup', up);
   app.cv.addEventListener('pointercancel', up);
   app.cv.addEventListener('wheel', ev => {
-    if (!app.DATA || !aufPoster(ev) || app.tool !== 'move' && !ev.ctrlKey || (app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || (app.S.multi && app.S.multi.on))) return;
+    if (!app.DATA || !aufPoster(ev) || karteGesperrt() || app.tool !== 'move' && !ev.ctrlKey || (app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || (app.S.multi && app.S.multi.on))) return;
     ev.preventDefault();
     const p = svgToMap(toSvg(ev.clientX, ev.clientY));
     const v = app.S.view;

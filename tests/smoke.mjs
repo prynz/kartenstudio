@@ -1538,6 +1538,40 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await page.waitForTimeout(300);
 	const m2 = await mitte();
 	ok(Math.abs(m2.x - m.x - 80) < 4 && Math.abs(m2.y - m.y + 48) < 4, 'Nach dem Anklicken per Ziehen verschiebbar');
+	// Kartensperre: bei offenen Markierungen automatisch, Schloss oben links schaltet von Hand
+	const key = () => page.evaluate(() => /** @type {any} */ (window).__liveDebug().key);
+	const kartenZug = async () => {
+		const b = await page.locator('#poster').boundingBox();
+		if (!b) return;
+		// unten rechts in der Karte – dort liegt keine Markierung
+		await page.mouse.move(b.x + b.width * 0.85, b.y + b.height * 0.62);
+		await page.mouse.down();
+		for (let k = 1; k <= 8; k++) await page.mouse.move(b.x + b.width * 0.85 - k * 10, b.y + b.height * 0.62 - k * 5);
+		await page.mouse.up();
+		await page.waitForTimeout(300);
+	};
+	ok(await page.$eval('.pm-sperre', (e) => e.classList.contains('an')), 'Markierungen offen: Karte automatisch gesperrt (Schloss an)');
+	let k0 = await key();
+	await kartenZug();
+	ok((await key()) === k0, 'Gesperrte Karte bewegt sich beim Ziehen nicht');
+	const p0 = await mitte();
+	await page.mouse.move(p0.x + 16, p0.y + 12);
+	await page.mouse.down();
+	for (let k = 1; k <= 8; k++) await page.mouse.move(p0.x + 16 - k * 8, p0.y + 12);
+	await page.mouse.up();
+	await page.waitForTimeout(300);
+	ok(Math.abs((await mitte()).x - p0.x + 64) < 4, 'Gesperrt: Ziehen knapp neben der Markierung verschiebt sie');
+	await page.click('.pm-sperre');
+	k0 = await key();
+	await kartenZug();
+	ok((await key()) !== k0, 'Schloss gelöst: Karte lässt sich wieder verschieben');
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('ort'));
+	await page.waitForTimeout(300);
+	ok(!(await page.$eval('.pm-sperre', (e) => e.classList.contains('an'))), 'Andere Zeile offen: Karte frei');
+	await page.click('.pm-sperre');
+	k0 = await key();
+	await kartenZug();
+	ok((await key()) === k0, 'Schloss von Hand: Karte gesperrt');
 });
 
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {

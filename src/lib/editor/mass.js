@@ -4,6 +4,7 @@
 import { app } from './app.js';
 import { istNeu } from './modus.js';
 import { paper } from './druck.js';
+import { sperreSync, sperreUmschalten } from './sperre.js';
 
 let el = null;
 
@@ -15,7 +16,11 @@ function bauen() {
 		'<div class="pm-linie pm-rechts"><span class="pm-wert"></span></div>' +
 		'<button type="button" class="pm-drehen" aria-label="Poster drehen" data-tip="Hoch-/Querformat">' +
 		'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-		'<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3"/><path d="M4 13a8 8 0 0 0 14.6 4.5M20 20v-3h-3"/></svg></button>';
+		'<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3"/><path d="M4 13a8 8 0 0 0 14.6 4.5M20 20v-3h-3"/></svg></button>' +
+		// Schloss oben links: Karte sperren, damit nur Markierungen bewegt werden
+		'<button type="button" class="pm-sperre" aria-pressed="false">' +
+		'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+		'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path class="ps-zu" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="ps-auf" d="M8 11V8a4 4 0 0 1 7.6-1.8"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/></svg></button>';
 	el.querySelector('.pm-drehen').addEventListener('click', (e) => {
 		e.stopPropagation();
 		const p = paper(app.S);
@@ -23,6 +28,10 @@ function bauen() {
 		const ziel = p.w > p.h ? 'hoch' : 'quer';
 		const b = document.querySelector(`#wzAusr button[data-o="${ziel}"]`);
 		if (b) b.click();
+	});
+	el.querySelector('.pm-sperre').addEventListener('click', (e) => {
+		e.stopPropagation();
+		sperreUmschalten();
 	});
 	// Maß antippen → Zeile „Ort & Ausschnitt“ öffnen und zu „Format & Größe“ springen
 	el.querySelector('.pm-format').addEventListener('click', (e) => {
@@ -77,4 +86,5 @@ export function massSync() {
 	const d = el.querySelector('.pm-drehen');
 	d.hidden = p.w === p.h;
 	d.setAttribute('aria-label', p.w > p.h ? 'Ins Hochformat drehen' : 'Ins Querformat drehen');
+	sperreSync();
 }

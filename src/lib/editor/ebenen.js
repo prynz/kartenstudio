@@ -14,6 +14,7 @@ import { DESIGNS } from '../themen/designs.js';
 import { TEXT_LAYOUTS } from './textlayout.js';
 import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
 import { markerSync } from './marker.js';
+import { sperreSync } from './sperre.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -229,6 +230,7 @@ function aktualisieren() {
 		}
 	}
 	if (offen === 'pins') markerSync();
+	sperreSync();
 	liste.querySelectorAll('.eb-gruppe').forEach((g) => {
 		const leer = !g.querySelector('.eb-ebene:not([hidden])');
 		if (/** @type {HTMLElement} */ (g).hidden !== leer) /** @type {HTMLElement} */ (g).hidden = leer;
