@@ -491,7 +491,8 @@ await run('Desktop – Preis, Geschenk, Rechtliches', { viewport: { width: 1440,
 });
 
 await run('Desktop – Hilfe-Chat', { viewport: { width: 1440, height: 900 } }, async (page) => {
-	await page.click('.lp-nav [aria-label="Hilfe-Chat öffnen"]');
+	await page.click('.nk-knopf');
+	await page.click('#nkFeld button:has-text("Hilfe & Kontakt")');
 	await page.waitForSelector('#chat.on');
 	ok((await page.$$('.cm-bot')).length === 1, 'Chat öffnet mit Begrüßung und Vorschlägen');
 	await page.fill('#chatIn', 'Was kostet ein Poster mit Rahmen?');
@@ -1599,6 +1600,66 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	await page.click('.mk-modus-fertig');
 	await page.waitForTimeout(300);
 	ok(!(await page.$('#ebListe [data-id="pins"].offen')) && !(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), '„Fertig“ im Band beendet den Markierungsmodus');
+});
+
+await run('Neuer Editor: Startseite Navigation (Suche, Konto, Warenkorb)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	ok(!(await page.$('.lp-nav-cta')), 'Knopf „Poster gestalten“ in der Navigation entfernt');
+	ok((await page.isVisible('.lp-nav-suche')) && (await page.isVisible('.nk-knopf')) && (await page.isVisible('.lp-nav-korb')), 'Suche, Konto und Warenkorb sichtbar (Warenkorb auch leer)');
+	ok(!(await page.isVisible('.lp-nav-korb i')), 'Leerer Warenkorb ohne Zahl');
+	// Konto
+	await page.click('.nk-knopf');
+	await page.waitForTimeout(350);
+	const konto = (await page.textContent('#nkFeld')) || '';
+	ok((await page.isVisible('#nkFeld.auf')) && /Apple/.test(konto) && /Google/.test(konto) && /Passkey/.test(konto) && /E-Mail/.test(konto) && /Meine Poster/.test(konto), 'Konto-Menü: Apple, Google, Passkey, E-Mail-Link + Meine Poster');
+	await page.click('#nkFeld .nk-weg:nth-child(2)');
+	ok(/kommt zusammen mit dem Shop/.test((await page.textContent('#nkFeld .nk-hinweis')) || ''), 'Anmeldung ehrlich als „kommt bald“ erklärt');
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(350);
+	ok(!(await page.isVisible('#nkFeld.auf')), 'Esc schließt das Konto-Menü');
+	// Suche
+	await page.keyboard.press('Control+k');
+	await page.waitForSelector('.ns-fenster', { timeout: 3000 });
+	ok(await page.isVisible('.ns-chips button'), 'Strg+K öffnet die Suche mit Vorschlägen');
+	const gruppen = () => page.$$eval('.ns-gruppe', (e) => e.map((x) => x.textContent));
+	const treffer = () => page.$$eval('.ns-treffer b', (e) => e.map((x) => x.textContent));
+	await page.keyboard.type('hochzeit');
+	await page.waitForTimeout(200);
+	ok((await gruppen()).includes('Anlässe') && (await treffer()).includes('Hochzeit'), 'Suche findet Anlässe');
+	await page.fill('.ns-kopf input', 'alu');
+	await page.waitForTimeout(200);
+	ok(/ab \d/.test((await page.textContent('.ns-liste')) || ''), 'Suche findet Produkte mit Preis');
+	await page.fill('.ns-kopf input', 'löwe');
+	await page.waitForFunction(() => [...document.querySelectorAll('.ns-treffer b')].some((b) => b.textContent === 'Löwe'), null, { timeout: 5000 }).catch(() => {});
+	ok((await treffer()).includes('Löwe'), 'Suche findet Sternzeichen');
+	await page.fill('.ns-kopf input', 'brauche ich ein konto');
+	await page.waitForTimeout(200);
+	ok((await gruppen()).includes('Hilfe'), 'Suche findet häufige Fragen');
+	await page.fill('.ns-kopf input', 'wurzburg');
+	await page.waitForFunction(() => [...document.querySelectorAll('.ns-treffer b')].some((b) => b.textContent === 'Würzburg'), null, { timeout: 8000 }).catch(() => {});
+	ok((await treffer()).includes('Würzburg'), 'Suche findet Orte (auch ohne Umlaut getippt)');
+	// Tastatur: ↓ auf den Ort, Enter → Editor öffnet mit dem Ort
+	await page.keyboard.press('ArrowDown');
+	ok((await page.textContent('.ns-treffer.aktiv b')) === 'Würzburg', 'Pfeiltasten wählen Treffer');
+	await page.keyboard.press('Enter');
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 }).catch(() => {});
+	ok(!(await page.isVisible('#landing')) && /Würzburg/.test((await page.textContent('#hdrProjekt').catch(() => '')) || ''), 'Ort aus der Suche öffnet den Editor');
+});
+
+await run('Neuer Editor: Startseite Navigation am Handy', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async (page) => {
+	ok((await page.isVisible('.lp-nav-suche')) && (await page.isVisible('.nk-knopf')) && (await page.isVisible('.lp-nav-korb')) && (await page.isVisible('.lp-nav-menue')), 'Handy: Suche, Konto, Warenkorb, Menü sichtbar');
+	const breit = await page.evaluate(() => document.querySelector('.lp-nav')?.scrollWidth || 0);
+	ok(breit <= 390, 'Handy: Navigation passt in die Breite');
+	await page.tap('.lp-nav-suche');
+	await page.waitForSelector('.ns-fenster');
+	await page.waitForTimeout(450);
+	const r = await page.locator('.ns-fenster').boundingBox();
+	ok(!!r && r.width >= 389, 'Handy: Suche als Vollbild');
+	await page.tap('.ns-zu');
+	await page.tap('.nk-knopf');
+	await page.waitForTimeout(350);
+	const k = await page.locator('#nkFeld').boundingBox();
+	ok(!!k && k.x >= 0 && k.x + k.width <= 390, 'Handy: Konto-Menü im Bild');
+	await page.screenshot({ path: 'test-results/nav-handy.png' });
 });
 
 await run('Neuer Editor: Markierung ausrichten (Hilfslinien)', { viewport: { width: 1440, height: 900 } }, async (page) => {

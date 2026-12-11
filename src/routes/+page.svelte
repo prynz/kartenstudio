@@ -21,6 +21,8 @@
 	import { startseiteBewegung, gleiten } from '#lib/startseite/bewegung.ts';
 	import { resolve, asset } from '$app/paths';
 	import { PREISE, FESTPREISE, fmt } from '#lib/shop/preise.js';
+	import NavSuche from '#lib/startseite/NavSuche.svelte';
+	import NavKonto from '#lib/startseite/NavKonto.svelte';
 
 	// Startseite: Preise „ab …“ aus der Preisliste, Anlässe und Motive zum Antippen
 	const P: Record<string, Record<string, number>> = PREISE;
@@ -56,6 +58,30 @@
 	// Navigation der Startseite: Schatten nach dem Scrollen, Menü am Handy
 	let navUnten = $state(false);
 	let navMenue = $state(false);
+	// Navigation rechts: Suche (Fenster) und Konto-Menü
+	let sucheAuf = $state(false);
+	let kontoAuf = $state(false);
+	/** Was ein Suchtreffer auslöst – die Suche selbst kennt die Startseite nicht */
+	const sucheAktionen = {
+		anlass: (k: string) => anlass(k),
+		beispiel: (id: string) => beispiel(id),
+		sternbild: (id: string) => sternbildStarten(id),
+		gutschein: () => gutschein(),
+		abschnitt: (sel: string) => zuAbschnitt(sel),
+		gestaltenMit: (art: 'himmel' | 'wand' | 'sterne') => gestaltenMit(art),
+		stil: (id: string) => {
+			(editorApp as any).stilPending = id;
+			zurSuche();
+		},
+		weltweit: (t: string) => {
+			const q = document.getElementById('lq') as HTMLInputElement | null;
+			gleiten(0);
+			if (!q) return;
+			q.value = t;
+			q.dispatchEvent(new Event('input', { bubbles: true }));
+			setTimeout(() => q.focus({ preventScroll: true }), 400);
+		}
+	};
 	// Aufklapp-Felder der Navigation (PC: beim Überfahren, Handy: im Menü als Akkordeon)
 	let navDd = $state('');
 	let navDdUhr: ReturnType<typeof setTimeout> | undefined;
@@ -637,7 +663,7 @@
 		const land = document.getElementById('landing');
 		const q = document.getElementById('lq') as HTMLInputElement | null;
 		if (!land || land.classList.contains('hidden') || document.hidden) return false;
-		if (location.hash.length > 1 || navMenue) return false;
+		if (location.hash.length > 1 || navMenue || sucheAuf || kontoAuf) return false;
 		if (q && (q.value.trim() || document.activeElement === q)) return false;
 		if (document.querySelector('#lresults:not(.hidden), .korb-ov:not([hidden]), #chat[aria-hidden="false"]')) return false;
 		return true;
@@ -722,6 +748,15 @@
 		};
 		const ddEsc = (e: KeyboardEvent) => {
 			if (e.key === 'Escape' && navDd) navDd = '';
+			// Suche: Strg/⌘ + K oder „/“ (nicht beim Tippen), nur auf der Startseite
+			const t = e.target as HTMLElement;
+			const tippt = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+			if (((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !tippt)) && !document.getElementById('landing')?.classList.contains('hidden')) {
+				e.preventDefault();
+				navMenue = false;
+				kontoAuf = false;
+				sucheAuf = true;
+			}
 		};
 		document.addEventListener('pointerdown', ddWeg);
 		document.addEventListener('keydown', ddEsc);
@@ -759,6 +794,7 @@
 			(laedt ||= import('#lib/editor/start.js').then(({ start }) => {
 				start();
 				bereit = true;
+				(window as any).__ksBereit = true;
 				EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
 				removeEventListener('click', klick, true);
 				// schon getippt, bevor der Editor da war → Vorschläge jetzt zeigen
@@ -1336,11 +1372,10 @@
 <button type="button" class="lp-nav-handy" data-meine data-nur-neu onclick={() => navTu(() => {})}>Meine Poster</button>
 </div>
 <div class="lp-nav-rechts">
-<button type="button" class="lp-nav-ico" data-meine data-nur-neu title="Meine Poster" aria-label="Meine Poster"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="11" height="14" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7.5"/></svg></button>
-<button type="button" class="lp-nav-ico" title="Hilfe-Chat" aria-label="Hilfe-Chat öffnen" onclick={() => ((navMenue = false), document.getElementById('chatBtn')?.click())}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5"/></svg></button>
-<button type="button" class="lp-nav-ico lp-nav-korb hidden" data-korb title="Warenkorb" aria-label="Warenkorb" onclick={() => document.getElementById('korbBtn')?.click()}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h7.6a1.5 1.5 0 0 0 1.5-1.2L20 8H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><i>0</i></button>
-<button type="button" class="btn primary lp-nav-cta" data-sofort onclick={() => ((navMenue = false), zurSuche())}><span class="lang">Poster gestalten</span><span class="kurz">Gestalten</span></button>
-<button type="button" class="lp-nav-ico lp-nav-menue" data-sofort aria-label="Menü" aria-controls="lpNavLinks" aria-expanded={navMenue} onclick={() => (navMenue = !navMenue)}><span></span><span></span></button>
+<button type="button" class="lp-nav-ico lp-nav-suche" data-sofort title="Suchen (Strg + K)" aria-label="Suchen" aria-haspopup="dialog" onclick={() => ((navMenue = false), (kontoAuf = false), (sucheAuf = true))}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+<NavKonto bind:auf={kontoAuf} {gutschein} />
+<button type="button" class="lp-nav-ico lp-nav-korb leer" data-korb data-sofort title="Warenkorb" aria-label="Warenkorb" onclick={() => ((navMenue = false), document.getElementById('korbBtn')?.click())}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1 11.2a1.5 1.5 0 0 1-1.5 1.3H8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><i>0</i></button>
+<button type="button" class="lp-nav-ico lp-nav-menue" data-sofort aria-label="Menü" aria-controls="lpNavLinks" aria-expanded={navMenue} onclick={() => ((kontoAuf = false), (navMenue = !navMenue))}><span></span><span></span></button>
 </div>
 </nav>
 <section class="lp-hero lp-hero3 lp-hero4">
@@ -1566,6 +1601,8 @@
 <div class="bsp-ov" id="bspOverlay" hidden><div class="bsp-panel" role="dialog" aria-modal="true" aria-labelledby="bspTitel">
 <div class="bsp-ph"><div><b id="bspTitel">Beispiele zur Inspiration</b><small>Antippen übernimmt den Look für deinen Ort – Stil, Design und Motiv.</small></div><button class="ibtn" id="bspClose" aria-label="Schließen">✕</button></div>
 <div class="bsp-grid" id="bspGrid"></div></div></div>
+
+<NavSuche bind:offen={sucheAuf} aktionen={sucheAktionen} />
 
 {#if aktionAuf}
 <!-- svelte-ignore a11y_click_events_have_key_events -->

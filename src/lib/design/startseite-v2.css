@@ -3795,7 +3795,7 @@ header:has(~ .app #landing:not(.hidden)) {
   }
 }
 @media (max-width: 560px) {
-  .lp-nav-rechts > .lp-nav-ico:not(.lp-nav-korb):not(.lp-nav-menue) {
+  .lp-nav-rechts > .lp-nav-ico:not(.lp-nav-korb):not(.lp-nav-menue):not(.lp-nav-suche) {
     display: none;
   }
   .lp-nav-cta .lang {

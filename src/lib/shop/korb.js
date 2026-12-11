@@ -150,10 +150,12 @@ function gutscheinInKorb(g) {
 function zaehler() {
 	const n = lesen().reduce((a, p) => a + p.menge, 0);
 	// Knopf in der Editor-Kopfzeile + Spiegel in der Navigation der Startseite ([data-korb])
+	// Startseite: Warenkorb-Symbol immer sichtbar, nur die Zahl verschwindet bei leerem Korb (.leer)
 	const knoepfe = [document.getElementById('korbBtn'), ...document.querySelectorAll('[data-korb]')];
 	for (const b of knoepfe) {
 		if (!b) continue;
-		b.classList.toggle('hidden', !n);
+		if (b.hasAttribute('data-korb')) b.classList.toggle('leer', !n);
+		else b.classList.toggle('hidden', !n);
 		const z = b.querySelector('i');
 		if (z) z.textContent = String(n);
 	}
