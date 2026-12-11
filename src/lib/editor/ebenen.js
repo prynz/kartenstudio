@@ -14,6 +14,7 @@ import { DESIGNS } from '../themen/designs.js';
 import { TEXT_LAYOUTS } from './textlayout.js';
 import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
 import { markerSync } from './marker.js';
+import { farbenSync, farbenInfo } from './farben-neu.js';
 import { sperreSync } from './sperre.js';
 
 /** @type {any} */
@@ -50,6 +51,7 @@ const I = {
 	koord: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>',
 	widmung: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
 	pins: '<path d="M12 21s-6-5.2-6-11a6 6 0 0 1 12 0c0 5.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
+	farben: '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="9" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/>',
 	route: '<path d="M6 19c4 0 4-6 8-6s4-6 6-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
 	pfeil: '<path d="m9 6 6 6-6 6"/>'
 };
@@ -65,6 +67,7 @@ const ico = (d, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" 
 const ZEILEN = [
 	{ id: 'ort', name: 'Ort & Ausschnitt', icon: I.ort, schritt: 'ort', inhalt: ['.wz-pane[data-step="ort"]', '.wz-pane[data-step="ausschnitt"]'] },
 	{ id: 'stil', name: 'Motiv & Kartenstil', icon: I.stil, schritt: 'stil', inhalt: ['.wz-pane[data-step="stil"]'] },
+	{ id: 'farben', name: 'Farben', icon: I.farben, schritt: 'stil', inhalt: ['#fbBox'] },
 	{ id: 'layout', name: 'Text-Layout', icon: I.layout, schritt: 'text', inhalt: ['#wzLayoutBox'] },
 	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
 	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
@@ -75,12 +78,12 @@ const ZEILEN = [
 ];
 /** Gruppen = sichtbare Abschnitte der Liste (je eine Karte mit Nummer) */
 const GRUPPEN = [
-	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil'] },
+	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil', 'farben'] },
 	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'koord', 'note'] },
 	{ id: 'extras', name: 'Persönlich', satz: 'Orte markieren, Wege zeigen', zeilen: ['pins', 'route'] }
 ];
 /** Bereichsname → Zeile, die goStep öffnet */
-const ZEILE_FUER = /** @type {Record<string,string>} */ ({ ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
+const ZEILE_FUER = /** @type {Record<string,string>} */ ({ farbe: 'farben', ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
 
 /** @type {HTMLElement|null} */
 let liste = null;
@@ -106,6 +109,9 @@ function zustand(id) {
 			const z = [...STERNZEICHEN, ...STERNBILDER].find((x) => x.id === (S.sternbild && S.sternbild.id));
 			r.info = 'Sternzeichen' + (z ? ' · ' + z.name : '');
 		} else r.info = 'Stadtkarte · ' + liveStil(S.karte && S.karte.stil).name;
+	} else if (id === 'farben') {
+		r.info = farbenInfo();
+		r.sichtbar = karte;
 	} else if (id === 'layout') {
 		const k = layoutFuer(S);
 		r.info = (TEXT_LAYOUTS.find((l) => l.k === k) || { name: 'Darunter' }).name;
@@ -230,6 +236,7 @@ function aktualisieren() {
 		}
 	}
 	if (offen === 'pins') markerSync();
+	if (offen === 'farben') farbenSync();
 	sperreSync();
 	liste.querySelectorAll('.eb-gruppe').forEach((g) => {
 		const leer = !g.querySelector('.eb-ebene:not([hidden])');

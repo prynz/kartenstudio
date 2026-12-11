@@ -12,7 +12,7 @@ import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
 import { buildSVG, geo, alsBild } from './zeichnen.js';
 import { liveDaten } from '../karte/daten.js';
-import { stilJSON, liveStil, inBayern } from '../karte/live-stile.js';
+import { stilJSON, liveStil, inBayern, kartenFarben } from '../karte/live-stile.js';
 import { kartenQuelle, verdichten, DICHTE, LINIEN } from '../karte/stadtplan-stil.js';
 import { applyDesign, DESIGNS } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
@@ -63,8 +63,9 @@ export function neuAnwenden(S) {
 	// Luftbild gibt es nur in Bayern – woanders zurück zum Stadtplan
 	const c = app.DATA && app.DATA.center;
 	if (st.luftbild && c && !inBayern(c[0], c[1])) st = liveStil('stadtplan');
-	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen), ...(S.karte && LINIEN[S.karte.linien] ? { linien: S.karte.linien } : {}) };
-	if (S.preset !== st.vorlage || S.design !== layoutFuer(S) || (st.papier && S.bg !== st.papier)) stilFarben(S, st.vorlage, st);
+	const eigen = farbenGueltig(S.karte && S.karte.farben);
+	S.karte = { stil: st.id, hoehen: !!(S.karte && S.karte.hoehen), ...(S.karte && LINIEN[S.karte.linien] ? { linien: S.karte.linien } : {}), ...(eigen ? { farben: eigen } : {}) };
+	if (S.preset !== st.vorlage || S.design !== layoutFuer(S) || (st.papier && S.bg !== st.papier) || (eigen && eigen.papier && S.bg !== eigen.papier)) stilFarben(S, st.vorlage, st);
 	// Himmel-Motive: Papier und Schrift aus ihrer Farbwelt (2er-Set-Himmel bringt eigene Farben mit)
 	if (himmelMotiv(S) && !(S.sky && S.sky.theme === 'eigen' && !S.sky.fid && S.motif === 'sterne')) farbeAnwenden(S);
 	return S;
@@ -86,7 +87,50 @@ function stilFarben(S, vorlage, st) {
 	// Stile mit eigenem Papier/eigener Schrift (z. B. Topografie) – ohne eigene Vorlage im alten Editor
 	if (st && st.papier) S.bg = st.papier;
 	if (st && st.schrift) S.title.color = S.sub.color = st.schrift;
+	// Eigene Farben fürs Poster (Bereich „Farben“): Papier und Schrift
+	const eigen = S.karte && S.karte.farben;
+	if (eigen && eigen.papier) S.bg = eigen.papier;
+	if (eigen && eigen.schrift) S.title.color = S.sub.color = eigen.schrift;
+	S.inkEigen = (eigen && eigen.schrift) || null;
 	textStilAnwenden(S);
+}
+
+/** Erlaubte Felder der eigenen Farben */
+export const FARB_FELDER = ['land', 'haupt', 'strassen', 'gebaeude', 'wasser', 'gruen', 'papier', 'schrift'];
+/**
+ * Eigene Farben prüfen (nur #rrggbb, nur bekannte Felder) – alles andere fällt weg.
+ * @param {any} f @returns {import('../karte/live-stile.js').EigeneFarben|null}
+ */
+function farbenGueltig(f) {
+	if (!f || typeof f !== 'object') return null;
+	/** @type {any} */
+	const o = {};
+	for (const k of FARB_FELDER) if (typeof f[k] === 'string' && /^#[0-9a-f]{6}$/i.test(f[k])) o[k] = f[k].toLowerCase();
+	if (typeof f.vorlage === 'string' && /^[\w-]{1,30}$/.test(f.vorlage)) o.vorlage = f.vorlage;
+	return Object.keys(o).length ? o : null;
+}
+
+/**
+ * Eigene Farben setzen (Bereich „Farben“). Einzelne Felder: `{haupt: '#…'}`; `null` als Wert = zurück zur Stilfarbe.
+ * Gleich danach Papier/Schrift neu anwenden; die Karte folgt über liveSync (Stil-Schlüssel).
+ * @param {any} S @param {Record<string, string|null>|null} neu null = alle eigenen Farben weg
+ * @param {{ ersetzen?: boolean }} [o] ersetzen = Vorlage: alle bisherigen eigenen Farben ersetzen
+ */
+export function farbenSetzen(S, neu, o = {}) {
+	/** @type {any} */
+	let f = neu === null ? {} : o.ersetzen ? {} : { ...((S.karte && S.karte.farben) || {}) };
+	if (neu) for (const [k, v] of Object.entries(neu)) {
+		if (v === null || v === undefined) delete f[k];
+		else f[k] = v;
+	}
+	f = farbenGueltig(f);
+	// eigene Schriftfarbe ersetzt die Einzelfarben von Titel/Untertitel
+	if (neu && neu.schrift && S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) delete S.textStil[k].color;
+	const st = liveStil(S.karte && S.karte.stil);
+	S.karte = { ...(S.karte || {}), farben: f || undefined };
+	if (!f) delete S.karte.farben;
+	// Papier/Schrift zurück auf den Stil, wenn die eigene Farbe wegfällt
+	stilFarben(S, st.vorlage, st);
 }
 
 /**
@@ -130,7 +174,9 @@ export function textLayoutSetzen(S, key) {
 /** Kartenstil wählen (Bereich „Stil“) @param {any} S @param {string} id */
 export function stilSetzen(S, id) {
 	const st = liveStil(id);
+	// Ein anderer Stil bringt seine eigenen Farben mit – eigene Farben gelten nur für den bisherigen Stil
 	S.karte = { ...(S.karte || {}), stil: st.id };
+	delete S.karte.farben;
 	// Neuer Stil bringt seine Schriftfarbe mit – eigene Schrift/Größe bleiben
 	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) delete S.textStil[k].color;
 	stilFarben(S, st.vorlage, st);
@@ -139,7 +185,7 @@ export function stilSetzen(S, id) {
 /** Aktueller Kartenstil + Höhenlinien */
 function karteOpt() {
 	const k = (app.S && app.S.karte) || {};
-	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen, linien: LINIEN[k.linien] ? k.linien : 'normal' };
+	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen, linien: LINIEN[k.linien] ? k.linien : 'normal', farben: liveStil(k.stil).farben ? k.farben || null : null };
 }
 
 /** Sichtbare Ebenen nach „Kartendetails“ (S.cls.haus.h = Gebäude aus, Straßen aus = nur Gebäude) */
@@ -209,7 +255,7 @@ function stilKomplett(lib) {
 		d = details(),
 		mitte = app.DATA.center,
 		m = marken();
-	return stilJSON(o.stil, d, o.hoehen, lib, mitte).then((st) => verdichten(mitMarken(st, m), LINIEN[o.linien].f));
+	return stilJSON(o.stil, d, o.hoehen, lib, mitte, o.farben || undefined).then((st) => verdichten(mitMarken(st, m), LINIEN[o.linien].f));
 }
 
 /** Antipp-Modus „Haus hervorheben“ ein/aus @param {boolean} an */
@@ -608,7 +654,7 @@ export function liveSync() {
 	const st = /** @type {HTMLDivElement} */ (huelle).style;
 	st.display = '';
 	// Untergrund in der Papierfarbe des Stils – sonst blitzt am Rand der Kartenfläche ein heller Strich durch
-	const fb = liveStil(app.S.karte && app.S.karte.stil).farben;
+	const fb = kartenFarben(app.S.karte);
 	st.background = fb ? fb.bg : '#ffffff';
 	// Rand in Papierfarbe, der ≈ 3 Bildschirm-Pixel unter das Poster reicht: Poster-Fenster und
 	// Kartenebene liegen auf Bruchteil-Pixeln und werden unterschiedlich gerundet – ohne diesen Rand

@@ -1528,6 +1528,31 @@ await run('Neuer Editor: Linienstärke und feinere Kartendaten', { viewport: { w
 	ok(await page.$eval('#wzLinien [data-ln="normal"]', (b) => b.classList.contains('on')), 'Rückgängig stellt „Normal“ wieder her');
 });
 
+await run('Neuer Editor: Farben (Vorlage + einzeln)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('farben'));
+	await page.waitForSelector('#fbBox [data-fb-vorlage="nebelblau"]', { state: 'visible', timeout: 10000 });
+	await page.click('#fbBox [data-fb-vorlage="nebelblau"]');
+	await page.waitForTimeout(400);
+	ok((await page.$eval('#ebListe [data-id="farben"] .eb-name small', (e) => e.textContent)) === 'Vorlage Nebelblau', 'Vorlage gewählt (Kopf der Zeile)');
+	ok(await page.$eval('#fbBox [data-fb-vorlage="nebelblau"]', (b) => b.classList.contains('on')), 'Vorlage markiert');
+	ok(!(await page.$('#fbBox .fb-zurueck')), 'Nach einer Vorlage keine „Zurück“-Knöpfe');
+	await page.evaluate(() => /** @type {any} */ (window).__farben({ wasser: '#d64545' }));
+	await page.waitForTimeout(300);
+	ok((await page.$$('#fbBox .fb-zurueck')).length === 1, 'Einzeln geänderte Farbe bekommt „Zurück“');
+	ok((await page.$eval('#ebListe [data-id="farben"] .eb-name small', (e) => e.textContent)) === 'Vorlage Nebelblau · angepasst', 'Kopf zeigt „angepasst“');
+	await page.click('#fbBox .fb-zurueck');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#fbBox .fb-zurueck')), '„Zurück“ stellt die Vorlagenfarbe her');
+	await page.click('#undo');
+	await page.waitForTimeout(300);
+	await page.click('#fbBox [data-fb-alle]');
+	await page.waitForTimeout(300);
+	ok((await page.$eval('#ebListe [data-id="farben"] .eb-name small', (e) => e.textContent || '')).startsWith('Farben von'), 'Alle Farben des Stils wiederherstellen');
+});
+
 await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));

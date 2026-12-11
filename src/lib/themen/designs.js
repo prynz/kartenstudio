@@ -534,6 +534,8 @@ export function lum(c) {
  * @param {any} S Editor-Zustand
  */
 export function inkColor(S) {
+	// eigene Schriftfarbe (neuer Editor, Bereich „Farben“) gilt auch für Koordinaten, Widmung …
+	if (S.inkEigen) return S.inkEigen;
 	const eigen = S.lay && S.lay.papier;
 	const paper = eigen || (S.bg === 'none' ? '#ffffff' : S.bg);
 	// Eigenes Papier um eine dunkle Karte: Schrift in der Kartenfarbe (wie Siebdruck in einer Farbe)

@@ -100,6 +100,90 @@ export const LIVE_STILE = [
 /** Stil nach Schlüssel (unbekannt → Stadtplan) @param {string} [id] */
 export const liveStil = (id) => LIVE_STILE.find((s) => s.id === id) || LIVE_STILE[0];
 
+/* ---------- Eigene Farben (Bereich „Farben“) ---------- */
+/**
+ * Eigene Farben, die über einem gezeichneten Stil liegen. Jedes Feld ist optional (fehlt = Farbe des Stils).
+ * land = Kartengrund, haupt = Hauptstraßen, strassen = übrige Straßen/Wege, gebaeude, wasser, gruen;
+ * papier/schrift gelten fürs Poster (siehe stilFarben in neu.js).
+ * @typedef {{ land?: string, haupt?: string, strassen?: string, gebaeude?: string, wasser?: string, gruen?: string, papier?: string, schrift?: string, vorlage?: string }} EigeneFarben
+ */
+
+/** Hex-Farbe → [r,g,b] @param {string} c */
+function rgb(c) {
+	const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim());
+	if (!m) return null;
+	const n = parseInt(m[1], 16);
+	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/**
+ * Zwei Farben mischen (a → b um t). Nicht-Hex (z. B. rgba) bleibt a.
+ * @param {string} a @param {string} b @param {number} t
+ */
+export function mischen(a, b, t) {
+	const x = rgb(a),
+		y = rgb(b);
+	if (!x || !y) return a;
+	return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+/** Helligkeit 0…1 (für Kontrast-Entscheidungen) @param {string} c */
+export function hell(c) {
+	const x = rgb(c);
+	if (!x) return 1;
+	const f = x.map((v) => {
+		const u = v / 255;
+		return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
+	});
+	return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+}
+
+/**
+ * Farben eines gezeichneten Stils mit eigenen Farben überlagern.
+ * @param {import('./stadtplan-stil.js').Farben} F @param {EigeneFarben|null|undefined} o
+ * @returns {import('./stadtplan-stil.js').Farben}
+ */
+export function farbenMit(F, o) {
+	if (!o || !F) return F;
+	const L = { ...F };
+	if (o.land) {
+		L.bg = o.land;
+		// Grenzen und Höhenlinien bleiben auf dem neuen Grund erkennbar
+		L.grenze = mischen(o.land, hell(o.land) > 0.4 ? '#000000' : '#ffffff', 0.35);
+	}
+	if (o.haupt) L.haupt = o.haupt;
+	if (o.strassen) {
+		L.mittel = L.neben = o.strassen;
+		L.weg = mischen(o.strassen, L.bg, 0.35);
+		L.bahn = mischen(o.strassen, L.bg, 0.3);
+		if (!o.haupt) L.haupt = o.strassen;
+	}
+	if (o.gebaeude) {
+		if (L.haus || !L.hausRand) {
+			// Häuser als Fläche (+ etwas kräftigerer Rand)
+			L.haus = o.gebaeude;
+			L.hausRand = mischen(o.gebaeude, hell(o.gebaeude) > 0.3 ? '#000000' : '#ffffff', 0.18);
+		} else L.hausRand = o.gebaeude; // Stil zeichnet Häuser nur als Umriss → Umriss färben
+	}
+	if (o.wasser) {
+		L.wasser = o.wasser;
+		L.fluss = o.wasser;
+		if (L.wasserRand) L.wasserRand = mischen(o.wasser, hell(o.wasser) > 0.3 ? '#000000' : '#ffffff', 0.2);
+	}
+	if (o.gruen) {
+		L.gruen = o.gruen;
+		if (!F.gruen) L.gruenKlassen = ['grass', 'wood'];
+	}
+	return L;
+}
+
+/**
+ * Wirksame Kartenfarben des Posters (Stil + eigene Farben), null bei Landkarten-Stilen.
+ * @param {{ stil?: string, farben?: EigeneFarben }|null|undefined} karte S.karte
+ */
+export function kartenFarben(karte) {
+	const st = liveStil(karte && karte.stil);
+	return st.farben ? farbenMit(st.farben, karte && karte.farben) : null;
+}
+
 /** Grob: liegt der Punkt in Bayern? (Luftbilder gibt es bisher nur dort) @param {number} lon @param {number} lat */
 export function inBayern(lon, lat) {
 	if (lon < 8.95 || lon > 13.85 || lat < 47.27 || lat > 50.57) return false;
@@ -219,13 +303,14 @@ function glatteRaender(layers, randFarbe) {
  * @param {boolean} hoehen Höhenlinien an?
  * @param {any} lib MapLibre (für die Höhenlinien-Berechnung)
  * @param {number[]} [mitte] Ort [Länge, Breite] – wählt eigene Kartendatei oder OpenFreeMap
+ * @param {EigeneFarben} [eigen] eigene Farben (nur gezeichnete Stile)
  */
-export async function stilJSON(id, d, hoehen, lib, mitte) {
+export async function stilJSON(id, d, hoehen, lib, mitte, eigen) {
 	const S = liveStil(id);
 	const quelle = kartenQuelle(mitte);
 	/** @type {any} */
 	let st;
-	if (S.art === 'gezeichnet') st = stadtplanStil(d, S.farben, quelle);
+	if (S.art === 'gezeichnet') st = stadtplanStil(d, farbenMit(/** @type {any} */ (S.farben), eigen), quelle);
 	else {
 		st = await holeStil(/** @type {string} */ (S.url));
 		// Vektorkacheln der fertigen Stile ebenfalls aus der gewählten Quelle (gleiches Schema)
