@@ -1794,7 +1794,7 @@ await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, as
 	await page.click('#ebListe [data-eb-wahl="title"]');
 	await page.waitForTimeout(300);
 	ok((await page.$$('#ebListe .eb-ebene.offen')).length === 1, 'Immer nur eine Zeile aufgeklappt');
-	ok(await page.$eval('#ebRahmen', (r) => r.classList.contains('da')), 'Gewählte Ebene ist im Poster umrandet');
+	ok(await page.waitForFunction(() => document.getElementById('ebRahmen')?.classList.contains('da'), null, { timeout: 3000 }).then(() => true, () => false), 'Gewählte Ebene ist im Poster umrandet');
 	// Auge: Titel ausblenden und wieder ein
 	await page.click('#ebListe [data-auge="title"]');
 	await page.waitForTimeout(300);

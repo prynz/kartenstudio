@@ -242,7 +242,9 @@ function aktualisieren() {
 function rahmen() {
 	const huelle = /** @type {HTMLElement|null} */ (document.querySelector('.poster-huelle'));
 	let r = /** @type {HTMLElement|null} */ (document.getElementById('ebRahmen'));
-	const id = ueber || offen;
+	// überfahrene Zeile nur, wenn sie im Poster etwas umranden kann – sonst bleibt die geöffnete umrandet
+	const uZ = ueber ? ZEILEN.find((e) => e.id === ueber) : null;
+	const id = uZ && uZ.el ? ueber : offen;
 	const Z = id && ebenenOffen() && app.S ? ZEILEN.find((e) => e.id === id) : null;
 	const z = Z ? zustand(Z.id) : null;
 	const ziel = Z && Z.el ? document.querySelector(`#poster #${Z.el}`) : null;
