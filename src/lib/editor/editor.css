@@ -389,7 +389,10 @@ aside.nodata .wiz{opacity:.45;pointer-events:none}
 .mk-gerahmt .mk-paper::after{content:'';position:absolute;inset:0;box-shadow:inset .25cqw .25cqw .7cqw rgba(0,0,0,.22);pointer-events:none}
 .mk-matted .mk-paper{padding:calc(var(--u) * 5)}
 .mk-matted .mk-paper img{box-shadow:0 0 0 1px rgba(0,0,0,.08),inset 0 0 0 1px rgba(0,0,0,.1)}
-.mk-leinwand .mk-paper{box-shadow:.45cqw .45cqw 0 rgba(0,0,0,.16),.9cqw 1.6cqh 2.6cqh rgba(0,0,0,.25)}
+.mk-leinwand .mk-paper{box-shadow:calc(var(--u) * 1.2) calc(var(--u) * 1.4) calc(var(--u) * 2.4) rgba(0,0,0,.26),0 .2cqh .5cqh rgba(0,0,0,.16)}
+/* Leinwand: sichtbare Seitenkante des Keilrahmens (rechts, ≈ 2 cm) + feine Gewebestruktur */
+.mk-leinwand .mk-paper::before{content:"";position:absolute;top:0;bottom:0;left:100%;width:calc(var(--u) * 1.1);background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.34)),var(--paper,#fff);transform:skewY(40deg);transform-origin:0 0;pointer-events:none}
+.mk-leinwand .mk-paper::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.28;background:repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),linear-gradient(115deg,rgba(255,255,255,.12),rgba(0,0,0,.05))}
 .mk-studio{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#fbfaf8,#e4e1db 78%)}
 .mk-table{background:linear-gradient(#efece6 0 64%,#d8cab5 64% 100%)}
 .mk-shirt{width:min(84cqw,calc(90cqh * .893));height:auto;filter:drop-shadow(0 1cqh 1.6cqh rgba(0,0,0,.12))}

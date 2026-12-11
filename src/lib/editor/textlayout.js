@@ -19,6 +19,7 @@ export const TEXT_LAYOUTS = [
 	{ k: 'tl-darueber', name: 'Darüber', karte: [3, 11, 24, 26], text: [[8, 3.6, 14, 2.6], [11, 7.2, 8, 1.4]] },
 	{ k: 'tl-karte', name: 'Auf der Karte', karte: [0, 0, 30, 40], text: [[7, 31, 16, 2.6], [10, 34.6, 10, 1.4]], schein: 'unten' },
 	{ k: 'tl-linien', name: 'Mit Linien', karte: [0, 0, 30, 40], text: [[6.5, 30.5, 17, 3], [11.5, 35, 7, 1.3], [5, 35.4, 5, 0.5], [20, 35.4, 5, 0.5]], schein: 'voll' },
+	{ k: 'tl-balken', name: 'Mit Balken', karte: [1.5, 1.5, 27, 28], text: [[1.5, 29.5, 27, 0.9], [1.5, 32.6, 12, 2.2], [1.5, 35.8, 8, 1], [1.5, 37.6, 10, 0.8]] },
 	{ k: 'tl-oben', name: 'Oben auf der Karte', karte: [0, 0, 30, 40], text: [[7, 4, 16, 2.6], [10, 7.6, 10, 1.4]], schein: 'oben' },
 	{ k: 'tl-ecke-or', name: 'Ecke oben rechts', karte: [0, 0, 30, 40], text: [[12, 3.5, 15, 4.2], [18, 9, 9, 1.4]], schein: 'or' },
 	{ k: 'tl-ecke-ol', name: 'Ecke oben links', karte: [0, 0, 30, 40], text: [[3, 3.5, 15, 4.2], [3, 9, 9, 1.4]], schein: 'ol' },

@@ -21,7 +21,7 @@
  *   fokusForm?: 'fleck'|'kreis'|'herz'|'raute', typoStil?: 'voll'|'umriss'|'schnitt', typoSchrift?: string, typoZeilen?: number,
  *   oben?: boolean, fadeFarbe?: string, titelFarbe?: string, subFarbe?: string, kontur?: string, himmel?: boolean|'album',
  *   bezirk?: boolean, absatz?: boolean, ohneSub?: boolean, koordFarbe?: string, koordKurz?: boolean,
- *   ausr?: 'mitte'|'links'|'rechts', ecke?: boolean  // Text-Layouts des neuen Editors: Ausrichtung, weicher Schein nur in der Ecke
+ *   ausr?: 'mitte'|'links'|'rechts', ecke?: boolean, fadeVoll?: boolean, subLinien?: boolean, buendig?: boolean, balken?: number, koordDezimal?: boolean  // Text-Layouts des neuen Editors: Ausrichtung, weicher Schein nur in der Ecke
  * }} Lay
  * @typedef {{
  *   name: string, desc: string,
@@ -74,6 +74,15 @@ export const DESIGNS = {
 		title: { size: 76, ls: 14, font: 'SgXB' },
 		sub: { size: 24, ls: 8, font: 'SgMD' },
 		gap: 22
+	},
+	// Karte fast randlos, dicker Balken darunter, Text linksbündig an der Kartenkante (grafischer Stadtplan)
+	'tl-balken': {
+		name: 'Mit Balken', desc: 'Karte fast bis an den Rand, kräftiger Balken darunter, Text linksbündig – grafisch und ruhig.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 26 },
+		lay: { kind: 'below', textPad: 46, ausr: 'links', buendig: true, balken: 12, coords: true, koordDezimal: true },
+		title: { size: 52, ls: 10, font: 'SgXB' },
+		sub: { size: 21, ls: 6, font: 'SgMD' },
+		gap: 18
 	},
 	'tl-oben': {
 		name: 'Oben auf der Karte', desc: 'Karte bis an den Rand, Text oben auf der Karte.', nurNeu: true,

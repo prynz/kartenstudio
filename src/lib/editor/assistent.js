@@ -613,6 +613,7 @@ export function wizardAfterLoad() {
 			return;
 		}
 		if (was === 'himmel') change(() => (app.S.set2 = { ...setWahl(), an: true }));
+		if (was === 'leinwand') setProduct({ type: 'leinwand' });
 		if (!advOpen) {
 			goStep('fertig', false);
 			fertigReiter('produkt');

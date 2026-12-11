@@ -195,6 +195,11 @@ export function aktuelleForm(S) {
 /** Koordinaten der Kartenmitte als Textzeile. */
 export function coordText(kurz) {
   const [lon, lat] = viewCenterLL();
+  // Dezimalform wie auf grafischen Stadtplänen: 52.367°N / 4.9035°E
+  if (kurz === 'dez') {
+    const d = (v, pos, neg, n) => `${Math.abs(v).toFixed(n)}°${v < 0 ? neg : pos}`;
+    return `${d(lat, 'N', 'S', 3)} / ${d(lon, 'E', 'W', 4)}`;
+  }
   // Kurzform wie auf klassischen Stadtplan-Postern: 53°33′ N  10°00′ O
   if (kurz) {
     const k = (v, pos, neg) => {
@@ -1223,7 +1228,7 @@ export function buildSVG(forExport) {
   o += steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + coverSVG(g) + plaketteSVG(g);
   // Ausrichtung (Text-Layouts „Ecke“): links/rechts mit festem Abstand zum Kartenrand, sonst mittig
   const ausr = g.L.ausr || 'mitte';
-  const rand = Math.max(56, g.p + 40);
+  const rand = g.L.buendig ? 0 : Math.max(56, g.p + 40);
   const ax = ausr === 'links' ? g.mx + rand : ausr === 'rechts' ? g.mx + MW - rand : g.W / 2;
   const anker = ausr === 'links' ? 'start' : ausr === 'rechts' ? 'end' : 'middle';
   /** x mit Laufweiten-Ausgleich (die Laufweite hängt nach dem letzten Buchstaben an) */
@@ -1238,6 +1243,8 @@ export function buildSVG(forExport) {
     const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
     o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
   });
+  // Kräftiger Balken direkt unter der Karte (Text-Layout „Mit Balken“), in Schriftfarbe
+  if (g.L.balken && g.L.kind === 'below') o += `<rect class="karten-balken" x="${g.mx.toFixed(2)}" y="${(g.my + g.MH).toFixed(2)}" width="${MW}" height="${g.L.balken}" fill="${app.S.title.color}"/>`;
   // Untertitel zwischen zwei Linien (Text-Layout „Mit Linien“)
   if (!typo && g.L.subLinien && app.S.sub.on && app.S.sub.text && ausr === 'mitte') {
     const t = app.S.sub;
@@ -1256,7 +1263,7 @@ export function buildSVG(forExport) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
-  if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${axLs(3).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="${anker}" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz ? 0.6 : 0.85}">${esc(coordText(g.L.koordKurz))}</text>`;
+  if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${axLs(3).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="${anker}" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz || g.L.koordDezimal ? 0.6 : 0.85}">${esc(coordText(g.L.koordDezimal ? 'dez' : g.L.koordKurz))}</text>`;
   if (!typo && g.lZeilen.length) {
     const pc = app.S.pinColor || '#d64545';
     o += `<g id="legende" font-family="SgMD" font-size="${g.lSize}" fill="${app.S.sub.color}" text-anchor="${anker}">`;

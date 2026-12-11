@@ -48,6 +48,7 @@
 	const PROD = [
 		['poster', 'Poster', 'Mattes Premium-Papier, A4 bis 70 × 100'],
 		['gerahmt', 'Mit Holzrahmen', 'Schwarz, Weiß oder Natur'],
+		['leinwand', 'Leinwand', 'Auf Holz-Keilrahmen gespannt'],
 		['alu', 'Alu-Dibond', 'Matt, mit Aufhängung'],
 		['acryl', 'Acrylglas', 'Brillant, mit Wandhalterung'],
 		['download', 'Download', 'Druckdatei sofort']
@@ -103,7 +104,7 @@
 		f();
 	}
 	/** Startet die Suche mit einem Ziel nach dem Laden: 2er-Set mit Sternenhimmel oder eigenes Wandfoto */
-	function gestaltenMit(art: 'himmel' | 'wand' | 'sterne') {
+	function gestaltenMit(art: 'himmel' | 'wand' | 'sterne' | 'leinwand') {
 		(editorApp as any).setPending = art;
 		zurSuche();
 	}
@@ -1128,15 +1129,15 @@
 <div class="mk-opt" data-for="poster gerahmt leinwand alu acryl" data-nur-neu><div class="lab">Veredelung: Glanzfolie</div><div class="fo-box" data-folie-box></div></div>
 <div class="mk-opt" data-for="shirt"><div class="lab">Shirtfarbe</div><div class="mk-sw" id="mkShirtSw"></div>
 <label class="tog wz-tog"><input type="checkbox" id="mkModel"><span>Am Model zeigen</span></label></div>
-<div class="mk-opt mk-set2" data-for="poster gerahmt alu acryl" data-nur-neu>
+<div class="mk-opt mk-set2" data-for="poster gerahmt leinwand alu acryl" data-nur-neu>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="set2An"><span>2er-Set mit Sternenhimmel<small>Der echte Himmel über deinem Ort zu eurem Moment – im gleichen Stil</small></span></label>
 <div class="set2-felder" id="set2Felder" hidden><label class="wz-field"><span>Datum</span><input type="date" id="set2Datum" class="inp"></label><label class="wz-field"><span>Uhrzeit</span><input type="time" id="set2Zeit" class="inp" step="300"></label></div>
 </div>
-<div class="mk-opt mk-orteset" data-for="poster gerahmt alu acryl" data-nur-neu>
+<div class="mk-opt mk-orteset" data-for="poster gerahmt leinwand alu acryl" data-nur-neu>
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="osAn"><span>Set „Unsere Orte“<small>Bis zu 3 deiner Poster nebeneinander, z. B. kennengelernt · geheiratet · zu Hause</small></span></label>
 <div class="os-wahl" id="osWahl" hidden></div>
 </div>
-<div class="mk-opt mk-foto-opt" data-for="poster gerahmt alu acryl" data-nur-neu>
+<div class="mk-opt mk-foto-opt" data-for="poster gerahmt leinwand alu acryl" data-nur-neu>
 <button type="button" class="btn mk-foto-btn" id="mkFotoBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>An deiner eigenen Wand ansehen</span></button>
 <input type="file" id="mkFotoDatei" accept="image/*" hidden>
 <div class="mk-foto-box" id="mkFotoBox" hidden>
@@ -1472,11 +1473,23 @@
 </div>
 </section>
 
+<section class="lp-sec lp-leinwand" id="lpLeinwand">
+<div class="lp-lw-bild" aria-hidden="true">
+<div class="lp-lw-keil"><div class="lp-lw-front"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></div><div class="lp-lw-seite"></div><div class="lp-lw-unten"></div></div>
+</div>
+<div class="lp-lw-txt">
+<p class="lp-lw-neu">Neu im Sortiment</p>
+<h2>Dein Kartenposter auf Leinwand</h2>
+<p>Deine Karte auf strukturierter Leinwand, um einen Keilrahmen aus Holz gespannt – mit sichtbarer Kante, ganz ohne Glas und Rahmen. Wirkt wie ein Gemälde und ist fertig zum Aufhängen.</p>
+<ul class="lp-raum-liste"><li>Fein strukturierte Leinwand, matt und blendfrei</li><li>Keilrahmen aus Holz, ca. 2 cm tief</li><li>Von 30 × 30 bis 70 × 100 cm, ab {abNeu('leinwand')}</li></ul>
+<button type="button" class="btn primary" data-sofort onclick={() => gestaltenMit('leinwand')}>Leinwand gestalten</button>
+</div>
+</section>
 <section class="lp-sec" id="lpProdukte">
 <div class="lp-raum">
 <figure class="lp-raum-bild"><img src={asset('startseite/raum-frau-1200.webp' as any)} srcset={`${asset('startseite/raum-frau-700.webp' as any)} 700w, ${asset('startseite/raum-frau-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Frau stellt ein gerahmtes Stadtplan-Poster auf ein Wandregal im hellen Wohnzimmer" width="1200" height="1116" loading="lazy" decoding="async" /></figure>
 <div class="lp-raum-txt">
-<div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Alu oder Acrylglas.</p></div>
+<div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Leinwand, Alu oder Acrylglas.</p></div>
 <ul class="lp-raum-liste"><li>Dein Ort, dein Herz, deine Widmung – genau so gedruckt, wie du es gestaltest.</li><li>Holzrahmen in Natur, Schwarz oder Weiß.</li><li>Formate von A4 bis 70 × 100 cm.</li></ul>
 <button type="button" class="btn primary" onclick={zurSuche}>Eigenes Poster gestalten</button>
 </div>

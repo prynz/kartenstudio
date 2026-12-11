@@ -1,7 +1,7 @@
 // SORTIMENT DES SHOPS (neuer Editor) – HIER ANPASSEN.
 //
 // Wandbilder nach dem Sortiment des Druckdienstes Gelato: Poster, Poster mit Holzrahmen,
-// Alu-Dibond, Acrylglas, dazu der Download. Keine Tassen/Shirts.
+// Leinwand, Alu-Dibond, Acrylglas, dazu der Download. Keine Tassen/Shirts.
 //
 // Preise = ENDPREISE für Kunden. Als Kleinunternehmer (§ 19 UStG) wird keine Umsatzsteuer
 // ausgewiesen. Achtung bei der Kalkulation: Die Mehrwertsteuer, die Gelato berechnet, bekommt ein
@@ -45,7 +45,7 @@ export const RAHMEN = {
 
 /**
  * @typedef {{ name: string, desc: string, papier?: string, groessen: Record<string, number>,
- *   ek?: Record<string, number|null>, rahmen?: boolean, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
+ *   ek?: Record<string, number|null>, rahmen?: boolean, umschlag?: number, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
  */
 
 /** @type {Record<string, Produkt>} */
@@ -64,6 +64,16 @@ export const SORTIMENT = {
 		groessen: { a4: 44.9, '30x40': 54.9, a3: 54.9, '40x50': 69.9, '50x70': 89.9, '70x100': 139.9, '30x30': 49.9, '50x50': 84.9 },
 		rahmen: true,
 		passepartout: 6,
+		tage: 3
+	},
+	leinwand: {
+		name: 'Leinwand',
+		desc: 'Strukturierte Leinwand auf Holz-Keilrahmen gespannt, fertig zum Aufhängen',
+		papier: 'Leinwand (Baumwoll-Mischgewebe), Keilrahmen aus Holz, ca. 2 cm tief',
+		groessen: { '30x40': 49.9, '40x50': 64.9, '50x70': 84.9, '70x100': 129.9, '30x30': 44.9, '50x50': 74.9 },
+		// Die Leinwand wird um den Keilrahmen gelegt: Der Druck braucht rundum ≈ 2 cm Umschlag
+		// (Spiegelkante oder Fortsetzung der Karte). TODO beim Anbinden von Gelato: Druckdatei mit Umschlag.
+		umschlag: 2,
 		tage: 3
 	},
 	alu: {

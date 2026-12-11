@@ -62,6 +62,10 @@ export const LIVE_STILE = [
 		farben: { bg: '#f1e8d8', gruen: '#1fa56b', gruenKlassen: ['grass'], wasser: '#f1e8d8', wasserRand: '#1c1c1c', fluss: '#1c1c1c', flaechen: { commercial: '#e7317a', retail: '#e7317a', industrial: '#f6b13d', railway: '#f6b13d', school: '#18a7b5', university: '#18a7b5', college: '#18a7b5', kindergarten: '#18a7b5', hospital: '#e7317a', cemetery: '#1fa56b', stadium: '#f6b13d', pitch: '#1fa56b', playground: '#f6b13d', garages: '#18a7b5' }, haus: null, hausRand: '#1c1c1c', haupt: '#1c1c1c', mittel: '#1c1c1c', neben: '#1c1c1c', weg: '#1c1c1c', bahn: '#1c1c1c', grenze: '#1c1c1c', hoehe: 'rgba(28,28,28,.3)', b: { haupt: 1.8, neben: 1.6, weg: 1.1, haus: 0.5 } }
 	},
 	{
+		id: 'bordeaux', name: 'Bordeaux', desc: 'Weinrotes Land, Straßen und Wasser in Weiß – ruhig, grafisch und edel.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#111111',
+		farben: { bg: '#7b3a48', gruen: null, wasser: '#ffffff', wasserRand: null, fluss: '#ffffff', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f7eef0', weg: '#e9d6da', bahn: '#e3cdd2', grenze: '#e9d6da', hoehe: 'rgba(255,255,255,.3)', b: { haupt: 1.1, mittel: 1, neben: 1.15, weg: 1.1 } }
+	},
+	{
 		id: 'kontrast', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
 		farben: { bg: '#121212', gruen: null, wasser: '#262626', wasserRand: '#5a5a5a', fluss: '#5a5a5a', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f2f2f2', weg: '#bdbdbd', bahn: '#8a8a8a', grenze: '#6a6a6a', hoehe: 'rgba(255,255,255,.25)', b: { haupt: 1.8, neben: 1.9, weg: 1.3 } }
 	},

@@ -23,7 +23,7 @@ const app = appUntyped;
 export const PRODUCTS = {
 	poster: { name: 'Poster', desc: 'Matt, auf hochwertigem Papier' },
 	gerahmt: { name: 'Mit Rahmen', desc: 'Fertig gerahmt zum Aufhängen' },
-	leinwand: { name: 'Leinwand', desc: 'Auf Keilrahmen gespannt' },
+	leinwand: { name: 'Leinwand', desc: 'Auf Holz-Keilrahmen gespannt' },
 	shirt: { name: 'T-Shirt', desc: 'Bio-Baumwolle, Motiv auf der Brust' },
 	tasse: { name: 'Tasse', desc: 'Keramik, spülmaschinenfest' },
 	alu: { name: 'Alu-Dibond', desc: '3 mm Aluverbund, matt, mit Aufhängung' },
@@ -128,7 +128,7 @@ let timer = 0;
 const HIMMEL = { key: '', url: '' };
 let himmelLauf = 0;
 /** 2er-Set Karte + Sternenhimmel zeigen? (neuer Editor, Wandbild-Produkte) @param {any} P */
-const zweier = (P) => istNeu() && setAn() && /^(poster|gerahmt|alu|acryl)$/.test(P.type);
+const zweier = (P) => istNeu() && setAn() && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
 /** Platzhalter-Bilder für Entwürfe ohne Vorschaubild (je Entwurf einmal) @type {Map<string, string>} */
 const PLATZ = new Map();
 /**
@@ -136,7 +136,7 @@ const PLATZ = new Map();
  * @param {any} P @returns {{ alt: string, url: () => string }[] | null}
  */
 function partner(P) {
-	if (!istNeu() || !/^(poster|gerahmt|alu|acryl)$/.test(P.type)) return null;
+	if (!istNeu() || !/^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type)) return null;
 	if (setAn()) return [{ alt: 'Sternenhimmel', url: () => HIMMEL.url }];
 	const o = orteAuswahl();
 	if (!o.length) return null;
