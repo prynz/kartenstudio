@@ -15,6 +15,7 @@ import { TEXT_LAYOUTS } from './textlayout.js';
 import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
 import { markerSync } from './marker.js';
 import { farbenSync, farbenInfo } from './farben-neu.js';
+import { zierSync, zierInfo } from './zier-neu.js';
 import { sperreSync } from './sperre.js';
 
 /** @type {any} */
@@ -52,6 +53,7 @@ const I = {
 	widmung: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
 	pins: '<path d="M12 21s-6-5.2-6-11a6 6 0 0 1 12 0c0 5.8-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
 	farben: '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="9" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/>',
+	zier: '<path d="M12 3v6M12 9a2 2 0 1 0 0 .01M6 13c.5 4 3 6.5 6 6.5s5.5-2.5 6-6.5M4 15l2-3 2.5 2.5M20 15l-2-3-2.5 2.5"/>',
 	route: '<path d="M6 19c4 0 4-6 8-6s4-6 6-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
 	pfeil: '<path d="m9 6 6 6-6 6"/>'
 };
@@ -72,6 +74,7 @@ const ZEILEN = [
 	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
 	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
 	{ id: 'koord', name: 'Koordinaten', icon: I.koord, schritt: 'text', el: 'koordinaten', auge: true, hinweis: 'Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an. Mit dem Auge blendest du sie ein oder aus.' },
+	{ id: 'zier', name: 'Zierde & Symbol', icon: I.zier, schritt: 'text', inhalt: ['#zrBox'] },
 	{ id: 'note', name: 'Datum & Widmung', icon: I.widmung, schritt: 'text', inhalt: ['#wzNote', '#wzNoteIdeen'], el: 'widmung', auge: true },
 	{ id: 'pins', name: 'Markierungen', icon: I.pins, schritt: 'extras', inhalt: ['.wz-pane[data-step="extras"]'], el: 'pins', auge: true },
 	{ id: 'route', name: 'Route & Wanderung', icon: I.route, schritt: 'extras', inhalt: ['#rtFeat'], auge: true }
@@ -79,7 +82,7 @@ const ZEILEN = [
 /** Gruppen = sichtbare Abschnitte der Liste (je eine Karte mit Nummer) */
 const GRUPPEN = [
 	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil', 'farben'] },
-	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'koord', 'note'] },
+	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'zier', 'koord', 'note'] },
 	{ id: 'extras', name: 'Persönlich', satz: 'Orte markieren, Wege zeigen', zeilen: ['pins', 'route'] }
 ];
 /** Bereichsname → Zeile, die goStep öffnet */
@@ -111,6 +114,9 @@ function zustand(id) {
 		} else r.info = 'Stadtkarte · ' + liveStil(S.karte && S.karte.stil).name;
 	} else if (id === 'farben') {
 		r.info = farbenInfo();
+		r.sichtbar = karte;
+	} else if (id === 'zier') {
+		r.info = zierInfo();
 		r.sichtbar = karte;
 	} else if (id === 'layout') {
 		const k = layoutFuer(S);
@@ -237,6 +243,7 @@ function aktualisieren() {
 	}
 	if (offen === 'pins') markerSync();
 	if (offen === 'farben') farbenSync();
+	if (offen === 'zier') zierSync();
 	sperreSync();
 	liste.querySelectorAll('.eb-gruppe').forEach((g) => {
 		const leer = !g.querySelector('.eb-ebene:not([hidden])');

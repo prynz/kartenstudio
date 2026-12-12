@@ -24,6 +24,7 @@ import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
 import { initFarbenNeu } from './farben-neu.js';
+import { initZierNeu } from './zier-neu.js';
 import { initTextLayout, syncTextLayout } from './textlayout.js';
 import { initMotivNeu, syncMotivNeu } from './motiv-neu.js';
 import { motivSetzen } from './motiv.js';
@@ -1102,6 +1103,7 @@ export function initWizard() {
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
 		initFarbenNeu();
+		initZierNeu();
 		initTextLayout(smooth);
 		initMotivNeu(smooth);
 		SATZ.extras = 'Herz, Pin oder Stern auf deine Lieblingsorte setzen – und im Poster an die richtige Stelle ziehen.';

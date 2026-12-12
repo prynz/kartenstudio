@@ -1677,6 +1677,38 @@ await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { wid
 	ok(!(await page.$('#ebListe [data-id="pins"].offen')) && !(await page.$eval('.mk-modus', (e) => e.classList.contains('da'))), '„Fertig“ im Band beendet den Markierungsmodus');
 });
 
+await run('Neuer Editor: Zierde & Symbol', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForFunction(() => document.body.classList.contains('live'), null, { timeout: 30000 });
+	await page.evaluate(() => window.__bereich('zier'));
+	await page.waitForTimeout(500);
+	ok((await page.$$('#zrBox [data-zr-art]')).length === 5, 'Zeile „Zierde & Symbol“ mit 5 Aufbauten');
+	await page.click('#zrBox [data-zr-art="trenner"]');
+	await page.waitForTimeout(300);
+	ok((await page.$$('#zrBox [data-zr-sym]')).length >= 18 && (await page.$$('#zrBox [data-zr-linie]')).length === 8, 'Symbole und Linienarten zur Auswahl');
+	await page.click('#zrBox [data-zr-sym="kompass"]');
+	await page.click('#zrBox [data-zr-linie="welle"]');
+	await page.waitForTimeout(300);
+	ok(!!(await page.$('#poster #zierde #zierSymbol')), 'Trennlinie mit Symbol im Poster');
+	const t = await page.$eval('#poster #titel', (e) => e.getBBox()), z = await page.$eval('#poster #zierSymbol', (e) => e.getBBox()), u = await page.$eval('#poster #untertitel', (e) => e.getBBox());
+	void z;
+	const zr = await page.$eval('#poster #zierSymbol', (e) => e.getBoundingClientRect().toJSON()), tr = await page.$eval('#poster #titel', (e) => e.getBoundingClientRect().toJSON()), ur = await page.$eval('#poster #untertitel', (e) => e.getBoundingClientRect().toJSON());
+	void t; void u;
+	ok(zr.top > tr.bottom - 2 && zr.bottom < ur.top + 2, 'Symbol sitzt zwischen Titel und Untertitel');
+	await page.click('#zrBox [data-zr-art="emblem"]');
+	await page.waitForTimeout(300);
+	await page.fill('#zrBox [data-zr-text="oben"]', 'Wolke 7');
+	await page.locator('#zrBox [data-zr-text="oben"]').blur();
+	await page.waitForTimeout(300);
+	ok((await page.$eval('#poster #emblem', (e) => e.textContent)).includes('WOLKE 7'), 'Emblem mit Text im Bogen');
+	await page.click('#undo');
+	await page.waitForTimeout(300);
+	ok(!(await page.$eval('#poster #emblem', (e) => e.textContent)).includes('WOLKE 7'), 'Rückgängig nimmt den Text zurück');
+	await page.click('#zrBox [data-zr-art="aus"]');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#poster #emblem')) && !(await page.$('#poster #zierSymbol')), '„Ohne“ entfernt die Zierde');
+});
+
 await run('Neuer Editor: Startseite Navigation (Suche, Konto, Warenkorb)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	ok(!(await page.$('.lp-nav-cta')), 'Knopf „Poster gestalten“ in der Navigation entfernt');
 	ok((await page.isVisible('.lp-nav-suche')) && (await page.isVisible('.nk-knopf')) && (await page.isVisible('.lp-nav-korb')), 'Suche, Konto und Warenkorb sichtbar (Warenkorb auch leer)');

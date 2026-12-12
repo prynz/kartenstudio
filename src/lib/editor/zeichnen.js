@@ -30,6 +30,7 @@ import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
 import { haloMass, haloSVG } from './pinhover.js';
+import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen } from '../themen/zier.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
 // Berechnet, wo Karte, Balken und Text im Poster liegen – je nach Design (app.S.lay).
@@ -58,11 +59,15 @@ export function geo() {
   const lSize = Math.round(Math.max(18, (u.size || 34) * 0.72));
   const lZeilen = eigen ? [] : legendeZeilen(S, lSize, MW * 0.94);
   const capL = lZeilen.length ? lSize * CAP.SgMD + (lZeilen.length - 1) * lSize * 1.55 : 0;
-  const gap = capT && capS ? S.bar.gap : 0,
+  // Zierde: Symbol über dem Titel bzw. Trennlinie mit Symbol zwischen Titel und Untertitel braucht Platz
+  const zArt = eigen || koord ? 'aus' : zierArt(S);
+  const zGr = capT ? Math.round(Math.max(24, t.size * (zArt === 'zwischen' ? 0.8 : 0.72))) : Math.round(Math.max(24, (u.size || 34) * 1.1));
+  const capU = zArt === 'ueber' ? zGr + Math.max(16, Math.round(zGr * 0.5)) : 0;
+  const gap = capT && capS ? (zArt === 'trenner' ? zGr + 2 * Math.max(16, Math.round(S.bar.gap * 0.7)) : S.bar.gap) : 0,
     gapC = capC && (capT || capS) ? Math.round(S.bar.gap * 0.8) : 0,
     gapN = capN && (capT || capS || capC) ? Math.max(14, Math.round(S.bar.gap * 0.8)) : 0;
   const gapL = capL && (capT || capS || capC || capN) ? Math.max(16, Math.round(S.bar.gap * 0.9)) : 0;
-  const block = capT + gap + capS + gapC + capC + gapN + capN + gapL + capL;
+  const block = capU + capT + gap + capS + gapC + capC + gapN + capN + gapL + capL;
   let himmelH = 0;
   let my,
     H,
@@ -129,12 +134,14 @@ export function geo() {
     yC = top,
     yN = top,
     yL = top;
+  const zY = capU ? top + zGr / 2 : 0;
+  y += capU;
   if (capT) yT = y += capT;
   if (capS) yS = y += (capT ? gap : 0) + capS;
   if (capC) yC = y += gapC + capC;
   if (capN) yN = y += gapN + capN;
   if (capL) yL = (y += gapL + lSize * CAP.SgMD);
-  return { W, H, sw, p, mx, my, MH, barTop, barH, yT, yS, yC, yN, yL, lSize, lZeilen, nSize, note: nt, top, block, cSize, L, footY, footH, himmelH };
+  return { W, H, sw, p, mx, my, MH, barTop, barH, yT, yS, yC, yN, yL, lSize, lZeilen, nSize, note: nt, top, block, zArt, zGr, zY, cSize, L, footY, footH, himmelH };
 }
 /**
  * Beschriftete Markierungen als Legende? Dann bekommen die Markierungen Nummern und die Texte
@@ -795,6 +802,120 @@ function vollNachZiehen() {
 }
 /** Schriftbreite messen (Schriften sind im Dokument geladen) */
 let MESS = null;
+/** Textbreite (mit Laufweite, ohne die Laufweite nach dem letzten Buchstaben) */
+function textBreite(text, font, fs, lsE) {
+  if (typeof document === 'undefined') return text.length * fs * 0.6;
+  if (!MESS) MESS = document.createElement('canvas').getContext('2d');
+  MESS.font = `${fs}px ${font}`;
+  return MESS.measureText(text).width + lsE * Math.max(0, [...text].length - 1);
+}
+/* ---------- Zierde & Symbol (themen/zier.js) ---------- */
+function zierFarbe() {
+  const z = zierVon(app.S);
+  return /^#[0-9a-f]{6}$/i.test(z.farbe) ? z.farbe : app.S.title.color || '#1c1f26';
+}
+/** Titel in zwei Teilen mit Symbol in der Mitte („MAX ✦ HERRE“) */
+function titelZwischen(g, t, y, ax, ausr) {
+  const z = zierVon(app.S);
+  const [a, b] = titelTeilen(t.text);
+  let fs = t.size;
+  const lsF = t.ls / t.size;
+  const rand = g.sw + Math.max(g.p, 24);
+  let lu = 0, wa = 0, wb = 0;
+  for (let i = 0; i < 3; i++) {
+    lu = g.zGr * 0.55 + fs * 0.32;
+    wa = textBreite(a, t.font, fs, lsF * fs);
+    wb = textBreite(b, t.font, fs, lsF * fs);
+    const platz = ausr === 'mitte' ? (g.W / 2 - rand - lu) / Math.max(wa, wb, 1) : (g.W - 2 * rand) / (wa + wb + 2 * lu);
+    if (platz >= 1) break;
+    fs *= platz;
+  }
+  const cap = fs * CAP[t.font];
+  let cx;
+  if (ausr === 'links') cx = ax + wa + lu;
+  else if (ausr === 'rechts') cx = ax - wb - lu;
+  else cx = g.W / 2;
+  const zg = Math.min(g.zGr, cap * 1.35);
+  const farbe = (g.L.titelFarbe) || t.color;
+  const txt = (x, s) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(lsF * fs).toFixed(2)}" fill="${farbe}">${esc(s)}</text>`;
+  return `<g id="titel" class="titel-zwischen">${txt(cx - lu - wa, a)}${txt(cx + lu, b)}</g>` + symbolSVG(z.sym, cx, y - cap / 2, zg, zierFarbe(), ' id="zierSymbol"');
+}
+/** Trennlinie mit Symbol bzw. Symbol über dem Titel */
+function zierTextSVG(g, ax, ausr) {
+  const S = app.S;
+  if (g.zArt !== 'trenner' && g.zArt !== 'ueber') return '';
+  const z = zierVon(S);
+  const farbe = zierFarbe();
+  const w = Math.max(2.2, g.zGr * 0.075);
+  let cy, cx;
+  if (g.zArt === 'trenner') {
+    const capS = S.sub.size * CAP[S.sub.font];
+    cy = (g.yT + (g.yS - capS)) / 2;
+  } else cy = g.zY;
+  cx = ausr === 'links' ? ax + g.zGr / 2 : ausr === 'rechts' ? ax - g.zGr / 2 : g.W / 2;
+  let o = `<g id="zierde">` + symbolSVG(z.sym, cx, cy, g.zGr, farbe, ' id="zierSymbol"');
+  const luecke = g.zGr * 0.5 + Math.max(10, g.zGr * 0.35);
+  // Linienlänge: Trennlinie so breit wie der Titel (mind. 140), neben dem Symbol über dem Titel kurz
+  let halb = g.zGr * 1.9;
+  if (g.zArt === 'trenner') {
+    const t = S.title;
+    const tw = textBreite(t.text, t.font, t.size, t.ls);
+    halb = Math.min(MW * 0.44, Math.max(140, tw / 2));
+  }
+  if (ausr === 'mitte') {
+    o += linieH(cx - halb, cx - luecke, cy, z.linie, w, farbe) + linieH(cx + luecke, cx + halb, cy, z.linie, w, farbe);
+  } else {
+    const r = ausr === 'links' ? 1 : -1;
+    o += linieH(cx + r * luecke, cx + r * (halb * 2 - g.zGr), cy, z.linie, w, farbe);
+  }
+  return o + '</g>';
+}
+/** Rundes Emblem auf der Karte: Rand, Text im Bogen oben/unten, Symbol in der Mitte */
+function emblemSVG(g) {
+  const S = app.S;
+  if (g.zArt !== 'emblem') return '';
+  const z = zierVon(S);
+  const R = z.gr;
+  const m = R + Math.max(28, MW * 0.035);
+  const L = z.lage;
+  const cx = L === 'ol' || L === 'ul' ? g.mx + m : L === 'or' || L === 'ur' ? g.mx + MW - m : g.mx + MW / 2;
+  const cy = L === 'ol' || L === 'or' || L === 'oben' ? g.my + m : L === 'ul' || L === 'ur' || L === 'unten' ? g.my + g.MH - m : g.my + g.MH / 2;
+  const papier = S.bg && S.bg !== 'none' ? S.bg : '#ffffff';
+  const tinte = zierFarbe();
+  const fl = z.fl === 'dunkel' ? tinte : z.fl === 'frei' ? 'none' : papier;
+  const ink = z.fl === 'dunkel' ? papier : tinte;
+  const w = Math.max(2.4, R * 0.028);
+  const rRand = R - w * 2.2;
+  const rAussen = rRand - w * 3.2;
+  const rInnen = R * 0.62;
+  const band = rAussen - rInnen;
+  let fs = band * 0.46;
+  const cap = () => fs * CAP.SgXB;
+  const rm = (rAussen + rInnen) / 2;
+  const oben = (z.oben || S.title.text || '').toUpperCase().trim();
+  const unten = (z.unten || (S.sub.on && S.sub.text) || coordText(true) || '').toUpperCase().trim();
+  // zu lange Texte verkleinern (Platz ≈ 0,8 × halber Umfang)
+  const passt = (txt) => {
+    if (!txt) return;
+    const wt = textBreite(txt, 'SgXB', fs, fs * 0.22);
+    const max = Math.PI * rm * 0.8;
+    if (wt > max) fs *= max / wt;
+  };
+  passt(oben);
+  passt(unten);
+  const rt = rm - cap() / 2, rb = rm + cap() / 2;
+  const id = 'zb' + Math.round(cx) + Math.round(cy);
+  let o = `<g id="emblem" class="zier-emblem">`;
+  o += `<defs><path id="${id}o" d="M${(cx - rt).toFixed(1)} ${cy.toFixed(1)}A${rt.toFixed(1)} ${rt.toFixed(1)} 0 0 1 ${(cx + rt).toFixed(1)} ${cy.toFixed(1)}"/><path id="${id}u" d="M${(cx - rb).toFixed(1)} ${cy.toFixed(1)}A${rb.toFixed(1)} ${rb.toFixed(1)} 0 0 0 ${(cx + rb).toFixed(1)} ${cy.toFixed(1)}"/></defs>`;
+  if (fl !== 'none') o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}" fill="${fl}"/>`;
+  o += linieKreis(cx, cy, rRand, z.linie === 'keine' ? 'gerade' : z.linie, w, ink);
+  o += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rInnen.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${(w * 0.7).toFixed(2)}"/>`;
+  const tx = (ref, txt) => txt ? `<text font-family="SgXB" font-size="${fs.toFixed(2)}" letter-spacing="${(fs * 0.22).toFixed(2)}" fill="${ink}" text-anchor="middle"><textPath href="#${ref}" startOffset="50%">${esc(txt)}</textPath></text>` : '';
+  o += tx(id + 'o', oben) + tx(id + 'u', unten);
+  for (const s of [-1, 1]) o += `<circle cx="${(cx + s * rm).toFixed(1)}" cy="${cy.toFixed(1)}" r="${(band * 0.08).toFixed(2)}" fill="${ink}"/>`;
+  o += symbolSVG(z.sym, cx, cy, rInnen * 1.22, ink, ' id="zierSymbol"');
+  return o + '</g>';
+}
 export function passendeGroesse(text, font, size, ls, maxW) {
   if (typeof document === 'undefined') return size;
   if (!MESS) MESS = document.createElement('canvas').getContext('2d');
@@ -1196,6 +1317,7 @@ export function buildSVG(forExport) {
   o += gitterSVG(g);
   o += absatzSVG(g);
   o += ortsnamenSVG(g);
+  o += emblemSVG(g);
   o += pinsSVG(g, forExport);
   if (g.L.inner > 0) o += mapShape(g, g.L.innerGap + g.L.inner / 2, ` id="innenlinie" transform="translate(${g.mx},${g.my})" fill="none" stroke="${f.w > 0 ? f.color : ink}" stroke-width="${g.L.inner}"`);
   if (g.L.kind === 'over' && g.L.fade && g.block > 0) {
@@ -1239,6 +1361,10 @@ export function buildSVG(forExport) {
     if (k === 'title' && app.S.motif === 'koord') return;
     if (k === 'sub' && (g.L.foot === 'tabelle' || g.L.ohneSub)) return;
     if (!t.on || !t.text) return;
+    if (k === 'title' && g.zArt === 'zwischen') {
+      o += titelZwischen(g, t, y, ax, ausr);
+      return;
+    }
     // Lange Namen (z. B. „Rothenburg ob der Tauber“) automatisch verkleinern, damit sie ins Poster passen
     const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
     o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
@@ -1259,7 +1385,8 @@ export function buildSVG(forExport) {
       o += `<line class="sub-linie" x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${farbe}" stroke-width="3" stroke-linecap="butt"/>`;
     }
   }
-  if (!typo && g.L.rule && app.S.title.on && app.S.title.text && app.S.sub.on && app.S.sub.text) {
+  if (!typo) o += zierTextSVG(g, ax, ausr);
+  if (!typo && g.L.rule && g.zArt !== 'trenner' && app.S.title.on && app.S.title.text && app.S.sub.on && app.S.sub.text) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
     o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
