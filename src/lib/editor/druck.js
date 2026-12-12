@@ -1,5 +1,6 @@
 // Druckfertig: feste Druckgrößen, Qualitäts-Ampel und PDF mit Beschnittzugabe.
 // Das PDF wird komplett im Browser erzeugt (kein fremder Dienst, keine Bibliothek).
+import { fotoAn, fotoQualitaet } from './foto.js';
 import { strichFaktor } from './zeichnen.js';
 import { ladeSchriften } from './basis.js';
 import { app as appUntyped } from './app.js';
@@ -125,6 +126,9 @@ export function quality() {
 			else items.push({ level: 'ok', text: `Linien ab ${t} mm – gut druckbar.` });
 		}
 	}
+	// Eigenes Foto/Logo: dpi im gewählten Format
+	const fq = fotoAn(S) && (!S.motif || S.motif === 'karte') ? fotoQualitaet(g, S) : null;
+	if (fq) items.push({ level: fq.stufe.k === 'schlecht' ? 'bad' : fq.stufe.k === 'knapp' ? 'warn' : 'ok', text: `Dein Foto: ca. ${fq.dpi} dpi – ${fq.stufe.text}.${fq.stufe.k === 'schlecht' ? ' Vor dem Bestellen bitte ein größeres Bild hochladen.' : ''}` });
 	const neon = neonColors(S);
 	if (neon.length) items.push({ level: 'warn', text: `Leuchtende Farben (${neon.slice(0, 3).join(', ')}) wirken im Druck etwas matter als am Bildschirm. Mit „Druckfarben simulieren“ siehst du es vorab.` });
 	const small = S.attr && S.attr.on ? 11 * mmPerUnit : 99;

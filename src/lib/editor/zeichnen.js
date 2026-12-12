@@ -30,7 +30,9 @@ import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
 import { haloMass, haloSVG } from './pinhover.js';
-import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen } from '../themen/zier.js';
+import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen, logoMalerSetzen } from '../themen/zier.js';
+import { fotoSVG } from './foto.js';
+import { bildInfo, bildHref } from './bilder.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
 // Berechnet, wo Karte, Balken und Text im Poster liegen – je nach Design (app.S.lay).
@@ -1248,6 +1250,7 @@ function kartenMaske(g, schnitt, papierF, verlauf, R) {
   return o + '</g>';
 }
 export function buildSVG(forExport) {
+  app.zeichneExport = !!forExport;
   const g = geo(),
     f = app.S.frame,
     R = Math.max(0, f.r),
@@ -1317,6 +1320,7 @@ export function buildSVG(forExport) {
   o += gitterSVG(g);
   o += absatzSVG(g);
   o += ortsnamenSVG(g);
+  o += fotoSVG(g, forExport);
   o += emblemSVG(g);
   o += pinsSVG(g, forExport);
   if (g.L.inner > 0) o += mapShape(g, g.L.innerGap + g.L.inner / 2, ` id="innenlinie" transform="translate(${g.mx},${g.my})" fill="none" stroke="${f.w > 0 ? f.color : ink}" stroke-width="${g.L.inner}"`);
@@ -1611,3 +1615,25 @@ export function initEditorZeichnen() {
   if (document.fonts) document.fonts.ready.then(() => app.DATA && render());
 }
 
+
+/** Eigenes Logo statt Symbol (Zierde): Bild eingepasst, auf Wunsch einfarbig in der Zierfarbe */
+logoMalerSetzen((cx, cy, gr, farbe, extra) => {
+  const z = zierVon(app.S);
+  const I = bildInfo(z.logo);
+  app.zierGroesse = gr;
+  const x = (cx - gr / 2).toFixed(2), y = (cy - gr / 2).toFixed(2);
+  if (!I || I.status !== 'da') {
+    if (app.zeichneExport) return '';
+    return `<g class="zier-symbol"${extra}><rect x="${x}" y="${y}" width="${gr.toFixed(1)}" height="${gr.toFixed(1)}" rx="${(gr * 0.14).toFixed(1)}" fill="none" stroke="${farbe}" stroke-opacity=".6" stroke-width="${Math.max(1.5, gr * 0.025).toFixed(1)}" stroke-dasharray="${(gr * 0.06).toFixed(1)} ${(gr * 0.05).toFixed(1)}"/><text x="${cx.toFixed(1)}" y="${(cy + gr * 0.07).toFixed(1)}" text-anchor="middle" font-family="SgMD, Inter, sans-serif" font-size="${(gr * 0.2).toFixed(1)}" fill="${farbe}" fill-opacity=".7">${I && I.status === 'fehlt' ? 'fehlt' : 'Logo'}</text></g>`;
+  }
+  const href = bildHref(I, app.zeichneExport);
+  let f = '';
+  let defs = '';
+  if (z.logoFarbe) {
+    // einfarbig: Form des Logos (Deckkraft) in der Zierfarbe
+    const fid = 'fLogo' + Math.round(cx) + 'x' + Math.round(cy);
+    defs = `<defs><filter id="${fid}" color-interpolation-filters="sRGB"><feFlood flood-color="${farbe}"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs>`;
+    f = ` filter="url(#${fid})"`;
+  }
+  return `<g class="zier-symbol zier-logo"${extra}>${defs}<image href="${href}" x="${x}" y="${y}" width="${gr.toFixed(2)}" height="${gr.toFixed(2)}" preserveAspectRatio="xMidYMid meet"${f}/></g>`;
+});

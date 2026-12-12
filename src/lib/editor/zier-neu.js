@@ -5,6 +5,11 @@ import './zier-neu.css';
 import { app as appUntyped } from './app.js';
 import { begin, commit, change } from './zustand.js';
 import { render } from './zeichnen.js';
+import { msg } from './ansicht.js';
+import { geo } from './zeichnen.js';
+import { bildHochladen, bildInfo } from './bilder.js';
+import { logoQualitaet } from './foto.js';
+import { qualiHTML, empfehlungHTML } from './qualitaet-ui.js';
 import { ZIER_ARTEN, ZIER_SYMBOLE, ZIER_SYMBOL_IDS, ZIER_LINIEN, ZIER_LAGEN, zierVon, zierArt, symbolBild, linieBild } from '../themen/zier.js';
 
 /** @type {any} */
@@ -57,7 +62,7 @@ export function zierSync() {
 				? '<p class="zr-hinweis">Für die Trennlinie braucht es Titel und Untertitel – solange einer fehlt, steht das Symbol über dem Titel.</p>'
 				: '';
 	const farbeOk = /^#[0-9a-f]{6}$/i.test(z.farbe);
-	const html = `<p class="ns-satz">Symbole, Linien und Embleme geben deinem Poster eine eigene Note – alles wird scharf als Vektor gedruckt.</p>
+	const html = `<p class="ns-satz">Symbole, Linien und Embleme geben deinem Poster eine eigene Note – oder setze dein eigenes Logo ein (SVG oder PNG).</p>
 <div class="lab">Aufbau</div>
 <div class="zr-arten" role="radiogroup" aria-label="Aufbau">${ZIER_ARTEN.map((a) => `<button type="button" role="radio" aria-checked="${art === a.id}" class="${art === a.id ? 'on' : ''}" data-zr-art="${a.id}" title="${a.desc || a.name}">${skizze(a.id)}<span>${a.name}</span></button>`).join('')}</div>
 ${hinweis}
@@ -65,7 +70,8 @@ ${
 	art === 'aus'
 		? ''
 		: `<div class="lab">Symbol</div>
-<div class="zr-symbole" role="radiogroup" aria-label="Symbol">${ZIER_SYMBOL_IDS.map((id) => `<button type="button" role="radio" aria-checked="${z.sym === id}" class="${z.sym === id ? 'on' : ''}" data-zr-sym="${id}" title="${ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (id)].name}" aria-label="${ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (id)].name}">${symbolBild(id, 24)}</button>`).join('')}</div>
+<div class="zr-symbole" role="radiogroup" aria-label="Symbol">${ZIER_SYMBOL_IDS.map((id) => `<button type="button" role="radio" aria-checked="${z.sym === id}" class="${z.sym === id ? 'on' : ''}" data-zr-sym="${id}" title="${ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (id)].name}" aria-label="${ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (id)].name}">${symbolBild(id, 24)}</button>`).join('')}${logoKnopf(z)}</div>
+${z.sym === 'logo' ? logoTeil(z) : ''}
 ${
 	art === 'zwischen' && wirk === 'zwischen'
 		? ''
@@ -92,6 +98,21 @@ ${
 		box.innerHTML = html;
 	}
 }
+/** Knopf „Eigenes Logo“ am Ende des Symbol-Rasters @param {any} z */
+function logoKnopf(z) {
+	const I = z.logo ? bildInfo(z.logo) : null;
+	const bild = I && I.status === 'da' ? `<img src="${I.schirm}" alt="">` : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
+	const on = z.sym === 'logo';
+	return `<button type="button" role="radio" aria-checked="${on}" class="zr-logo${on ? ' on' : ''}" data-zr-logo title="Eigenes Logo (SVG oder PNG)" aria-label="Eigenes Logo">${bild}</button><input type="file" accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg" hidden data-zr-logodatei>`;
+}
+/** Einstellungen zum Logo (Name, tauschen, einfarbig, Qualität) @param {any} z */
+function logoTeil(z) {
+	const I = bildInfo(z.logo);
+	if (!I || I.status !== 'da') return `<div class="zr-logo-zeile"><button type="button" class="chip" data-zr-logoneu>${I && I.status === 'fehlt' ? 'Logo fehlt – neu hochladen' : 'Logo hochladen'}</button></div>${empfehlungHTML(4, 4, true)}`;
+	const q = app.zierGroesse ? logoQualitaet(geo(), z.logo, app.zierGroesse) : null;
+	return `<div class="zr-logo-zeile"><span class="zr-logo-name">${esc(I.name || 'Logo')}${I.vektor ? ' · Vektor (immer scharf)' : ` · ${I.w} × ${I.h} px`}</span><button type="button" class="chip${z.logoFarbe ? ' on' : ''}" data-zr-logofarbe aria-pressed="${!!z.logoFarbe}">Einfarbig</button><button type="button" class="chip" data-zr-logoneu>Anderes Logo</button><button type="button" class="chip" data-zr-logoweg>Entfernen</button></div>${q ? qualiHTML(q) : ''}`;
+}
+
 /** @param {string} s */
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => /** @type {any} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -101,7 +122,7 @@ export function zierInfo() {
 	const z = zierVon(S);
 	if (z.art === 'aus' || !z.art) return 'Anker, Herz, Kompass, Emblem …';
 	const a = ZIER_ARTEN.find((x) => x.id === z.art);
-	return (a ? a.name : '') + ' · ' + ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (z.sym)].name;
+	return (a ? a.name : '') + ' · ' + (z.sym === 'logo' ? 'Eigenes Logo' : ZIER_SYMBOLE[/** @type {keyof typeof ZIER_SYMBOLE} */ (z.sym)].name);
 }
 
 /** Einmal beim Start: Kasten anlegen (zieht in die Zeile „Zierde & Symbol“ um) */
@@ -118,6 +139,20 @@ export function initZierNeu() {
 	box.addEventListener('click', (e) => {
 		const t = /** @type {HTMLElement} */ (e.target);
 		if (!app.S) return;
+		const datei = () => /** @type {HTMLInputElement|null} */ (box.querySelector('[data-zr-logodatei]'))?.click();
+		if (t.closest('[data-zr-logo]')) {
+			const z = zierVon(app.S);
+			if (z.logo && bildInfo(z.logo)?.status === 'da') setzen({ sym: 'logo' });
+			else datei();
+			return;
+		}
+		if (t.closest('[data-zr-logoneu]')) return datei();
+		if (t.closest('[data-zr-logofarbe]')) return setzen({ logoFarbe: !zierVon(app.S).logoFarbe });
+		if (t.closest('[data-zr-logoweg]')) {
+			setzen({ sym: 'anker', logo: '' });
+			msg('Logo entfernt – Strg+Z holt es zurück', 'ok');
+			return;
+		}
 		const b = /** @type {HTMLElement|null} */ (t.closest('[data-zr-art],[data-zr-sym],[data-zr-linie],[data-zr-lage],[data-zr-fl],[data-zr-farbe]'));
 		if (!b) return;
 		const d = b.dataset;
@@ -155,6 +190,24 @@ export function initZierNeu() {
 		}
 		setTimeout(zierSync, 0);
 	};
-	box.addEventListener('change', fertig);
-	box.addEventListener('focusout', fertig);
+	box.addEventListener('change', async (e) => {
+		const t = /** @type {HTMLInputElement} */ (e.target);
+		if (!t.matches('[data-zr-logodatei]')) return fertig();
+		const f = t.files && t.files[0];
+		t.value = '';
+		if (!f) return;
+		msg('Logo wird vorbereitet …', 'busy');
+		try {
+			const { id } = await bildHochladen(f);
+			const z = zierVon(app.S);
+			setzen({ sym: 'logo', logo: id, art: z.art === 'aus' ? 'ueber' : z.art });
+			msg('Logo eingesetzt ✓', 'ok');
+		} catch (err) {
+			msg(/** @type {Error} */ (err).message || 'Das Logo konnte nicht geladen werden.', 'err');
+		}
+	});
+	box.addEventListener('focusout', (e) => {
+		if (/** @type {HTMLElement} */ (e.target).matches('input:not([type=file])')) fertig();
+	});
+	window.addEventListener('ks-bild', () => zierSync());
 }

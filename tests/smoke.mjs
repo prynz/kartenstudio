@@ -1709,6 +1709,95 @@ await run('Neuer Editor: Zierde & Symbol', { viewport: { width: 1440, height: 90
 	ok(!(await page.$('#poster #emblem')) && !(await page.$('#poster #zierSymbol')), '„Ohne“ entfernt die Zierde');
 });
 
+await run('Neuer Editor: Foto-Layouts, Logo und Bildqualität', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForFunction(() => document.body.classList.contains('live'), null, { timeout: 30000 });
+	// Testbilder im Browser malen (groß und winzig)
+	const bild = (w, h, typ = 'image/jpeg') =>
+		page.evaluate(
+			([w, h, typ]) => {
+				const c = document.createElement('canvas');
+				c.width = w;
+				c.height = h;
+				const x = c.getContext('2d');
+				const g = x.createLinearGradient(0, 0, 0, h);
+				g.addColorStop(0, '#e9a27a');
+				g.addColorStop(1, '#7cc7c0');
+				x.fillStyle = g;
+				x.fillRect(0, 0, w, h);
+				x.fillStyle = '#2b4a3f';
+				x.beginPath();
+				x.moveTo(0, h);
+				x.lineTo(w * 0.4, h * 0.5);
+				x.lineTo(w, h);
+				x.fill();
+				return c.toDataURL(typ, 0.9).split(',')[1];
+			},
+			[w, h, typ]
+		);
+	const gross = Buffer.from(await bild(3000, 2000), 'base64');
+	const klein = Buffer.from(await bild(300, 200), 'base64');
+	await page.evaluate(() => window.__bereich('foto'));
+	await page.waitForTimeout(400);
+	ok((await page.$$('#ftBox [data-ft-lay]')).length === 9 && /px/.test((await page.textContent('#ftBox .bq-tipps')) || ''), 'Zeile „Foto“: 9 Layouts + Empfehlung mit Pixelmaß');
+	await page.setInputFiles('#ftBox [data-ft-datei]', { name: 'urlaub.jpg', mimeType: 'image/jpeg', buffer: gross });
+	await page.waitForFunction(() => !!document.querySelector('#poster #foto image'), null, { timeout: 8000 });
+	ok(true, 'Hochgeladenes Foto erscheint im Poster (Layout „Foto oben“)');
+	ok(/Sehr gut|Gut/.test((await page.textContent('#ftBox .bq-kopf')) || ''), 'Großes Foto: Druckqualität gut');
+	for (const lay of ['kreis', 'herz', 'herzhalb']) {
+		await page.click(`#ftBox [data-ft-lay="${lay}"]`);
+		await page.waitForTimeout(250);
+	}
+	ok(!!(await page.$('#poster #foto #cFotoH')), 'Halbes Herz: Foto nur in der rechten Hälfte');
+	await page.click('#ftBox [data-ft-lay="oben"]');
+	await page.waitForTimeout(250);
+	const vor = await page.$eval('#poster #foto image', (e) => +e.getAttribute('y'));
+	const a = await page.$('#ftBox [data-ft-aus]');
+	await a.scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+	const r = await a.boundingBox();
+	await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2 + 60, { steps: 4 });
+	await page.mouse.up();
+	await page.waitForTimeout(200);
+	ok((await page.$eval('#poster #foto image', (e) => +e.getAttribute('y'))) !== vor, 'Ausschnitt lässt sich verschieben');
+	// zu kleines Foto → Warnung + doppelte Bestätigung beim Download
+	await page.setInputFiles('#ftBox [data-ft-datei]', { name: 'winzig.jpg', mimeType: 'image/jpeg', buffer: klein });
+	await page.waitForFunction(() => /Ungenügend/.test(document.querySelector('#ftBox .bq-kopf')?.textContent || ''), null, { timeout: 8000 });
+	ok(true, 'Kleines Foto: Druckqualität „Ungenügend“ mit Empfehlung');
+	await page.evaluate(() => document.getElementById('dlGo').click());
+	await page.waitForSelector('.bp-fenster', { timeout: 3000 });
+	await page.click('.bp-fenster [data-wert="weiter"]');
+	await page.waitForSelector('.bp-fenster [data-bp-haken]', { timeout: 3000 });
+	ok(await page.locator('.bp-fenster .bp-warn').isDisabled(), 'Zweite Bestätigung: „Ja“ erst nach dem Häkchen');
+	await page.click('.bp-fenster [data-wert="zurueck"]');
+	await page.waitForTimeout(150);
+	ok(!(await page.$('.bp-fenster')), '„Zurück“ bricht den Download ab');
+	// Kauf: ebenfalls gesperrt bis zur doppelten Bestätigung
+	await page.evaluate(() => window.__bereich('fertig'));
+	await page.waitForTimeout(300);
+	const korbVor = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]').length);
+	await page.evaluate(() => document.querySelector('.wz-order')?.click());
+	await page.waitForSelector('.bp-fenster', { timeout: 3000 });
+	await page.click('.bp-fenster [data-wert="hoch"]');
+	await page.waitForTimeout(400);
+	ok((await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.korb.v1') || '[]').length)) === korbVor, 'Bestellen mit zu kleinem Foto landet nicht ohne Bestätigung im Warenkorb');
+	// Logo im Emblem (SVG wird entschärft)
+	await page.evaluate(() => window.__foto({ lay: 'aus' }));
+	await page.evaluate(() => window.__bereich('zier'));
+	await page.waitForTimeout(300);
+	await page.click('#zrBox [data-zr-art="emblem"]');
+	await page.waitForTimeout(300);
+	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert(1)</script><path d="M50 8 92 92H8Z" fill="#2a5" onclick="x()"/></svg>';
+	await page.setInputFiles('#zrBox [data-zr-logodatei]', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+	await page.waitForFunction(() => !!document.querySelector('#poster #emblem .zier-logo image'), null, { timeout: 8000 });
+	const href = await page.$eval('#poster #emblem .zier-logo image', (e) => e.getAttribute('href') || '');
+	const inhalt = Buffer.from(href.split(',')[1] || '', 'base64').toString();
+	ok(href.startsWith('data:image/svg+xml') && !/script|onclick/.test(inhalt), 'Eigenes SVG-Logo im Emblem, ohne Skripte');
+	await page.click('#zrBox [data-zr-art="aus"]');
+});
+
 await run('Neuer Editor: Startseite Navigation (Suche, Konto, Warenkorb)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	ok(!(await page.$('.lp-nav-cta')), 'Knopf „Poster gestalten“ in der Navigation entfernt');
 	ok((await page.isVisible('.lp-nav-suche')) && (await page.isVisible('.nk-knopf')) && (await page.isVisible('.lp-nav-korb')), 'Suche, Konto und Warenkorb sichtbar (Warenkorb auch leer)');

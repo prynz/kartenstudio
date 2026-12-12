@@ -68,6 +68,10 @@ braucht es eine Widerrufsbelehrung + Muster-Widerrufsformular.
    - eigene Ortssuche (Photon)
    - HTTPS über Caddy
    - automatisches Löschen alter Druckdateien
+3. 🤖 **Eigene Fotos/Logos zum Druck mitschicken (offen):** Fotos und Logos liegen bis zur Bestellung nur im
+   Browser des Kunden (IndexedDB, `editor/bilder.js`), der Entwurf enthält nur ihre Kennung. Vor der Kasse
+   müssen die Originale hochgeladen werden (z. B. R2, Ablage `bilder/<kennung>`, nach dem Druck löschen),
+   und der Druckdienst legt sie vor `__druckdatei` wieder in die IndexedDB des Druck-Browsers.
 
 ## F. Generalprobe (Testmodus mit echten Konten)
 - Website mit `VITE_SHOP_API`, `VITE_PMTILES` und `VITE_GEOCODER` bauen; im Shop-Server `TESTMODUS` entfernen,

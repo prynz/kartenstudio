@@ -5,6 +5,7 @@
 // Damit Vorschau und Druck exakt gleich aussehen, rechnet die Karte immer mit derselben Bezugsbreite
 // (REF Bildpunkte für die Kartenbreite) – am Bildschirm nur per CSS skaliert, im Druck mit höherer
 // Pixeldichte in Stücken gerechnet (bis 300 dpi).
+import { bilderFuerExport } from './bilder.js';
 import { app as appUntyped } from './app.js';
 import { MW } from './basis.js';
 import { istNeu } from './modus.js';
@@ -877,6 +878,7 @@ export async function entwurfVorschau(d, breite = 360) {
  */
 export async function karteFuerExport(pxW) {
 	if (liveAn()) await karteBild(Math.max(400, Math.round(pxW)));
+	await bilderFuerExport(pxW);
 }
 
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?

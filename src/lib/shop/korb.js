@@ -2,6 +2,7 @@
 // Der Korb liegt im Browser (localStorage). Bezahlt wird über die Stripe-Kasse des Shop-Servers
 // (server/shop-worker); die Preise rechnet der Server noch einmal selbst nach.
 // Ohne Shop-Server (KONFIG.shopApi leer) kann man schon sammeln, aber noch nicht bezahlen.
+import { bildFreigabe } from '../editor/qualitaet-ui.js';
 import { app as appUntyped } from '../editor/app.js';
 import { istNeu } from '../editor/modus.js';
 import { KONFIG } from '../konfig.js';
@@ -108,6 +109,8 @@ async function vorschau(himmel = false) {
 export async function inDenKorb() {
 	const S = app.S;
 	if (!S || !S.print) return;
+	// Eigene Bilder zu klein? Dann zweimal bestätigen lassen (oder besseres Bild hochladen)
+	if (!(await bildFreigabe('bestellen'))) return;
 	const P = product(S);
 	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat, folie: folieVon(P), ...(kanteVon(P) ? { kante: kanteVon(P) } : {}) };
 	const zwei = setAn(S) && P.type !== 'download';

@@ -9,6 +9,7 @@ import { karteFuerExport } from '../editor/neu.js';
 import { MW } from '../editor/basis.js';
 import { msg } from '../editor/ansicht.js';
 import { buildPDF, buildVectorPDF } from '../editor/druck.js';
+import { bildFreigabe } from '../editor/qualitaet-ui.js';
 
 export /* ---------- Export ---------- */
 function fileBase() {
@@ -72,6 +73,8 @@ export function initExportExport() {
     $('dlSizeRow').classList.toggle('hidden', app.dlF !== 'png');
   });
   $('dlGo').onclick = async () => {
+    // Eigene Bilder zu klein? Dann zweimal bestätigen lassen (oder besseres Bild hochladen)
+    if (!(await bildFreigabe('herunterladen'))) return;
     await ladeSchriften();
     if (app.dlF === 'svg') {
       await karteFuerExport(2400);

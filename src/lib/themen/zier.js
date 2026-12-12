@@ -108,11 +108,11 @@ export const ZIER_LAGEN = [
 	{ id: 'ur', name: 'Unten rechts' }
 ];
 
-const STANDARD = { art: 'aus', sym: 'anker', linie: 'gerade', lage: 'ur', gr: 150, fl: 'hell', farbe: '', oben: '', unten: '' };
+const STANDARD = { art: 'aus', sym: 'anker', linie: 'gerade', lage: 'ur', gr: 150, fl: 'hell', farbe: '', oben: '', unten: '', logo: '', logoFarbe: false };
 /** Zustand mit Standardwerten */
 export function zierVon(S) {
 	const z = { ...STANDARD, ...((S && S.zier) || {}) };
-	if (!ZIER_SYMBOLE[z.sym]) z.sym = 'anker';
+	if (!ZIER_SYMBOLE[z.sym] && !(z.sym === 'logo' && z.logo)) z.sym = 'anker';
 	if (!ZIER_LINIEN.some((x) => x.id === z.linie)) z.linie = 'gerade';
 	z.gr = Math.max(70, Math.min(320, +z.gr || 150));
 	return z;
@@ -140,12 +140,20 @@ export function titelTeilen(t) {
 
 /** Symbol zeichnen, Mitte (cx, cy), Kantenlänge g */
 export function symbolSVG(id, cx, cy, g, farbe, extra = '') {
+	if (id === 'logo' && logoMaler) return logoMaler(cx, cy, g, farbe, extra);
 	const s = ZIER_SYMBOLE[id] || ZIER_SYMBOLE.anker;
 	const k = g / 100;
 	return `<g class="zier-symbol"${extra} color="${farbe}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(${(cx - g / 2).toFixed(2)},${(cy - g / 2).toFixed(2)}) scale(${k.toFixed(4)})">${s.svg}</g>`;
 }
 
 const n2 = (v) => v.toFixed(1);
+/** @type {null|((cx: number, cy: number, g: number, farbe: string, extra: string) => string)} */
+let logoMaler = null;
+/** Zeichnet das eigene Logo (aus zeichnen.js gesetzt, damit diese Bibliothek ohne Editor auskommt) @param {typeof logoMaler} fn */
+export function logoMalerSetzen(fn) {
+	logoMaler = fn;
+}
+
 /** Waagrechte Linie in der gewählten Art von x1 bis x2 */
 export function linieH(x1, x2, y, stil, w, farbe) {
 	if (stil === 'keine' || Math.abs(x2 - x1) < 2) return '';
