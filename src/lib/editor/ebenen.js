@@ -258,7 +258,8 @@ function rahmen() {
 	let r = /** @type {HTMLElement|null} */ (document.getElementById('ebRahmen'));
 	// überfahrene Zeile nur, wenn sie im Poster etwas umranden kann – sonst bleibt die geöffnete umrandet
 	const uZ = ueber ? ZEILEN.find((e) => e.id === ueber) : null;
-	const id = uZ && uZ.el ? ueber : offen;
+	// … und nur, wenn es das Element im Poster gerade gibt (leere Widmung, ausgeblendete Koordinaten)
+	const id = uZ && uZ.el && document.querySelector(`#poster #${uZ.el}`) ? ueber : offen;
 	const Z = id && ebenenOffen() && app.S ? ZEILEN.find((e) => e.id === id) : null;
 	const z = Z ? zustand(Z.id) : null;
 	const ziel = Z && Z.el ? document.querySelector(`#poster #${Z.el}`) : null;
