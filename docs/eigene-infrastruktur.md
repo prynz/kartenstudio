@@ -13,6 +13,7 @@ Umgebungsvariable gesetzt, **ohne Code-Änderung**.
 | Kartenstile (Straßenkarte, Hellgrau, Farbig) | **schon in der App** (`static/karten-stile/`) | – | 0 € | – |
 | Höhenlinien | Terrain-Kacheln (AWS Open Data) | kann bleiben (frei, ohne Schlüssel) oder Ausschnitt DACH auf R2 kopieren | 0 € | `VITE_TERRAIN` |
 | Ortssuche | Photon (komoot) – nur zum Testen! | **eigener Photon** auf kleinem Server | zusammen mit dem Druckdienst ≈ 7 € | `VITE_GEOCODER` |
+| Gebietsgrenzen („Gebiet hervorheben“) | Nominatim (OSM) – nur zum Testen! | eigene Grenzdatei (siehe 2a) oder eigener Nominatim | 0 € (Datei auf R2) | `VITE_GEBIETE` |
 | Druckdienst (PDF nach Bezahlung) | lokal | **gleicher kleiner Server** | (s. o.) | im Shop-Server: `DRUCK_DIENST_URL` |
 | Shop-Server (Kasse, Gelato) | lokal | Cloudflare Worker + KV | 0 € (kostenloser Tarif) | `VITE_SHOP_API` |
 | Website | GitHub Pages | Cloudflare Pages | 0 € | – |
@@ -58,6 +59,16 @@ Der öffentliche Server ist **nicht für gewerbliche Dauerlast gedacht**.
 - Start: `java -Xmx3g -jar photon.jar -listen-ip 127.0.0.1`. Davor ein Webserver (Caddy) mit HTTPS unter `suche.<domain>`.
 - Website bauen mit `VITE_GEOCODER=https://suche.<domain>/api/`.
 - Fällt die Suche aus, sucht die App automatisch in der eingebauten Ortsliste (`seo/orte.js`).
+
+## 2a. Gebietsgrenzen (für „Gebiet hervorheben“)
+
+Die Zeile „Gebiet hervorheben“ holt Umrisse von Städten, Gemeinden und Stadtbezirken über die Suchschnittstelle von **Nominatim** (`KONFIG.gebiete`, `src/lib/editor/gebiet.js`). Der öffentliche Nominatim-Server erlaubt nur wenige Anfragen (höchstens 1 pro Sekunde, keine Suche beim Tippen) und ist **nicht für einen Shop gedacht**.
+
+Zwei Wege für später:
+- **Eigener Nominatim** (gleiche Schnittstelle, nur `VITE_GEBIETE=https://grenzen.<domain>/` setzen). Braucht für DACH einen größeren Server (viel Arbeitsspeicher und Platz) – eher teuer.
+- **Günstiger:** Verwaltungsgrenzen (Gemeinden, Stadtbezirke) einmal aus dem OSM-Auszug herausziehen, vereinfachen und als kleine Dateien auf R2 legen; die Suche liefert dann nur Namen + Datei. Dafür muss `gebietSuchen()` angepasst werden (Rückgabe: Name, Art, Umriss als MultiPolygon).
+
+Hinweis: Viele Stadtteile sind in OSM nur als Punkt eingetragen, ohne Grenze – die App sagt das dann verständlich.
 
 ## 3. Druckdienst
 

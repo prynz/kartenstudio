@@ -6,6 +6,7 @@
 // (REF Bildpunkte für die Kartenbreite) – am Bildschirm nur per CSS skaliert, im Druck mit höherer
 // Pixeldichte in Stücken gerechnet (bis 300 dpi).
 import { bilderFuerExport } from './bilder.js';
+import { gebietVon, gebietEbenen } from './gebiet.js';
 import { app as appUntyped } from './app.js';
 import { MW } from './basis.js';
 import { istNeu } from './modus.js';
@@ -205,7 +206,22 @@ const STRASSE_MAX = 12;
 /** Hervorgehobene Häuser/Straßen + Grundfarbe (Teil des Stil-Schlüssels) */
 function marken() {
 	const S = app.S || {};
-	return { h: Array.isArray(S.haeuser) ? S.haeuser : [], s: Array.isArray(S.strassen) ? S.strassen : [], c: S.pinColor || '#d64545' };
+	const g = gebietVon(S);
+	return {
+		h: Array.isArray(S.haeuser) ? S.haeuser : [],
+		s: Array.isArray(S.strassen) ? S.strassen : [],
+		c: S.pinColor || '#d64545',
+		g: g.an ? gebietMarke(g, S) : null
+	};
+}
+
+/** Gebiet für den Stil – der Umriss selbst ist nicht aufzählbar (Schlüssel bleiben klein, nur eine Kurz-Signatur) @param {any} g @param {any} S */
+function gebietMarke(g, S) {
+	const { poly, ...rest } = g;
+	const p0 = (poly[0] && poly[0][0] && poly[0][0][0]) || [0, 0];
+	const o = { ...rest, sig: poly.reduce((/** @type {number} */ a, /** @type {any[]} */ p) => a + p.reduce((b, r) => b + r.length, 0), 0) + ':' + p0.join(','), papier: S.bg || '#ffffff', tinte: (S.title && S.title.color) || '#222222' };
+	Object.defineProperty(o, 'poly', { value: poly, enumerable: false });
+	return o;
 }
 
 /** Vektorquelle eines Kartenstils (Straßen/Häuser) @param {any} st */
@@ -215,13 +231,19 @@ const vektorQuelle = (st) => Object.keys((st && st.sources) || {}).find((k) => s
  * Kartenstil um die hervorgehobenen Häuser und Straßen ergänzen (eigene Ebenen ganz oben).
  * Häuser = eigene GeoJSON-Quelle, Straßen = Straßennamen aus den Kartendaten (ganze Straße).
  * Der Stil wird kopiert – fertige Landkarten-Stile liegen im Zwischenspeicher.
- * @param {any} st @param {{ h: any[], s: any[], c: string }} [m]
+ * @param {any} st @param {{ h: any[], s: any[], c: string, g?: any }} [m]
  */
 function mitMarken(st, m = marken()) {
-	const { h, s: str, c } = m;
-	if (!h.length && !str.length) return st;
+	const { h, s: str, c, g } = m;
+	if (!h.length && !str.length && !g) return st;
 	const sources = { ...st.sources };
 	const layers = [...st.layers];
+	// Gebiet hervorheben: unter den Markierungen, über der Karte
+	const ge = g ? gebietEbenen(g, g.papier, g.tinte) : null;
+	if (ge) {
+		Object.assign(sources, ge.sources);
+		layers.push(...ge.layers);
+	}
 	const q = vektorQuelle(st);
 	if (str.length && q) {
 		/** @type {any[]} */
@@ -883,4 +905,4 @@ export async function karteFuerExport(pxW) {
 
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?
 if (typeof window !== 'undefined') /** @type {any} */ (window).__entwurfVorschau = entwurfVorschau;
-if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })() });
+if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })(), gebiet: (() => { try { return karte ? karte.getStyle().layers.filter((/** @type {any} */ l) => l.id.startsWith('gebiet-')).map((/** @type {any} */ l) => l.id) : []; } catch { return []; } })() });

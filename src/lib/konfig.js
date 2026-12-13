@@ -27,6 +27,8 @@ export const KONFIG = {
 	styles: env.VITE_STYLES || 'https://tiles.openfreemap.org/styles',
 	/** Ortssuche (Photon-kompatibel). Eigener Server: Photon mit Deutschland-Extrakt. */
 	geocoder: env.VITE_GEOCODER || 'https://photon.komoot.io/api/',
+	/** Gebietssuche mit Umrissen (Nominatim-kompatibel). Öffentlich nur zum Testen – später eigener Server. */
+	gebiete: env.VITE_GEBIETE || 'https://nominatim.openstreetmap.org/',
 	/** Höhenmodell (Terrarium-PNG-Kacheln). Selbst hostbar: gleiche Dateien auf eigenem Speicher. */
 	terrain: env.VITE_TERRAIN || 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
 	/** Öffentliche Adresse der Website (für Sitemap und Google-Seiten) – bei eigener Domain ändern */

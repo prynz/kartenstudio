@@ -24,6 +24,7 @@ import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
 import { initFarbenNeu } from './farben-neu.js';
+import { initGebietNeu } from './gebiet-neu.js';
 import { initZierNeu } from './zier-neu.js';
 import { initFotoNeu } from './foto-neu.js';
 import { initTextLayout, syncTextLayout } from './textlayout.js';
@@ -1104,6 +1105,7 @@ export function initWizard() {
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
 		initFarbenNeu();
+		initGebietNeu();
 		initZierNeu();
 		initFotoNeu();
 		initTextLayout(smooth);

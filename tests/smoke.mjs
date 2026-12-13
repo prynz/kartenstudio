@@ -1553,6 +1553,56 @@ await run('Neuer Editor: Farben (Vorlage + einzeln)', { viewport: { width: 1440,
 	ok((await page.$eval('#ebListe [data-id="farben"] .eb-name small', (e) => e.textContent || '')).startsWith('Farben von'), 'Alle Farben des Stils wiederherstellen');
 });
 
+await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	// Gebietssuche nachgestellt: ein Treffer nur als Punkt, einer mit Umriss
+	/** @type {string[]} */
+	const anfragen = [];
+	await page.route(/nominatim/, (r) => {
+		anfragen.push(r.request().url());
+		const ring = [[11.2, 49.855], [11.217, 49.855], [11.217, 49.864], [11.2, 49.864], [11.2, 49.855]];
+		r.fulfill({
+			headers: { 'access-control-allow-origin': '*' },
+			json: [
+				{ name: 'Siegritz', display_name: 'Siegritz, Heiligenstadt, Bayern', addresstype: 'village', geojson: { type: 'Point', coordinates: [11.2085, 49.8595] } },
+				{ name: 'Siegritz', display_name: 'Siegritz, Heiligenstadt i. OFr., Bayern', addresstype: 'village', geojson: { type: 'Polygon', coordinates: [ring] } }
+			]
+		});
+	});
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('gebiet'));
+	await page.waitForSelector('#gbBox [data-gb-q]', { state: 'visible', timeout: 10000 });
+	ok((await page.$eval('#ebListe [data-id="gebiet"] .eb-name small', (e) => e.textContent)) === 'aus', 'Zeile „Gebiet hervorheben“ zeigt „aus“');
+	await page.fill('#gbBox [data-gb-q]', 'Siegritz');
+	ok(anfragen.length === 0, 'Beim Tippen wird noch nicht gesucht');
+	await page.press('#gbBox [data-gb-q]', 'Enter');
+	await page.waitForSelector('#gbBox [data-gb-nimm]', { timeout: 10000 });
+	ok(anfragen.length === 1 && anfragen[0].includes('polygon_geojson=1'), 'Enter sucht einmal mit Umrissen');
+	ok((await page.$$('#gbBox [data-gb-nimm]')).length === 1, 'Nur Treffer mit Umriss werden angeboten');
+	await page.click('#gbBox [data-gb-nimm="0"]');
+	await page.waitForTimeout(1500);
+	ok((await page.$eval('#ebListe [data-id="gebiet"] .eb-name small', (e) => e.textContent)) === 'Siegritz', 'Gebiet gewählt (Kopf der Zeile)');
+	const eb = async () => /** @type {string[]} */ ((await page.evaluate(() => /** @type {any} */ (window).__liveDebug())).gebiet);
+	let ids = await eb();
+	ok(ids.includes('gebiet-daempfen') && ids.includes('gebiet-rand'), 'Live-Karte hat Dämpfen + Umriss: ' + ids.join(', '));
+	await page.click('#gbBox [data-gb-fuell="#3f8f5f"]');
+	await page.click('#gbBox [data-gb-daempfen="0"]');
+	await page.click('#gbBox [data-gb-linie="keine"]');
+	await page.waitForTimeout(1200);
+	ids = await eb();
+	ok(ids.join() === 'gebiet-flaeche', 'Nur Fläche (ohne Dämpfen/Umriss): ' + ids.join(', '));
+	await page.waitForTimeout(900);
+	const d = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}'));
+	ok(d.S && d.S.gebiet && d.S.gebiet.poly && d.S.gebiet.fuell === '#3f8f5f', 'Gebiet steht im Entwurf');
+	await page.click('#undo');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#gbBox [data-gb-linie="keine"].on')), 'Rückgängig nimmt die letzte Einstellung zurück');
+	await page.click('#gbBox [data-gb-weg]');
+	await page.waitForTimeout(1200);
+	ok((await eb()).length === 0, 'Entfernen nimmt alle Gebiets-Ebenen weg');
+});
+
 await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
