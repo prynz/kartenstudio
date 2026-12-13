@@ -53,7 +53,7 @@ const norm = (t) => t.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replac
  * im selben Format wie die Treffer des Suchdienstes.
  * @param {string} q
  */
-async function ortsliste(q) {
+export async function ortsliste(q) {
 	try {
 		const { ORTE } = await import('../seo/orte.js');
 		const n = norm(q);

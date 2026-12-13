@@ -1603,6 +1603,56 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	ok((await eb()).length === 0, 'Entfernen nimmt alle Gebiets-Ebenen weg');
 });
 
+await run('Neuer Editor: Zweite Karte (nebeneinander, eigener Ort, Ziehen)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.215, 49.862] }, properties: { name: 'Zweitort', city: 'Heiligenstadt', country: 'Deutschland' } }] } }));
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('karte2'));
+	await page.waitForSelector('#k2Box [data-k2-lay="neben"]', { state: 'visible', timeout: 10000 });
+	ok((await page.$eval('#ebListe [data-id="karte2"] .eb-name small', (e) => e.textContent)) === 'aus', 'Zeile „Zweite Karte“ zeigt „aus“');
+	await page.click('#k2Box [data-k2-lay="neben"]');
+	await page.waitForSelector('#liveKarte2', { state: 'visible', timeout: 15000 });
+	const lage = await page.evaluate(() => {
+		const a = /** @type {HTMLElement} */ (document.getElementById('poster')).getBoundingClientRect();
+		const b = /** @type {HTMLElement} */ (document.getElementById('liveKarte2')).getBoundingClientRect();
+		return { links: (b.left - a.left) / a.width, breite: b.width / a.width };
+	});
+	ok(lage.links > 0.45 && lage.links < 0.55 && lage.breite > 0.4 && lage.breite < 0.5, 'Zweite Karte liegt in der rechten Hälfte: ' + JSON.stringify(lage));
+	await page.fill('#k2Box [data-k2-q]', 'Zweitort');
+	await page.press('#k2Box [data-k2-q]', 'Enter');
+	await page.waitForSelector('#k2Box [data-k2-nimm]', { timeout: 10000 });
+	await page.click('#k2Box [data-k2-nimm="0"]');
+	await page.waitForTimeout(800);
+	const mitte = () => page.evaluate(() => [document.getElementById('liveKarte')?.dataset.mitte, document.getElementById('liveKarte2')?.dataset.mitte]);
+	const m0 = await mitte();
+	ok(!!m0[1] && m0[1].startsWith('11.21500,49.86200'), 'Zweite Karte zeigt den gesuchten Ort: ' + m0[1]);
+	ok((await page.$eval('#poster #karte2TextB', (e) => e.textContent)) === 'ZWEITORT', 'Beschriftung der zweiten Karte im Poster');
+	// Ziehen in der rechten Hälfte bewegt nur die zweite Karte
+	const pb = await page.locator('#poster').boundingBox();
+	if (pb) {
+		const x = pb.x + pb.width * 0.75,
+			y = pb.y + pb.height * 0.35;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x - 60, y + 20, { steps: 5 });
+		await page.mouse.up();
+		await page.waitForTimeout(300);
+	}
+	const m1 = await mitte();
+	ok(m1[0] === m0[0] && m1[1] !== m0[1], 'Ziehen rechts bewegt nur die zweite Karte');
+	await page.waitForTimeout(900);
+	const d = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}'));
+	ok(d.S && d.S.karte2 && d.S.karte2.an && d.S.karte2.name === 'Zweitort', 'Zweite Karte steht im Entwurf');
+	// Druckbild: zwei Kartenbilder
+	const bild = await page.evaluate(() => /** @type {any} */ (window).__karteBild(500));
+	ok(bild && bild.zwei, 'Druckbild rechnet beide Karten: ' + JSON.stringify(bild));
+	ok((await page.evaluate(() => /** @type {any} */ (window).__liveDebug().svgMitKarte)) === true, 'Poster-SVG enthält die Kartenbilder');
+	await page.click('#k2Box [data-k2-an]');
+	await page.waitForTimeout(400);
+	ok(!(await page.isVisible('#liveKarte2')), '„Eine Karte“ blendet die zweite Karte aus');
+});
+
 await run('Neuer Editor: Markierungen (Suche, Ziehen, Liste)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.2085, 49.8595] }, properties: { name: 'Kirche', city: 'Siegritz', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));

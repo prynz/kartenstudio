@@ -1,0 +1,53 @@
+/* Zeile „Zweite Karte“ (karte2-neu.js) – Suche/Treffer nutzen die Gebiets-Klassen .gb-* */
+.k2-schalter {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin: 4px 0 12px;
+}
+.k2-wahl {
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	padding: 10px 6px 9px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-md);
+	background: var(--c-surface);
+	color: var(--c-muted);
+	font: 500 12.5px/1.2 var(--f-ui);
+	cursor: pointer;
+	transition:
+		border-color var(--t-1) var(--ease),
+		background var(--t-1) var(--ease),
+		color var(--t-1) var(--ease);
+}
+.k2-wahl:hover:not(:disabled) {
+	border-color: var(--c-line-2);
+	color: var(--c-ink);
+}
+.k2-wahl.on {
+	border-color: var(--c-primary);
+	background: var(--c-primary-soft);
+	color: var(--c-primary);
+}
+.k2-wahl:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.k2-tipp {
+	margin: 0 0 12px;
+	font: 400 12.5px/1.45 var(--f-ui);
+	color: var(--c-muted);
+}
+.k2-feld {
+	display: grid;
+	grid-template-columns: 52px minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+	font: 500 12.5px/1.2 var(--f-ui);
+	color: var(--c-muted);
+}
+.k2-feld .inp {
+	min-width: 0;
+}

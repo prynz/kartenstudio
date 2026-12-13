@@ -5,6 +5,7 @@ import { app } from './app.js';
 import { $, MW } from './basis.js';
 import { begin, change, clampView, commit, defView, eff, vLimits, visRect } from './zustand.js';
 import { drawSel, geo, render, renderView } from './zeichnen.js';
+import { inTeilB, karte2Von, view2Setzen, zuKarteB } from './karte2.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
 import { karteGesperrt, markierModus, sperrHinweis } from './sperre.js';
@@ -79,6 +80,8 @@ export function endDrag(ev) {
   if (app.tool === 'move') {
     // gesperrte Karte: es gab kein begin() → auch kein commit()
     if (!d.fest) commit();
+    // zweite Karte angetippt: Werkzeuge (Färben, Markierung …) gelten nur für die erste Karte
+    if (d.k2) return;
     // Werkzeuge am Poster (Färben, Markierung, Entfernen) – werkzeuge.js
     // Markierung außerhalb des Markierungsmodus angetippt → Modus öffnen (Radierer entfernt direkt)
     const pt = !d.moved && istNeu() && !markierModus() && d.t && d.t.closest && d.t.closest('#poster [data-pin]');
@@ -197,17 +200,27 @@ function startPinch() {
   app.drag = null;
   begin();
   // Kartenpunkt unter der Fingermitte merken – er soll unter den Fingern bleiben
-  pinch = { d0: Math.max(10, i.d), v0: { ...app.S.view }, p0: svgToMap(toSvg(i.x, i.y)) };
+  const s = toSvg(i.x, i.y);
+  // Finger auf der zweiten Karte → deren Ansicht zoomen
+  if (inTeilB(s, geo())) {
+    pinch = { d0: Math.max(10, i.d), k2: true, v0: { ...karte2Von(app.S).view, a: app.S.view.a }, p0: zuKarteB(s, geo()) };
+    return;
+  }
+  pinch = { d0: Math.max(10, i.d), v0: { ...app.S.view }, p0: svgToMap(s) };
 }
 function movePinch() {
   const i = pinchInfo(),
     v0 = pinch.v0,
-    L = vLimits(v0);
+    L = vLimits(pinch.k2 ? app.S.view : v0);
   const z = Math.min(L.zmax, Math.max(L.zmin, v0.z * i.d / pinch.d0));
   const s = toSvg(i.x, i.y),
     g = geo();
-  app.S.view = { ...v0, z, cx: pinch.p0.x - (s.x - g.mx - MW / 2) / z, cy: pinch.p0.y - (s.y - g.my - g.MH / 2) / z };
-  clampView(app.S.view);
+  const nv = { ...v0, z, cx: pinch.p0.x - (s.x - g.mx - MW / 2) / z, cy: pinch.p0.y - (s.y - g.my - g.MH / 2) / z };
+  if (pinch.k2) view2Setzen(nv);
+  else {
+    app.S.view = nv;
+    clampView(app.S.view);
+  }
   renderView();
 }
 
@@ -270,13 +283,16 @@ export function initEditorBedienung() {
       ev.preventDefault();
       return;
     }
+    // Zeiger auf der zweiten Karte (geteilte Kartenfläche) → diese verschieben
+    const k2 = app.tool === 'move' && inTeilB(toSvg(ev.clientX, ev.clientY), geo());
     app.drag = {
       x: ev.clientX,
       y: ev.clientY,
       t: ev.target,
       moved: false,
       multi: ev.shiftKey || ev.ctrlKey || ev.metaKey,
-      v0: {
+      k2,
+      v0: k2 ? { ...karte2Von(app.S).view, a: app.S.view.a } : {
         ...app.S.view
       }
     };
@@ -324,6 +340,14 @@ export function initEditorBedienung() {
       render();
       return;
     }
+    if (app.tool === 'move' && app.drag.k2) {
+      const a = toSvg(app.drag.x, app.drag.y),
+        b = toSvg(ev.clientX, ev.clientY),
+        v0 = app.drag.v0;
+      view2Setzen({ cx: v0.cx - (b.x - a.x) / v0.z, cy: v0.cy - (b.y - a.y) / v0.z, z: v0.z });
+      renderView();
+      return;
+    }
     if (app.tool === 'move') {
       const a = toSvg(app.drag.x, app.drag.y),
         b = toSvg(ev.clientX, ev.clientY);
@@ -352,9 +376,23 @@ export function initEditorBedienung() {
   app.cv.addEventListener('wheel', ev => {
     if (!app.DATA || !aufPoster(ev) || karteGesperrt() || app.tool !== 'move' && !ev.ctrlKey || (app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || (app.S.multi && app.S.multi.on))) return;
     ev.preventDefault();
-    const p = svgToMap(toSvg(ev.clientX, ev.clientY));
-    const v = app.S.view;
     const f = Math.exp(-ev.deltaY * 0.0015);
+    const sp = toSvg(ev.clientX, ev.clientY);
+    // Mausrad über der zweiten Karte → deren Zoom
+    if (inTeilB(sp, geo())) {
+      const v2 = karte2Von(app.S).view,
+        p2 = zuKarteB(sp, geo()),
+        L2 = vLimits(app.S.view);
+      begin();
+      const z2 = Math.min(L2.zmax, Math.max(L2.zmin, v2.z * f));
+      view2Setzen({ z: z2, cx: p2.x - (p2.x - v2.cx) * v2.z / z2, cy: p2.y - (p2.y - v2.cy) * v2.z / z2 });
+      renderView();
+      clearTimeout(app.cv._wt);
+      app.cv._wt = setTimeout(commit, 350);
+      return;
+    }
+    const p = svgToMap(sp);
+    const v = app.S.view;
     begin();
     const nz = v.z * f;
     const L = vLimits(v);

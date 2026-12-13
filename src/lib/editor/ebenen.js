@@ -16,6 +16,7 @@ import { STERNZEICHEN, STERNBILDER } from '../themen/sternbild.js';
 import { markerSync } from './marker.js';
 import { farbenSync, farbenInfo } from './farben-neu.js';
 import { gebietSync, gebietInfo } from './gebiet-neu.js';
+import { karte2Sync, karte2Info } from './karte2-neu.js';
 import { zierSync, zierInfo } from './zier-neu.js';
 import { fotoSync, fotoInfo } from './foto-neu.js';
 import { sperreSync } from './sperre.js';
@@ -58,6 +59,7 @@ const I = {
 	foto: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 15-5-5-8 9"/>',
 	zier: '<path d="M12 3v6M12 9a2 2 0 1 0 0 .01M6 13c.5 4 3 6.5 6 6.5s5.5-2.5 6-6.5M4 15l2-3 2.5 2.5M20 15l-2-3-2.5 2.5"/>',
 	route: '<path d="M6 19c4 0 4-6 8-6s4-6 6-8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>',
+	karte2: '<rect x="3.5" y="4" width="7.5" height="16" rx="1.5"/><rect x="13" y="4" width="7.5" height="16" rx="1.5"/><path d="M7.2 9.5v3M16.8 13.5v2" stroke-linecap="round"/>',
 	gebiet: '<path d="M5 6l5-2 5 3 4-2v13l-4 2-5-3-5 2z" stroke-dasharray="3 2.2"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>',
 	pfeil: '<path d="m9 6 6 6-6 6"/>'
 };
@@ -75,6 +77,7 @@ const ZEILEN = [
 	{ id: 'stil', name: 'Motiv & Kartenstil', icon: I.stil, schritt: 'stil', inhalt: ['.wz-pane[data-step="stil"]'] },
 	{ id: 'farben', name: 'Farben', icon: I.farben, schritt: 'stil', inhalt: ['#fbBox'] },
 	{ id: 'gebiet', name: 'Gebiet hervorheben', icon: I.gebiet, schritt: 'stil', inhalt: ['#gbBox'] },
+	{ id: 'karte2', name: 'Zweite Karte', icon: I.karte2, schritt: 'stil', inhalt: ['#k2Box'] },
 	{ id: 'layout', name: 'Text-Layout', icon: I.layout, schritt: 'text', inhalt: ['#wzLayoutBox'] },
 	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
 	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
@@ -87,12 +90,12 @@ const ZEILEN = [
 ];
 /** Gruppen = sichtbare Abschnitte der Liste (je eine Karte mit Nummer) */
 const GRUPPEN = [
-	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil', 'farben', 'gebiet'] },
+	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil', 'farben', 'gebiet', 'karte2'] },
 	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'zier', 'koord', 'note'] },
 	{ id: 'extras', name: 'Persönlich', satz: 'Fotos, Orte markieren, Wege zeigen', zeilen: ['foto', 'pins', 'route'] }
 ];
 /** Bereichsname → Zeile, die goStep öffnet */
-const ZEILE_FUER = /** @type {Record<string,string>} */ ({ farbe: 'farben', gebiet: 'gebiet', ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
+const ZEILE_FUER = /** @type {Record<string,string>} */ ({ farbe: 'farben', gebiet: 'gebiet', karte2: 'karte2', ort: 'ort', ausschnitt: 'ort', stil: 'stil', gestalten: 'stil', design: 'layout', text: 'layout', extras: 'pins' });
 
 /** @type {HTMLElement|null} */
 let liste = null;
@@ -123,6 +126,9 @@ function zustand(id) {
 		r.sichtbar = karte;
 	} else if (id === 'gebiet') {
 		r.info = gebietInfo();
+		r.sichtbar = karte;
+	} else if (id === 'karte2') {
+		r.info = karte2Info();
 		r.sichtbar = karte;
 	} else if (id === 'zier') {
 		r.info = zierInfo();
@@ -256,6 +262,7 @@ function aktualisieren() {
 	if (offen === 'pins') markerSync();
 	if (offen === 'farben') farbenSync();
 	if (offen === 'gebiet') gebietSync();
+	if (offen === 'karte2') karte2Sync();
 	if (offen === 'zier') zierSync();
 	if (offen === 'foto') fotoSync();
 	sperreSync();

@@ -180,7 +180,7 @@ export function farbenMit(F, o) {
  * @param {{ stil?: string, farben?: EigeneFarben }|null|undefined} karte S.karte
  */
 export function kartenFarben(karte) {
-	const st = liveStil(karte && karte.stil);
+	const st = liveStil((karte && karte.stil) || undefined);
 	return st.farben ? farbenMit(st.farben, karte && karte.farben) : null;
 }
 

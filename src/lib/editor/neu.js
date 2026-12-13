@@ -7,6 +7,7 @@
 // Pixeldichte in Stücken gerechnet (bis 300 dpi).
 import { bilderFuerExport } from './bilder.js';
 import { gebietVon, gebietEbenen } from './gebiet.js';
+import { karte2Aktiv, karte2Rahmen, karte2Von, mitteB } from './karte2.js';
 import { app as appUntyped } from './app.js';
 import { MW } from './basis.js';
 import { istNeu } from './modus.js';
@@ -661,6 +662,7 @@ export function liveSync() {
 	document.body.classList.toggle('live', an);
 	if (!an) {
 		if (huelle) huelle.style.display = 'none';
+		if (huelle2) huelle2.style.display = 'none';
 		return;
 	}
 	if (!karte) {
@@ -713,6 +715,7 @@ export function liveSync() {
 	}
 	const c = kamera();
 	karte.jumpTo({ center: c.center, zoom: c.zoom });
+	sync2(g, s, k, fb ? fb.bg : '#ffffff');
 	// für Tests/Fehlersuche: aktuelle Mitte und Zoomstufe
 	/** @type {HTMLDivElement} */ (huelle).dataset.mitte = c.center.map((x) => x.toFixed(5)).join(',') + '@' + c.zoom.toFixed(2);
 	// gerade über „Mein Standort“ geöffnet → Standort 8 s zeigen, dann weich ausblenden
@@ -722,14 +725,107 @@ export function liveSync() {
 	}
 }
 
+/* ---------- Zweite Karte (geteilte Kartenfläche, Teil B) ---------- */
+/** @type {any} */
+let karte2 = null;
+/** @type {HTMLDivElement|null} */
+let huelle2 = null;
+let laedt2 = false;
+let stilKey2 = '';
+
+async function starten2() {
+	if (karte2 || laedt2 || !karteLib || !huelle) return;
+	laedt2 = true;
+	try {
+		huelle2 = document.createElement('div');
+		huelle2.id = 'liveKarte2';
+		huelle2.className = 'live-karte live-karte2';
+		huelle2.setAttribute('aria-hidden', 'true');
+		// über der ersten Karte, unter dem Poster
+		huelle.after(huelle2);
+		const c = kamera(mitteB(geo()));
+		stilKey2 = stilKey;
+		karte2 = new karteLib.Map({
+			container: huelle2,
+			style: await stilKomplett(karteLib),
+			center: c.center,
+			zoom: c.zoom,
+			interactive: false,
+			attributionControl: false,
+			fadeDuration: 300,
+			pixelRatio: pr,
+			renderWorldCopies: false
+		});
+		karte2.on('dataloading', () => huelle2 && huelle2.classList.add('laedt'));
+		karte2.on('idle', () => huelle2 && huelle2.classList.remove('laedt'));
+	} catch (e) {
+		console.warn('Zweite Karte nicht verfügbar', e);
+	} finally {
+		laedt2 = false;
+	}
+	liveSync();
+}
+
+/**
+ * Zweite Karte über Teil B legen (gleiche Skalierung und Pixeldichte wie die erste Karte).
+ * @param {any} g geo() @param {number} s Bildschirm-Pixel je Poster-Punkt @param {number} k Skalierung REF → Bildschirm @param {string} bg Papierfarbe
+ */
+function sync2(g, s, k, bg) {
+	const r = karte2Rahmen(g);
+	if (!r) {
+		if (huelle2) huelle2.style.display = 'none';
+		return;
+	}
+	if (!karte2) {
+		starten2();
+		return;
+	}
+	const b = r.b;
+	const w = (REF * b.w) / MW,
+		h = (REF * b.h) / MW;
+	const st = /** @type {HTMLDivElement} */ (huelle2).style;
+	st.display = '';
+	st.background = bg;
+	st.boxShadow = `0 0 0 ${(2 / k).toFixed(2)}px ${bg}`;
+	st.width = w.toFixed(1) + 'px';
+	st.height = h.toFixed(1) + 'px';
+	st.left = (b.x * s).toFixed(2) + 'px';
+	st.top = (b.y * s).toFixed(2) + 'px';
+	st.transform = `scale(${k.toFixed(5)})`;
+	st.setProperty('--ik', (1 / k).toFixed(4));
+	if (karte2.getPixelRatio && Math.abs(karte2.getPixelRatio() - pr) / pr > 0.01) karte2.setPixelRatio(pr);
+	const canvas = karte2.getCanvas();
+	if (Math.abs(canvas.clientWidth - w) > 0.5 || Math.abs(canvas.clientHeight - h) > 0.5) karte2.resize();
+	if (stilKey2 !== stilKey) {
+		const sk = stilKey;
+		stilKey2 = sk;
+		stilKomplett(karteLib)
+			.then((st) => {
+				if (karte2 && stilKey2 === sk) karte2.setStyle(st);
+			})
+			.catch((e) => console.warn('Kartenstil (zweite Karte)', e));
+	}
+	const c = kamera(mitteB(g));
+	karte2.jumpTo({ center: c.center, zoom: c.zoom });
+	/** @type {HTMLDivElement} */ (huelle2).dataset.mitte = c.center.map((x) => x.toFixed(5)).join(',') + '@' + c.zoom.toFixed(2);
+}
+
 /* ---------- Karte für Druck, Download und Mockup ---------- */
-/** @type {{ key: string, px: number, url: string } | null} */
+/** @type {{ key: string, px: number, url: string, url2?: string } | null} */
 let BILD = null;
 
 function bildKey() {
 	const S = app.S,
 		v = S.view;
-	return JSON.stringify([v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5), v.a.toFixed(5), details(), karteOpt(), app.DATA.place, marken()]);
+	return JSON.stringify([v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5), v.a.toFixed(5), details(), karteOpt(), app.DATA.place, marken(), karte2Schluessel()]);
+}
+
+/** Teil des Bild-Schlüssels für die zweite Karte (Lage + Ausschnitt; Beschriftungen sind Vektor) */
+function karte2Schluessel() {
+	if (!karte2Aktiv()) return '';
+	const K = karte2Von(app.S),
+		v = /** @type {any} */ (K.view);
+	return [K.lay, v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5)].join(',');
 }
 
 /** Zuletzt gerechnetes Kartenbild, falls es zur aktuellen Ansicht passt (für buildSVG(true)) */
@@ -740,7 +836,7 @@ export function karteBildAktuell() {
 /**
  * Kartenfläche als Bild rechnen – in Stücken, damit auch Druckgrößen (bis 300 dpi) gehen.
  * @param {number} pxW gewünschte Breite der Kartenfläche in Bildpunkten
- * @returns {Promise<{ key: string, px: number, url: string }>}
+ * @returns {Promise<{ key: string, px: number, url: string, url2?: string }>}
  */
 export function karteBild(pxW) {
 	const key = bildKey();
@@ -754,23 +850,32 @@ export function karteBild(pxW) {
 	}).catch(() => {});
 	return p;
 }
-/** @type {{ key: string, px: number, p: Promise<{ key: string, px: number, url: string }> } | null} */
+/** @type {{ key: string, px: number, p: Promise<{ key: string, px: number, url: string, url2?: string }> } | null} */
 let JOB = null;
 
 /**
  * Alles, was die Kartenberechnung vom Zustand braucht – SYNCHRON festgehalten, damit spätere
  * Änderungen (oder ein kurz getauschter Zustand für fremde Entwürfe) nichts verfälschen.
- * @param {any} lib
+ * @param {any} lib @param {{w: number, h: number, v: {cx: number, cy: number, z: number}}} [teil]
  */
-function eingabe(lib) {
+function eingabe(lib, teil) {
 	const g = geo();
-	const h = (REF * g.MH) / MW;
-	const c = kamera();
+	// ganze Kartenfläche – oder nur ein Teil (zweite Karte) mit eigener Ansicht
+	const w = teil ? (REF * teil.w) / MW : REF;
+	const h = ((teil ? teil.h : g.MH) * REF) / MW;
+	const v = teil ? teil.v : app.S.view;
+	const c = kamera(v);
 	const welt = 512 * Math.pow(2, c.zoom);
-	const P = app.DATA.proj,
-		v = app.S.view;
+	const P = app.DATA.proj;
 	// Mitte in Welt-Pixeln (bei REF)
-	return { h, c, welt, mx: (v.cx / P.sc + P.x0) * welt, my: (v.cy / P.sc + P.y0) * welt, stil: stilKomplett(lib) };
+	return { w, h, c, welt, mx: (v.cx / P.sc + P.x0) * welt, my: (v.cy / P.sc + P.y0) * welt, stil: stilKomplett(lib) };
+}
+
+/** Eingabe für Teil B der geteilten Kartenfläche (oder null) @param {any} lib */
+function eingabe2(lib) {
+	const g = geo();
+	const r = karte2Rahmen(g);
+	return r ? eingabe(lib, { w: r.b.w, h: r.b.h, v: mitteB(g) }) : null;
 }
 
 /**
@@ -779,16 +884,16 @@ function eingabe(lib) {
  * @returns {Promise<{ url: string, px: number }>}
  */
 async function malen(E, lib, pxW) {
-	const { h, c, welt, mx, my } = E;
+	const { w: bw, h, c, welt, mx, my } = E;
 	const dichte = pxW / REF; // Pixeldichte gegenüber der Bezugsbreite
-	const W = Math.round(REF * dichte),
+	const W = Math.round(bw * dichte),
 		H = Math.round(h * dichte);
 	// Stücke von höchstens ~3600 Bildpunkten (Grenze der Grafikkarten) – aber nie größer als die
 	// Kartenfläche selbst: sonst lädt die unsichtbare Karte bei kleinen Bildern riesige Gebiete (Minuten!)
 	const stueck = Math.max(64, Math.floor(3600 / dichte));
-	const sx = Math.min(stueck, REF),
+	const sx = Math.min(stueck, Math.ceil(bw)),
 		sy = Math.min(stueck, Math.ceil(h));
-	const nx = Math.ceil(REF / sx),
+	const nx = Math.ceil(bw / sx),
 		ny = Math.ceil(h / sy);
 	const ziel = document.createElement('canvas');
 	ziel.width = W;
@@ -825,7 +930,7 @@ async function malen(E, lib, pxW) {
 		for (let j = 0; j < ny; j++)
 			for (let i = 0; i < nx; i++) {
 				// Mitte dieses Stücks in Welt-Pixeln → Längen-/Breitengrad
-				const wx = mx - REF / 2 + (i + 0.5) * sx,
+				const wx = mx - bw / 2 + (i + 0.5) * sx,
 					wy = my - h / 2 + (j + 0.5) * sy;
 				m.jumpTo({ center: mercInv(wx / welt, wy / welt), zoom: c.zoom });
 				await fertig();
@@ -845,9 +950,12 @@ async function malen(E, lib, pxW) {
 /** @param {string} key @param {number} pxW */
 async function rechnen(key, pxW) {
 	const lib = await loadMaplibre();
-	const E = eingabe(lib);
+	const E = eingabe(lib),
+		E2 = eingabe2(lib);
 	const r = await malen(E, lib, pxW);
-	BILD = { key, px: r.px, url: r.url };
+	// zweite Karte: gleiche Pixeldichte, nur ihr Teil der Fläche
+	const r2 = E2 ? await malen(E2, lib, pxW) : null;
+	BILD = { key, px: r.px, url: r.url, ...(r2 ? { url2: r2.url } : {}) };
 	return BILD;
 }
 
@@ -879,9 +987,11 @@ export async function entwurfVorschau(d, breite = 360) {
 	const E = mit(() => {
 		neuAnwenden(S);
 		fitPrint(S);
-		return liveAn() ? eingabe(lib) : null;
+		return liveAn() ? { a: eingabe(lib), b: eingabe2(lib) } : null;
 	});
-	const karte = E ? await malen(E, lib, Math.max(400, breite * 1.4)) : null;
+	const px = Math.max(400, breite * 1.4);
+	const karte = E ? await malen(E.a, lib, px) : null;
+	if (karte && E && E.b) /** @type {any} */ (karte).url2 = (await malen(E.b, lib, px)).url;
 	const svg = mit(() => {
 		app.karteBildFuer = karte;
 		try {
@@ -905,4 +1015,5 @@ export async function karteFuerExport(pxW) {
 
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?
 if (typeof window !== 'undefined') /** @type {any} */ (window).__entwurfVorschau = entwurfVorschau;
+if (typeof window !== 'undefined') /** @type {any} */ (window).__karteBild = (/** @type {number} */ px) => karteBild(px).then((b) => ({ px: b.px, zwei: !!b.url2 }));
 if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })(), gebiet: (() => { try { return karte ? karte.getStyle().layers.filter((/** @type {any} */ l) => l.id.startsWith('gebiet-')).map((/** @type {any} */ l) => l.id) : []; } catch { return []; } })() });

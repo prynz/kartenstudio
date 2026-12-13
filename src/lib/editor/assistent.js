@@ -25,6 +25,7 @@ import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
 import { initFarbenNeu } from './farben-neu.js';
 import { initGebietNeu } from './gebiet-neu.js';
+import { initKarte2Neu } from './karte2-neu.js';
 import { initZierNeu } from './zier-neu.js';
 import { initFotoNeu } from './foto-neu.js';
 import { initTextLayout, syncTextLayout } from './textlayout.js';
@@ -1106,6 +1107,7 @@ export function initWizard() {
 		initStilNeu(smooth);
 		initFarbenNeu();
 		initGebietNeu();
+		initKarte2Neu();
 		initZierNeu();
 		initFotoNeu();
 		initTextLayout(smooth);

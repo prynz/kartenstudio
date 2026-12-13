@@ -32,6 +32,7 @@ import { liveStil } from '../karte/live-stile.js';
 import { haloMass, haloSVG } from './pinhover.js';
 import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen, logoMalerSetzen } from '../themen/zier.js';
 import { fotoSVG } from './foto.js';
+import { karte2SVG, karte2ClipA } from './karte2.js';
 import { bildInfo, bildHref } from './bilder.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
@@ -1321,8 +1322,12 @@ export function buildSVG(forExport) {
   o += absatzSVG(g);
   o += ortsnamenSVG(g);
   o += fotoSVG(g, forExport);
+  // zweite Karte (geteilte Kartenfläche): Bild von Teil B im Export, Papierstreifen, Beschriftungen
+  o += karte2SVG(g, forExport, app.karteBildFuer || karteBildAktuell());
   o += emblemSVG(g);
-  o += pinsSVG(g, forExport);
+  // Markierungen/Route gehören zur ersten Karte → bei zwei Karten nur in deren Teil
+  const k2clip = karte2ClipA(g);
+  o += k2clip ? `${k2clip}<g clip-path="url(#cK2A)">${pinsSVG(g, forExport)}</g>` : pinsSVG(g, forExport);
   if (g.L.inner > 0) o += mapShape(g, g.L.innerGap + g.L.inner / 2, ` id="innenlinie" transform="translate(${g.mx},${g.my})" fill="none" stroke="${f.w > 0 ? f.color : ink}" stroke-width="${g.L.inner}"`);
   if (g.L.kind === 'over' && g.L.fade && g.block > 0) {
     const paper = g.L.fadeFarbe || (app.S.bg !== 'none' ? app.S.bg : '#ffffff');
