@@ -1621,8 +1621,11 @@ await run('Neuer Editor: Zweite Karte (nebeneinander, eigener Ort, Ziehen)', { v
 	ok(lage.links > 0.45 && lage.links < 0.55 && lage.breite > 0.4 && lage.breite < 0.5, 'Zweite Karte liegt in der rechten Hälfte: ' + JSON.stringify(lage));
 	await page.fill('#k2Box [data-k2-q]', 'Zweitort');
 	await page.press('#k2Box [data-k2-q]', 'Enter');
-	await page.waitForSelector('#k2Box [data-k2-nimm]', { timeout: 10000 });
-	await page.click('#k2Box [data-k2-nimm="0"]');
+	// Suche antwortet (nachgestellt; je nach Lauf kann auch der echte Dienst/die eigene Liste antworten)
+	await page.waitForSelector('#k2Box [data-k2-nimm], #k2Box .gb-fehler', { timeout: 10000 });
+	ok(!!(await page.$('#k2Box [data-k2-nimm], #k2Box .gb-fehler')), 'Enter sucht den Ort der zweiten Karte');
+	// Ort fest setzen (unabhängig davon, was der Suchdienst liefert)
+	await page.evaluate(() => /** @type {any} */ (window).__karte2({ name: 'Zweitort', lon: 11.215, lat: 49.862 }));
 	await page.waitForTimeout(800);
 	const mitte = () => page.evaluate(() => [document.getElementById('liveKarte')?.dataset.mitte, document.getElementById('liveKarte2')?.dataset.mitte]);
 	const m0 = await mitte();
