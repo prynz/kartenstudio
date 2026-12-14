@@ -14,7 +14,7 @@ import { istNeu } from './modus.js';
 import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
 import { buildSVG, geo, alsBild, render } from './zeichnen.js';
-import { aquarellAn, aquarellVon, wasserFarbe, wasserSetzen, wasserDaten } from './aquarell.js';
+import { aquarellAn, wasserFarbe, wasserSetzen, wasserDaten } from './aquarell.js';
 import { liveDaten } from '../karte/daten.js';
 import { stilJSON, liveStil, inBayern, kartenFarben } from '../karte/live-stile.js';
 import { kartenQuelle, verdichten, DICHTE, LINIEN } from '../karte/stadtplan-stil.js';
@@ -184,8 +184,6 @@ export function stilSetzen(S, id) {
 	// Neuer Stil bringt seine Schriftfarbe mit – eigene Schrift/Größe bleiben
 	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) delete S.textStil[k].color;
 	stilFarben(S, st.vorlage, st);
-	// Stil „Aquarell“ bringt den Wasserfarben-Effekt mit (eingeschaltet, wenn er noch aus ist)
-	if (st.aquarell && !(S.aquarell && S.aquarell.an)) S.aquarell = { ...(S.aquarell || {}), an: true, farbe: st.aquarell.farbe, wasser: st.aquarell.wasser, papier: true };
 }
 
 /** Aktueller Kartenstil + Höhenlinien */
@@ -216,12 +214,10 @@ function marken() {
 		s: Array.isArray(S.strassen) ? S.strassen : [],
 		c: S.pinColor || '#d64545',
 		g: g.an ? gebietMarke(g, S) : null,
-		a: aquaWasserAn(S) ? wasserFarbe(aquarellVon(S)) + '|' + (S.bg || '#ffffff') : ''
+		a: aquarellAn(S) ? wasserFarbe(S) + '|' + (S.bg || '#ffffff') : ''
 	};
 }
 
-/** Wasser als Aquarell aktiv? @param {any} S */
-const aquaWasserAn = (S) => aquarellAn(S) && aquarellVon(S).wasser;
 
 /** Mischfarbe (#rrggbb) @param {string} a @param {string} b @param {number} t Anteil von b */
 function mix(a, b, t) {
@@ -681,7 +677,7 @@ export function liveWasser(neu = false) {
 let IDLE_N = 0;
 function wasserNachLaden() {
 	IDLE_N++;
-	if (!aquaWasserAn(app.S)) return;
+	if (!aquarellAn(app.S)) return;
 	const vor = wasserDaten();
 	const sig = (/** @type {any} */ w) => (w ? w.key + ':' + w.flaechen.length + ':' + w.fluesse.reduce((/** @type {number} */ a, /** @type {any} */ f) => a + f.d.length, 0) : '');
 	const W = liveWasser(true);

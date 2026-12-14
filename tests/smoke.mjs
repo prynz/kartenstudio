@@ -1603,46 +1603,30 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	ok((await eb()).length === 0, 'Entfernen nimmt alle Gebiets-Ebenen weg');
 });
 
-await run('Neuer Editor: Aquarell (Flecken, Wasser, Stil)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+await run('Neuer Editor: Stil Aquarell (Wasser wie Wasserfarbe)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
 	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
-	await page.evaluate(() => /** @type {any} */ (window).__bereich('aquarell'));
-	await page.waitForSelector('#aqBox [data-aq-an="1"]', { state: 'visible', timeout: 10000 });
-	ok((await page.$eval('#ebListe [data-id="aquarell"] .eb-name small', (e) => e.textContent)) === 'aus', 'Zeile „Aquarell“ zeigt „aus“');
-	ok(!(await page.$('#poster #aquarell')), 'Ohne Aquarell keine Flecken im Poster');
-	await page.click('#aqBox [data-aq-an="1"]');
-	await page.waitForSelector('#poster #aquaFlecken path', { state: 'attached', timeout: 10000 });
-	const n = await page.$$eval('#poster #aquaFlecken path', (p) => p.length);
-	ok(n >= 4, 'Farbflecken im Poster: ' + n);
-	ok(!!(await page.$('#poster filter#aqF feDisplacementMap')), 'Aquarell-Filter (ausgefranster Rand) vorhanden');
-	ok(!!(await page.$('#poster #aquaPapier')), 'Papierstruktur liegt über dem Poster');
-	// Farbe wählen, neu verteilen
-	await page.click('#aqBox [data-aq-farbe="farbe"][data-wert="#2a5db0"]');
-	ok((await page.$eval('#poster #aquaFlecken path', (p) => p.getAttribute('fill'))) === '#2a5db0', 'Fleckenfarbe übernommen');
-	const d0 = await page.$eval('#poster #aquaFlecken path', (p) => p.getAttribute('d'));
-	await page.click('#aqBox [data-aq-neu]');
-	const d1 = await page.$eval('#poster #aquaFlecken path', (p) => p.getAttribute('d'));
-	ok(d0 !== d1, '„Neu verteilen“ setzt die Flecken neu');
-	await page.click('#aqBox [data-aq-lage="ecken"]');
-	ok((await page.evaluate(() => /** @type {any} */ (window).__aquarell().lage)) === 'ecken', 'Lage „Ecken“ gewählt');
-	// Wasser als Aquarell: Ebene + aufgehellte Gewässer in der Grundkarte
-	await page.click('#aqBox [data-aq-schalter="wasser"]');
-	await page.waitForTimeout(600);
-	ok((await page.evaluate(() => /** @type {any} */ (window).__aquarell().wasser)) === true, 'Wasser als Aquarell eingeschaltet');
-	// Export-SVG enthält die Flecken (gleich im Druck)
-	const exp = await page.evaluate(() => /** @type {any} */ (window).__liveDebug && document.getElementById('poster')?.innerHTML.includes('aquaFlecken'));
-	ok(!!exp, 'Flecken sind Teil des Posters (auch im Export)');
-	// Stil „Aquarell“ schaltet den Effekt mit ein
-	await page.evaluate(() => /** @type {any} */ (window).__aquarell({ an: false }));
+	ok(!(await page.$('#ebListe [data-id="aquarell"]')), 'Keine eigene Zeile „Aquarell“ mehr');
+	ok(!(await page.$('#poster #aquaPapier')), 'Ohne Stil Aquarell keine Papierstruktur');
 	await page.evaluate(() => /** @type {any} */ (window).__bereich('stil'));
 	await page.waitForSelector('#nsBox [data-ls="aquarell"]', { state: 'visible', timeout: 10000 });
 	await page.click('#nsBox [data-ls="aquarell"]');
-	await page.waitForTimeout(700);
-	ok((await page.evaluate(() => /** @type {any} */ (window).__aquarell().an)) === true, 'Stil „Aquarell“ schaltet den Effekt ein');
+	await page.waitForSelector('#poster #aquaPapier', { state: 'attached', timeout: 10000 });
+	ok(true, 'Stil „Aquarell“ legt die Papierstruktur über das Poster');
+	ok(!(await page.$('#poster #aquaFlecken')), 'Keine Farbflecken');
+	// Wasser kommt aus der Live-Karte – wenn sie Gewässer geladen hat, liegt die Aquarell-Ebene mit Filter darüber
+	await page.waitForTimeout(2500);
+	if (await page.$('#poster #aquarell')) {
+		ok(!!(await page.$('#poster filter#aqW feDisplacementMap')), 'Aquarell-Filter (ausgefranster Rand) am Wasser');
+		ok((await page.$eval('#poster #aquaWasser path', (p) => p.getAttribute('fill') || p.getAttribute('stroke'))) === '#3f7cc4', 'Wasser in Aquarell-Blau');
+	} else console.log('  (keine Gewässer im Ausschnitt geladen – Wasser-Prüfung übersprungen)');
 	await page.waitForTimeout(900);
 	const e = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}'));
-	ok(e.S && e.S.aquarell && e.S.aquarell.an && e.S.karte && e.S.karte.stil === 'aquarell', 'Aquarell steht im Entwurf');
+	ok(e.S && e.S.karte && e.S.karte.stil === 'aquarell', 'Stil Aquarell steht im Entwurf');
+	await page.click('#nsBox [data-ls="stadtplan"]');
+	await page.waitForTimeout(700);
+	ok(!(await page.$('#poster #aquarell')) && !(await page.$('#poster #aquaPapier')), 'Anderer Stil → Aquarell weg');
 });
 
 await run('Neuer Editor: Zweite Karte (nebeneinander, eigener Ort, Ziehen)', { viewport: { width: 1440, height: 900 } }, async (page) => {
