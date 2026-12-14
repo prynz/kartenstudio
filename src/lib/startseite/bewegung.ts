@@ -1,22 +1,18 @@
 /**
- * Bewegung der Startseite: weiches Scrollen (Lenis, nur Maus/Trackpad), Parallax im Hero,
+ * Bewegung der Startseite: Parallax im Hero,
  * Neigung des Live-Posters zur Maus, Laufband mit Scroll-Tempo und sanftes Einblenden der Abschnitte.
  *
  * Alles läuft in EINER requestAnimationFrame-Schleife und setzt nur CSS-Variablen bzw. `transform`
  * (keine Layout-Arbeit). Bei „Bewegung reduzieren“ passiert nichts außer dem Sichtbarmachen.
+ *
+ * Gescrollt wird NATIV (kein Lenis mehr): Das Mausrad bewegt die Seite sofort und hört sofort auf –
+ * Lenis ließ die Seite absichtlich ≈ 1,3 s nachrollen, das wirkte schwammig.
  */
-type Lenis = import("lenis").default;
 
-let lenis: Lenis | null = null;
-
-/** Weich zu einer Stelle der Startseite gleiten (nutzt Lenis, wenn aktiv) */
+/** Weich zu einer Stelle der Startseite gleiten (Klick auf Menüpunkte – nur dafür „smooth“) */
 export function gleiten(ziel: number | HTMLElement, offset = 0) {
   const landing = document.getElementById("landing");
   if (!landing) return;
-  if (lenis) {
-    lenis.scrollTo(ziel, { offset, duration: 1.1 });
-    return;
-  }
   const top =
     typeof ziel === "number"
       ? ziel
@@ -46,15 +42,7 @@ export function startseiteBewegung(landing: HTMLElement) {
   if (ruhig || !("IntersectionObserver" in window))
     teile.forEach((t) => t.classList.add("lp-da"));
   else {
-    // Das Hereingleiten verschiebt Abschnitte 40 px nach unten – das verlängert die Seite. Lenis
-    // misst Abschnitte per ResizeObserver, der `transform` nicht bemerkt → nach dem Einblenden neu
-    // messen, sonst hört das Mausrad ein paar Pixel vor dem Ende auf.
-    let nachMessen = 0;
-    const zeigen = (t: Element) => {
-      t.classList.add("lp-da");
-      clearTimeout(nachMessen);
-      nachMessen = window.setTimeout(() => lenis?.resize(), 1200);
-    };
+    const zeigen = (t: Element) => t.classList.add("lp-da");
     const io = new IntersectionObserver(
       (es) => {
         for (const e of es)
@@ -66,24 +54,23 @@ export function startseiteBewegung(landing: HTMLElement) {
       { root: landing, rootMargin: "0px 0px -12% 0px", threshold: 0.04 },
     );
     // Ganz unten erreicht die Fußzeile die Zone oben nie (sie liegt im untersten Streifen, auf hohen
-    // Bildschirmen blieb sie unsichtbar) → am Seitenende alles Übrige einblenden.
-    const amEnde = () => {
-      if (
-        landing.scrollTop + landing.clientHeight <
-        landing.scrollHeight - 80
-      )
-        return;
-      for (const t of teile)
-        if (!t.classList.contains("lp-da")) {
-          zeigen(t);
-          io.unobserve(t);
-        }
-    };
-    landing.addEventListener("scroll", amEnde, { passive: true });
-    aufraeumen.push(() => {
-      landing.removeEventListener("scroll", amEnde);
-      clearTimeout(nachMessen);
-    });
+    // Bildschirmen blieb sie unsichtbar) → sobald die Fußzeile auch nur anschneidet, alles Übrige
+    // einblenden. Ein Beobachter statt Maße bei jedem Scroll-Ereignis (das erzwang Layout-Rechnen).
+    const fuss = teile[teile.length - 1];
+    const ende = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        for (const t of teile)
+          if (!t.classList.contains("lp-da")) {
+            zeigen(t);
+            io.unobserve(t);
+          }
+        ende.disconnect();
+      },
+      { root: landing, threshold: 0 },
+    );
+    if (fuss) ende.observe(fuss);
+    aufraeumen.push(() => ende.disconnect());
     teile.forEach((t) => {
       // schon im Bild (z. B. nach Neuladen weiter unten) → sofort zeigen
       const r = t.getBoundingClientRect();
@@ -97,46 +84,6 @@ export function startseiteBewegung(landing: HTMLElement) {
   }
   if (ruhig) return () => aufraeumen.forEach((f) => f());
 
-  // ---- weiches Scrollen (nur Mausrad/Trackpad; Finger scrollen nativ) ----
-  if (maus)
-    import("lenis").then(({ default: L }) => {
-      if (lenis) return;
-      lenis = new L({
-        wrapper: landing,
-        content: landing,
-        eventsTarget: landing,
-        lerp: 0.085,
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        // Listen/Dialoge mit eigenem Scrollbereich nicht abfangen
-        prevent: (n: HTMLElement) =>
-          !!n.closest?.(".results, [data-lenis-prevent], .lp-ort-liste"),
-      });
-      landing.classList.add("lp-weich");
-      // Lenis merkt sich die Seitenlänge. Weil #landing selbst der Scrollbereich ist, bemerkt es
-      // nicht, wenn der Inhalt darin später wächst (Bilder, Orte-Liste, Abschnitte) – dann blieb das
-      // Mausrad mitten auf der Seite stehen. Deshalb jeden Abschnitt beobachten und neu messen.
-      let neu = 0;
-      const messen = () => {
-        cancelAnimationFrame(neu);
-        neu = requestAnimationFrame(() => lenis?.resize());
-      };
-      const ro2 = new ResizeObserver(messen);
-      const beobachten = () =>
-        [...landing.children].forEach((k) => ro2.observe(k));
-      beobachten();
-      const mo = new MutationObserver(() => {
-        beobachten();
-        messen();
-      });
-      mo.observe(landing, { childList: true });
-      aufraeumen.push(() => {
-        ro2.disconnect();
-        mo.disconnect();
-        cancelAnimationFrame(neu);
-      });
-    });
-
   // ---- Zustand für die Schleife ----
   let heroH = hero?.offsetHeight || innerHeight;
   let heroSicht = true;
@@ -145,8 +92,12 @@ export function startseiteBewegung(landing: HTMLElement) {
   let neig = { x: 0, y: 0 };
   let lauf = 0;
   let breite = 0;
-  let letzteY = landing.scrollTop;
+  // Scroll-Position nur EINMAL je Scroll-Ereignis lesen (passiv) – die Schleife liest sie nie selbst,
+  // sonst muss der Browser mitten im Bild das Layout neu rechnen.
+  let y = landing.scrollTop;
+  let letzteY = y;
   let tempo = 0;
+  let ruhe = 0; // Bilder ohne Änderung → Schleife schläft
 
   const ro = new ResizeObserver(() => {
     heroH = hero?.offsetHeight || innerHeight;
@@ -162,6 +113,7 @@ export function startseiteBewegung(landing: HTMLElement) {
         if (e.target === hero) heroSicht = e.isIntersecting;
         if (e.target === band) bandSicht = e.isIntersecting;
       }
+      wecken();
     },
     { root: landing },
   );
@@ -181,8 +133,12 @@ export function startseiteBewegung(landing: HTMLElement) {
         -1,
         Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 1.2)),
       );
+      wecken();
     };
-    const weg = () => (ziel = { x: 0, y: 0 });
+    const weg = () => {
+      ziel = { x: 0, y: 0 };
+      wecken();
+    };
     hero.addEventListener("pointermove", bewegt, { passive: true });
     hero.addEventListener("pointerleave", weg);
     aufraeumen.push(() => {
@@ -193,13 +149,12 @@ export function startseiteBewegung(landing: HTMLElement) {
 
   let raf = 0;
   let zuletzt = { p: -1, nx: 9, ny: 9 };
-  const schritt = (t: number) => {
-    raf = requestAnimationFrame(schritt);
-    if (landing.classList.contains("hidden")) return; // Editor offen → nichts tun
-    lenis?.raf(t);
-    const y = landing.scrollTop;
+  const schritt = () => {
+    raf = 0;
+    if (landing.classList.contains("hidden")) return; // Editor offen → schlafen
     tempo = tempo * 0.85 + (y - letzteY) * 0.15;
     letzteY = y;
+    let aktiv = Math.abs(tempo) > 0.02;
     if (hero && heroSicht) {
       const p = Math.min(1, Math.max(0, y / heroH));
       neig.x += (ziel.x - neig.x) * 0.08;
@@ -214,6 +169,7 @@ export function startseiteBewegung(landing: HTMLElement) {
         hero.style.setProperty("--nx", neig.x.toFixed(4));
         hero.style.setProperty("--ny", neig.y.toFixed(4));
         zuletzt = { p, nx: neig.x, ny: neig.y };
+        aktiv = true;
       }
     }
     if (spur && bandSicht && breite) {
@@ -222,13 +178,24 @@ export function startseiteBewegung(landing: HTMLElement) {
       if (lauf <= -breite) lauf += breite;
       if (lauf > 0) lauf -= breite;
       spur.style.transform = `translate3d(${lauf.toFixed(2)}px,0,0)`;
+      aktiv = true; // Laufband läuft, solange es zu sehen ist
     }
+    ruhe = aktiv ? 0 : ruhe + 1;
+    if (ruhe < 3) raf = requestAnimationFrame(schritt);
   };
-  raf = requestAnimationFrame(schritt);
-  aufraeumen.push(() => cancelAnimationFrame(raf));
+  function wecken() {
+    ruhe = 0;
+    if (!raf) raf = requestAnimationFrame(schritt);
+  }
+  const gescrollt = () => {
+    y = landing.scrollTop;
+    wecken();
+  };
+  landing.addEventListener("scroll", gescrollt, { passive: true });
+  wecken();
   aufraeumen.push(() => {
-    lenis?.destroy();
-    lenis = null;
+    landing.removeEventListener("scroll", gescrollt);
+    if (raf) cancelAnimationFrame(raf);
   });
   return () => aufraeumen.forEach((f) => f());
 }

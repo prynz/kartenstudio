@@ -611,10 +611,6 @@
   opacity: 1;
   transform: none;
 }
-/* weiches Scrollen (Lenis) übernimmt – natives „smooth“ würde doppelt bremsen */
-.landing.lp.lp-weich {
-  scroll-behavior: auto;
-}
 
 /* ---------- Tablet/Handy ---------- */
 @media (max-width: 860px) {

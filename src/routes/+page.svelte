@@ -1327,10 +1327,10 @@
 {#if saison}<aside class="lp-saison" aria-label="Aktuelle Geschenkidee" transition:fade={{ duration: 250 }}><span class="lp-saison-punkt" aria-hidden="true"></span><b>{saison.text}</b><span class="lp-saison-mehr">{saison.mehr}</span><button type="button" class="lp-saison-los" data-sofort onclick={saisonLos}>{saison.knopf} <span aria-hidden="true">›</span></button><button type="button" class="lp-saison-zu" data-sofort aria-label="Hinweis schließen" onclick={saisonZu}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></aside>{/if}
 <nav class="lp-nav" class:unten={navUnten} class:auf={navMenue} aria-label="Hauptnavigation">
 <button type="button" class="lp-nav-marke" data-sofort onclick={() => ((navMenue = false), gleiten(0))} aria-label="Kartenstudio – nach oben"><span class="lp-nav-logo"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span>Kartenstudio</button>
-<div class="lp-nav-links" id="lpNavLinks" data-lenis-prevent>
+<div class="lp-nav-links" id="lpNavLinks">
 <div role="presentation" class="lp-dd lp-dd-gestalten" class:auf={navDd === 'gestalten'} onpointerenter={() => ddAuf('gestalten')} onpointerleave={ddZu}>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'gestalten'} aria-controls="lpDd-gestalten" onclick={() => (navDd = navDd === 'gestalten' ? '' : 'gestalten')}>Gestalten<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="lp-dd-feld" id="lpDd-gestalten" data-lenis-prevent>
+<div class="lp-dd-feld" id="lpDd-gestalten">
 <div class="lp-dd-karten">
 <button type="button" class="lp-dd-karte" onclick={() => navTu(zurSuche)}><span class="lp-dd-bild"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>Stadtkarte</b><small>Jeder Ort der Welt – Stadt, Dorf oder Adresse</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('sterne'))}><span class="lp-dd-bild lp-dd-ico lp-dd-nacht"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="var(--c-surface)" stroke-width=".5" opacity=".6"/><g fill="var(--c-surface)"><circle cx="13" cy="15" r="1.1"/><circle cx="22" cy="11" r=".8"/><circle cx="27" cy="19" r="1.3"/><circle cx="17" cy="25" r=".9"/><circle cx="25" cy="28" r="1"/><circle cx="11" cy="22" r=".5" opacity=".7"/><circle cx="20" cy="18" r=".5" opacity=".7"/></g><path d="M13 15l9-4 5 8M17 25l8 3" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></span><b>Sternenhimmel</b><small>Der Himmel über deinem Ort an deinem Tag</small></button>
@@ -1344,7 +1344,7 @@
 </div>
 <div role="presentation" class="lp-dd lp-dd-anlass" class:auf={navDd === 'anlass'} onpointerenter={() => ddAuf('anlass')} onpointerleave={ddZu} data-nur-neu>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'anlass'} aria-controls="lpDd-anlass" onclick={() => (navDd = navDd === 'anlass' ? '' : 'anlass')}>Anlässe<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="lp-dd-feld" id="lpDd-anlass" data-lenis-prevent>
+<div class="lp-dd-feld" id="lpDd-anlass">
 <div class="lp-dd-liste lp-dd-zwei-spalten">
 {#each ANL_LISTE as a (a.k)}<button type="button" onclick={() => navTu(() => anlass(a.k))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@html a.icon}</svg><span><b>{a.name}</b><small>{a.desc}</small></span></button>{/each}
 </div>
@@ -1355,7 +1355,7 @@
 <button type="button" class="lp-nav-flach" data-sofort data-nur-neu onclick={() => navTu(() => zuAbschnitt('.lp-orte'))}>Orte</button>
 <div role="presentation" class="lp-dd lp-dd-produkte" class:auf={navDd === 'produkte'} onpointerenter={() => ddAuf('produkte')} onpointerleave={ddZu}>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'produkte'} aria-controls="lpDd-produkte" onclick={() => (navDd = navDd === 'produkte' ? '' : 'produkte')}>Produkte &amp; Preise<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="lp-dd-feld" id="lpDd-produkte" data-lenis-prevent>
+<div class="lp-dd-feld" id="lpDd-produkte">
 <div class="lp-dd-liste">
 {#each PROD as [k, name, d] (k)}<button type="button" onclick={() => navTu(() => zuAbschnitt('#lpProdukte'))}><svg viewBox="0 0 40 40" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">{@html PICON[k]}</svg><span><b>{name}</b><small>{d}</small></span><em>ab {abNeu(k)}</em></button>{/each}
 </div>
@@ -1364,7 +1364,7 @@
 </div>
 <div role="presentation" class="lp-dd lp-dd-hilfe" class:auf={navDd === 'hilfe'} onpointerenter={() => ddAuf('hilfe')} onpointerleave={ddZu}>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'hilfe'} aria-controls="lpDd-hilfe" onclick={() => (navDd = navDd === 'hilfe' ? '' : 'hilfe')}>Hilfe<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="lp-dd-feld" id="lpDd-hilfe" data-lenis-prevent>
+<div class="lp-dd-feld" id="lpDd-hilfe">
 <div class="lp-dd-liste">
 <button type="button" onclick={() => navTu(() => zuAbschnitt('.lp-how'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><span><b>So funktioniert's</b><small>In vier Schritten zum Wandbild</small></span></button>
 <button type="button" onclick={() => navTu(() => zuAbschnitt('.lp-faq'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg><span><b>Häufige Fragen</b><small>Dateien, Konto, Bestellung</small></span></button>
@@ -1407,7 +1407,7 @@
 <div class="lp-h-txt">
 <h1><span class="lp-zeile" style:--z={0}><span>Die Orte deines Lebens –</span></span><span class="lp-zeile" style:--z={1}><em>an deiner Wand</em></span></h1>
 <p class="lp-lead">Stadtkarten, Sternenhimmel und Sternzeichen. Du gestaltest in wenigen Minuten selbst – als Druckdatei oder als Wandbild in Galeriequalität.</p>
-<div class="search lp-search" onclickcapture={heroGestalten}><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Gestalte deins<svg class="lp-lgo-pfeil" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><div class="results hidden" id="lresults" data-lenis-prevent></div></div>
+<div class="search lp-search" onclickcapture={heroGestalten}><input id="lq" placeholder="Ort, Adresse oder Land" autocomplete="off" enterkeyhint="search" aria-label="Ort suchen" oninput={heroTippen}><button class="btn primary" id="lgo">Gestalte deins<svg class="lp-lgo-pfeil" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button><div class="results hidden" id="lresults"></div></div>
 <div class="lp-hero-sub">
 <button type="button" class="lp-geo" id="lgeo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>Mein Standort</button>
 <button class="demo resume hidden" id="resumeBtn"><span class="dpin">↺</span><span><b>Weiter mit deinem Entwurf</b><small></small></span></button>
@@ -1431,7 +1431,7 @@
 <div class="lp-head lp-head-zeile"><div><h2>Orte entdecken</h2><p>Die größten Städte – jeweils mit fertig eingestelltem Poster.</p></div>
 <div class="lp-reiter" role="tablist">{#each REITER as [k, name] (k)}<button type="button" role="tab" aria-selected={ortReiter === k} class:on={ortReiter === k} onclick={() => (ortReiter = k)}>{name}</button>{/each}</div></div>
 <ol class="lp-rang" style:--zeilen={Math.ceil(TOP_ORTE[ortReiter].length / 2)}>
-{#each TOP_ORTE[ortReiter] as o, i (o.slug)}<li><a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload><span class="lp-nr">{i + 1}</span><img src={asset(`orte/${o.slug}.webp` as any)} alt="" width="48" height="64" loading="lazy" /><span class="lp-rang-txt"><b>{o.name}</b><small>{o.region}</small></span><span class="lp-rang-preis"><em>ab {abNeu('poster')}</em><small>Poster</small></span></a></li>{/each}
+{#each TOP_ORTE[ortReiter] as o, i (o.slug)}<li><a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload><span class="lp-nr">{i + 1}</span><img src={asset(`orte/${o.slug}.webp` as any)} alt="" width="48" height="64" loading="lazy" decoding="async" /><span class="lp-rang-txt"><b>{o.name}</b><small>{o.region}</small></span><span class="lp-rang-preis"><em>ab {abNeu('poster')}</em><small>Poster</small></span></a></li>{/each}
 </ol>
 <a class="lp-alle" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ansehen ›</a>
 </section>
@@ -1457,7 +1457,7 @@
 <section class="lp-sec" data-nur-alt>
 <div class="lp-head"><h2>Mehr als eine Karte</h2><p>Sechs Motive, alle im gleichen Editor.</p></div>
 <div class="lp-motive">
-{#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" /><b>{titel}</b><span>{text}</span></button>{/each}
+{#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>{titel}</b><span>{text}</span></button>{/each}
 </div>
 </section>
 
@@ -1549,7 +1549,7 @@
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul></div>
 {:else if st.id === 'stil'}
 {#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
-<div class="sz-chips" data-gruppe>{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j} data-wahl={j} title={st2.name}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" /></span>{/each}</div>
+<div class="sz-chips" data-gruppe>{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j} data-wahl={j} title={st2.name}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /></span>{/each}</div>
 {:else if st.id === 'wand'}
 <div class="sz-wand"><div class="sz-buehne"><div class="sz-rahmen3">
 <div class="sz-poster3">{#each WAND as w, j (w.id)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}<span class="sz-glanz-alu"></span><span class="sz-glanz-acryl"></span></div>
@@ -1626,7 +1626,7 @@
 <div class="lp-aktion" role="dialog" aria-modal="true" aria-labelledby="aktionTitel" aria-describedby="aktionText" tabindex="-1" bind:this={aktionEl} onkeydown={aktionTaste}>
 <button type="button" class="lp-aktion-zu" data-sofort aria-label="Schließen" onclick={aktionZu}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div class="lp-aktion-bild" aria-hidden="true">
-<span class="lp-aktion-kreis"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" width="500" height="625" /><span class="lp-aktion-herz"><svg viewBox="-20 -20 40 38" width="22" height="22"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></span>
+<span class="lp-aktion-kreis"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" width="500" height="625" loading="lazy" decoding="async" /><span class="lp-aktion-herz"><svg viewBox="-20 -20 40 38" width="22" height="22"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></span>
 <svg class="lp-aktion-ring" viewBox="0 0 200 200"><defs><path id="aktionKreis" d="M100 100m-86 0a86 86 0 1 1 172 0a86 86 0 1 1-172 0"/></defs><text><textPath href="#aktionKreis" textLength="538" lengthAdjust="spacing">Geschenkidee · Dein Lieblingsort · Geschenkidee · Dein Lieblingsort · </textPath></text></svg>
 <span class="lp-aktion-preis"><small>gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
 </div>

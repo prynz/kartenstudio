@@ -269,7 +269,7 @@
 
 {#if offen}
 	<div class="ns-huelle" role="presentation" onpointerdown={(e) => e.target === e.currentTarget && zu()}>
-		<div class="ns-fenster" role="dialog" aria-modal="true" aria-label="Suche" tabindex="-1" onkeydown={taste} data-lenis-prevent>
+		<div class="ns-fenster" role="dialog" aria-modal="true" aria-label="Suche" tabindex="-1" onkeydown={taste}>
 			<div class="ns-kopf">
 				<svg class="ns-lupe" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
 				<input bind:this={feld} bind:value={q} type="search" placeholder="Orte, Stile, Anlässe, Preise, Fragen …" aria-label="Suchbegriff" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded={flach.length > 0} aria-controls="nsListe" aria-activedescendant={flach.length ? `ns-t${aktiv}` : undefined} />
