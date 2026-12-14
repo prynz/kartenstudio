@@ -19,6 +19,7 @@
 	--c-accent: #e27a55; /* Koralle: Hervorhebungen, Punkte, „Neu“ */
 	--c-accent-ink: #b14a2c; /* Koralle dunkel: Text/Links in Koralle (AA) */
 	--c-accent-soft: #fbe7dd; /* Koralle sehr hell */
+	--auswahl: rgba(226, 122, 85, 0.3); /* markierter Text (global.css) */
 	--c-ok: #2f7a4f;
 	--c-err: #b4321f;
 

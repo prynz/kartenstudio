@@ -1,0 +1,43 @@
+/* Gilt für JEDE Seite (eingebunden in src/routes/+layout.svelte).
+   Ruhiges Verhalten beim Klicken: kein blinkender Text-Cursor außerhalb von Eingabefeldern,
+   kein Text-Mauszeiger über normalem Text, kein Ziehen von Bildern/Links, Markierung in Koralle.
+   Farben mit Rückfallwert, weil Rechtsseiten tokens.css nicht laden. */
+
+/* Blinkender Strich nur dort, wo man wirklich tippt */
+:where(html) {
+	caret-color: transparent;
+}
+:where(input, textarea, select, [contenteditable]:not([contenteditable='false'])) {
+	caret-color: var(--c-primary, #1f3d32);
+}
+
+/* Pfeil statt Text-Cursor über normalem Text (eigene Zeiger im Editor sind spezifischer und gewinnen) */
+:where(body) {
+	cursor: default;
+}
+:where(a[href], button, summary, label[for], select, [role='button'], [role='tab'], [role='radio'], [role='switch'], [role='checkbox']) {
+	cursor: pointer;
+}
+:where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='file']), textarea, [contenteditable]:not([contenteditable='false'])) {
+	cursor: text;
+}
+
+/* Fokus-Rahmen nur bei Tastatur-Bedienung, nicht nach einem Mausklick */
+:where(:focus:not(:focus-visible)) {
+	outline: none;
+}
+
+/* Bilder, Grafiken und Links lassen sich nicht herausziehen (dazu dragstart-Sperre in +layout.svelte) */
+:where(img, svg, a, picture, video, canvas) {
+	-webkit-user-drag: none;
+}
+:where(img, svg image, button, label, summary) {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* Markierter Text in der Akzentfarbe statt Standard-Blau */
+::selection {
+	background: var(--auswahl, rgba(226, 122, 85, 0.3));
+	color: var(--c-ink, #1b2a23);
+}
