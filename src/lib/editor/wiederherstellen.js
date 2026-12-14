@@ -72,6 +72,9 @@ async function ortAusLink() {
 	const anlass = q.get('anlass') || '';
 	app.entwurfId = '';
 	if (anlass && /** @type {Record<string, any>} */ (ANLAESSE)[anlass]) app.occasionPending = anlass;
+	// Kartenstil aus dem Link (z. B. von den Wandgeschichten): nur harmlose Kennungen
+	const stil = q.get('stil') || '';
+	if (/^[a-z0-9]{2,30}$/i.test(stil)) app.stilPending = stil;
 	// Untertitel: Fränkische Schweiz, sonst Landkreis bzw. Regierungsbezirk
 	/** @type {any} */ (window)._place = { name: o.name, region: o.fs ? 'Fränkische Schweiz' : o.landkreis || o.bezirk, lon: o.lon, lat: o.lat };
 	const p = { osm_value: o.typ === 'dorf' ? 'village' : 'town' };

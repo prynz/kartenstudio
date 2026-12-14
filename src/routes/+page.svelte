@@ -23,6 +23,7 @@
 	import { PREISE, FESTPREISE, fmt } from '#lib/shop/preise.js';
 	import NavSuche from '#lib/startseite/NavSuche.svelte';
 	import NavKonto from '#lib/startseite/NavKonto.svelte';
+	import NachOben from '#lib/design/NachOben.svelte';
 
 	// Startseite: Preise „ab …“ aus der Preisliste, Anlässe und Motive zum Antippen
 	const P: Record<string, Record<string, number>> = PREISE;
@@ -1353,6 +1354,7 @@
 </div>
 <button type="button" class="lp-nav-flach" data-sofort onclick={() => navTu(() => zuAbschnitt('#lpDesigns'))}>Beispiele</button>
 <button type="button" class="lp-nav-flach" data-sofort data-nur-neu onclick={() => navTu(() => zuAbschnitt('.lp-orte'))}>Orte</button>
+<button type="button" class="lp-nav-flach" data-sofort onclick={() => (location.href = resolve('/wandgeschichten'))}>Wandgeschichten</button>
 <div role="presentation" class="lp-dd lp-dd-produkte" class:auf={navDd === 'produkte'} onpointerenter={() => ddAuf('produkte')} onpointerleave={ddZu}>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'produkte'} aria-controls="lpDd-produkte" onclick={() => (navDd = navDd === 'produkte' ? '' : 'produkte')}>Produkte &amp; Preise<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div class="lp-dd-feld" id="lpDd-produkte">
@@ -1600,7 +1602,7 @@
 <footer class="lp-foot">
 <div class="lp-foot-spalten">
 <div class="lp-foot-marke"><span class="lp-nav-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span><b>Kartenstudio</b><p>Kartenposter von jedem Ort der Welt – selbst gestaltet, vor dem Kauf an der eigenen Wand geprüft.</p><button type="button" class="btn primary" onclick={zurSuche}>Poster gestalten</button></div>
-<nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('sterne')}>Sternenhimmel</button><button type="button" data-nur-neu onclick={() => zuAbschnitt('#lpSterne')}>Sternzeichen</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
+<nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('sterne')}>Sternenhimmel</button><button type="button" data-nur-neu onclick={() => zuAbschnitt('#lpSterne')}>Sternzeichen</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><a href={resolve('/wandgeschichten')}>Wandgeschichten</a><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
 <nav aria-label="Anlässe" data-nur-neu><h3>Anlässe</h3>{#each ANL_LISTE.slice(0, 6) as a (a.k)}<button type="button" onclick={() => anlass(a.k)}>{a.name}</button>{/each}</nav>
 <nav aria-label="Beliebte Orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ›</a></nav>
 <nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>
@@ -1663,3 +1665,4 @@
 </div>
 </div>
 </div>
+<NachOben ziel="landing" />

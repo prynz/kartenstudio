@@ -1448,6 +1448,41 @@ if (ONLINE)
 		ok(/Graz/.test((await page.textContent('.treffer')) || ''), 'Suchfeld der Übersicht findet Graz');
 		const sm = await (await page.request.get(basis + 'sitemap.xml')).text();
 		ok((sm.match(/<url>/g) || []).length > 700, 'Sitemap enthält alle Orts-Seiten');
+		ok(sm.includes('/wandgeschichten<'), 'Sitemap enthält die Wandgeschichten');
+	});
+
+	await run('Wandgeschichten: Pinnwand, Filter, Merken, Detail', { viewport: { width: 1280, height: 860 } }, async (page) => {
+		const basis = URL.replace(/\/?$/, '/');
+		await page.goto(basis + 'wandgeschichten');
+		const alle = await page.$$eval('.pin', (x) => x.length);
+		ok(alle >= 10, `Pinnwand zeigt Ideen (${alle})`);
+		ok((await page.$$('.spalte')).length >= 3, 'Ideen stehen in mehreren Spalten');
+		const papier = await page.$$eval('.pin .papier img', (x) => x.length);
+		ok(papier >= 3, 'Raumfotos bekommen echte Poster aufs leere Papier');
+		await page.click('.chip:has-text("Schlafzimmer")');
+		const schlaf = await page.$$eval('.pin', (x) => x.length);
+		ok(schlaf > 0 && schlaf < alle, `Filter „Schlafzimmer“ (${schlaf})`);
+		await page.click('.chip:has-text("Alle")');
+		await page.hover('.pin >> nth=0');
+		await page.click('.pin >> nth=0 >> .merk');
+		await page.click('.merk-chip');
+		ok((await page.$$('.pin')).length === 1, 'Merkliste zeigt die gemerkte Idee');
+		await page.reload();
+		ok(/Gemerkt \(1\)/.test((await page.textContent('.merk-chip')) || ''), 'Gemerktes bleibt nach dem Neuladen');
+		await page.fill('.suche input', 'Wien');
+		ok((await page.$$('.pin')).length >= 1 && /Wien/.test((await page.textContent('.wand')) || ''), 'Suche findet Wien');
+		await page.fill('.suche input', '');
+		await page.click('.pin-bild >> nth=0');
+		await page.waitForSelector('.dl[role=dialog]');
+		ok(/^#idee=/.test(await page.evaluate(() => location.hash)), 'Detail hat einen eigenen Link');
+		ok(/#ort=.*&stil=/.test((await page.getAttribute('.dl-aktionen a', 'href')) || ''), 'Gestalten-Knopf übergibt Ort und Stil');
+		await page.keyboard.press('Escape');
+		ok(!(await page.$('.dl[role=dialog]')), 'Esc schließt das Detail');
+		await page.evaluate(() => scrollTo(0, 2000));
+		await page.waitForTimeout(400);
+		await page.click('.nach-oben');
+		await page.waitForFunction(() => scrollY < 5, null, { timeout: 5000 });
+		ok(true, '„Nach oben“ führt zum Seitenanfang');
 	});
 
 await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 } }, async (page) => {
