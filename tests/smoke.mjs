@@ -1468,7 +1468,9 @@ if (ONLINE)
 		await page.click('.merk-chip');
 		ok((await page.$$('.pin')).length === 1, 'Merkliste zeigt die gemerkte Idee');
 		await page.reload();
-		ok(/Gemerkt \(1\)/.test((await page.textContent('.merk-chip')) || ''), 'Gemerktes bleibt nach dem Neuladen');
+		// erst nach dem Start der Seite (onMount) ist die Merkliste aus dem Speicher gelesen
+		const gem = await page.waitForFunction(() => /Gemerkt \(1\)/.test(document.querySelector('.merk-chip')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false);
+		ok(gem, 'Gemerktes bleibt nach dem Neuladen');
 		await page.fill('.suche input', 'Wien');
 		ok((await page.$$('.pin')).length >= 1 && /Wien/.test((await page.textContent('.wand')) || ''), 'Suche findet Wien');
 		await page.fill('.suche input', '');
