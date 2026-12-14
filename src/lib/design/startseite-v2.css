@@ -4383,7 +4383,7 @@ header:has(~ .app #landing:not(.hidden)) {
   fill: var(--hk-haupt, var(--c-accent-ink));
 }
 /* ——— Auftritt „Feder“: die Karte wird Linie für Linie gezeichnet, überall fast gleichzeitig ———
-   Papier ist da → Wasser und Grün saugen sich wie Aquarell ins Papier → Straßen wachsen jede von ihrem Anfang
+   Papier ist da → Wasser und Grün saugen sich ins Papier → Straßen wachsen jede von ihrem Anfang
    (zufällig gestaffelt, gleiches Federtempo, weich an- und auslaufend) → Häuser tuschen gemeinsam ein.
    Linien sind über Kachelgrenzen hinweg zusammengesetzt (verbinden() in hero-karte.ts) → kein Schachbrett.
    Startzeiten (--v), Dauer (--t) und Länge (--d) setzt hero-karte.ts. */
@@ -4391,10 +4391,10 @@ header:has(~ .app #landing:not(.hidden)) {
   animation: hk-tinte 0.6s var(--ease) both;
 }
 .lp-h4-linien.feder .hk-wasser path {
-  animation: hk-aquarell 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) 0.2s both;
+  animation: hk-einsaugen 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) 0.2s both;
 }
 .lp-h4-linien.feder .hk-gruen path {
-  animation: hk-aquarell 2s cubic-bezier(0.2, 0.6, 0.3, 1) 1.9s both;
+  animation: hk-einsaugen 2s cubic-bezier(0.2, 0.6, 0.3, 1) 1.9s both;
 }
 /* Strichstärke = Grundstärke der Klasse (--sw) × --hk-dick: die Feder zieht die Linie erst dünn, dann wird sie kräftig */
 @property --hk-dick {
@@ -4628,7 +4628,7 @@ header:has(~ .app #landing:not(.hidden)) {
     fill-opacity: 0;
   }
 }
-@keyframes hk-aquarell {
+@keyframes hk-einsaugen {
   from {
     opacity: 0;
     filter: blur(5px);
