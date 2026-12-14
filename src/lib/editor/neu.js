@@ -13,8 +13,7 @@ import { MW } from './basis.js';
 import { istNeu } from './modus.js';
 import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
-import { buildSVG, geo, alsBild, render } from './zeichnen.js';
-import { aquarellAn, wasserFarbe, wasserSetzen, wasserDaten } from './aquarell.js';
+import { buildSVG, geo, alsBild } from './zeichnen.js';
 import { liveDaten } from '../karte/daten.js';
 import { stilJSON, liveStil, inBayern, kartenFarben } from '../karte/live-stile.js';
 import { kartenQuelle, verdichten, DICHTE, LINIEN } from '../karte/stadtplan-stil.js';
@@ -213,42 +212,8 @@ function marken() {
 		h: Array.isArray(S.haeuser) ? S.haeuser : [],
 		s: Array.isArray(S.strassen) ? S.strassen : [],
 		c: S.pinColor || '#d64545',
-		g: g.an ? gebietMarke(g, S) : null,
-		a: aquarellAn(S) ? wasserFarbe(S) + '|' + (S.bg || '#ffffff') : ''
+		g: g.an ? gebietMarke(g, S) : null
 	};
-}
-
-
-/** Mischfarbe (#rrggbb) @param {string} a @param {string} b @param {number} t Anteil von b */
-function mix(a, b, t) {
-	const h = (/** @type {string} */ c) => (/^#[0-9a-f]{6}$/i.test(c) ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : [255, 255, 255]);
-	const A = h(a),
-		B = h(b);
-	return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-
-/**
- * Aquarell-Wasser: Gewässer der Grundkarte nur noch als zarter Hauch in Papierfarbe –
- * die Farbe kommt aus der Aquarell-Ebene darüber (sonst schimmert das Blau des Stils durch).
- * @param {any} st @param {string} a „farbe|papier“
- */
-function mitAquaWasser(st, a) {
-	if (!a) return st;
-	const [farbe, papier] = a.split('|');
-	const zart = mix(papier, farbe, 0.12);
-	const layers = st.layers.map((/** @type {any} */ l) => {
-		const sl = l['source-layer'];
-		if (sl !== 'water' && sl !== 'waterway') return l;
-		const paint = { ...(l.paint || {}) };
-		if (l.type === 'fill') {
-			paint['fill-color'] = zart;
-			delete paint['fill-pattern'];
-			if ('fill-outline-color' in paint) paint['fill-outline-color'] = zart;
-		} else if (l.type === 'line') paint['line-color'] = zart;
-		else return l;
-		return { ...l, paint };
-	});
-	return { ...st, layers };
 }
 
 /** Gebiet für den Stil – der Umriss selbst ist nicht aufzählbar (Schlüssel bleiben klein, nur eine Kurz-Signatur) @param {any} g @param {any} S */
@@ -267,11 +232,10 @@ const vektorQuelle = (st) => Object.keys((st && st.sources) || {}).find((k) => s
  * Kartenstil um die hervorgehobenen Häuser und Straßen ergänzen (eigene Ebenen ganz oben).
  * Häuser = eigene GeoJSON-Quelle, Straßen = Straßennamen aus den Kartendaten (ganze Straße).
  * Der Stil wird kopiert – fertige Landkarten-Stile liegen im Zwischenspeicher.
- * @param {any} st @param {{ h: any[], s: any[], c: string, g?: any, a?: string }} [m]
+ * @param {any} st @param {{ h: any[], s: any[], c: string, g?: any }} [m]
  */
 function mitMarken(st, m = marken()) {
 	const { h, s: str, c, g } = m;
-	st = mitAquaWasser(st, m.a || '');
 	if (!h.length && !str.length && !g) return st;
 	const sources = { ...st.sources };
 	const layers = [...st.layers];
@@ -626,64 +590,6 @@ export function liveWege() {
 	return WEGE.D;
 }
 
-/* ---------- Gewässer für das Aquarell ---------- */
-/** Flussbreite (Poster-Punkte) je Art */
-const FLUSS_W = { river: 8, canal: 5.5, stream: 2.6, ditch: 1.5, drain: 1.5 };
-
-/**
- * Gewässer der Live-Karte (Flächen + Flüsse) in Poster-Kartenkoordinaten – für „Wasser als Aquarell“.
- * Gleiche Idee wie liveWege(): was MapLibre gerade geladen hat, je Ausschnitt zwischengespeichert.
- */
-export function liveWasser(neu = false) {
-	if (!karte || !liveAn() || !app.DATA) return null;
-	const z = karte.getZoom();
-	const key = karte.getBounds().toArray().flat().map((/** @type {number} */ x) => x.toFixed(4)).join() + '@' + z.toFixed(2) + stilKey;
-	const alt = wasserDaten();
-	if (!neu && alt && alt.key === key) return alt;
-	const st = karte.getStyle();
-	const quelle = Object.keys(st.sources || {}).find((k) => st.sources[k].type === 'vector' && k !== 'marken');
-	if (!quelle) return null;
-	const P = app.DATA.proj;
-	const n = app.S.view.z > 6 ? 2 : 1;
-	const pt = (/** @type {number[]} */ c) => {
-		const [X, Y] = merc(c[0], c[1]);
-		return ((X - P.x0) * P.sc).toFixed(n) + ' ' + ((Y - P.y0) * P.sc).toFixed(n);
-	};
-	const ring = (/** @type {number[][]} */ r) => r.map((c, i) => (i ? 'L' : 'M') + pt(c)).join('') + 'Z';
-	let flaechen = '';
-	for (const f of karte.querySourceFeatures(quelle, { sourceLayer: 'water' })) {
-		const g = f.geometry;
-		const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-		for (const p of polys) for (const r of p) if (r.length > 3) flaechen += ring(r);
-	}
-	/** @type {{d: string, w: number}[]} */
-	const fluesse = [];
-	/** @type {Record<string, string>} */
-	const jeBreite = {};
-	for (const f of karte.querySourceFeatures(quelle, { sourceLayer: 'waterway' })) {
-		const w = /** @type {any} */ (FLUSS_W)[String((f.properties && f.properties.class) || '')] || 0;
-		if (!w) continue;
-		const g = f.geometry;
-		const linien = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-		for (const l of linien) jeBreite[w] = (jeBreite[w] || '') + l.map((/** @type {number[]} */ c, /** @type {number} */ i) => (i ? 'L' : 'M') + pt(c)).join('');
-	}
-	for (const w in jeBreite) fluesse.push({ d: jeBreite[w], w: +w });
-	const W = { key, flaechen, fluesse };
-	wasserSetzen(W);
-	return W;
-}
-
-/** Nach dem Laden der Karte: Aquarell-Wasser auf den neuen Stand bringen (nur wenn es sich geändert hat) */
-let IDLE_N = 0;
-function wasserNachLaden() {
-	IDLE_N++;
-	if (!aquarellAn(app.S)) return;
-	const vor = wasserDaten();
-	const sig = (/** @type {any} */ w) => (w ? w.key + ':' + w.flaechen.length + ':' + w.fluesse.reduce((/** @type {number} */ a, /** @type {any} */ f) => a + f.d.length, 0) : '');
-	const W = liveWasser(true);
-	if (W && sig(W) !== sig(vor)) render();
-}
-
 /** Ansicht (S.view in Poster-Kartenkoordinaten) → MapLibre-Mitte und Zoomstufe bei Breite REF */
 function kamera(v = app.S.view) {
 	const P = app.DATA.proj;
@@ -739,10 +645,7 @@ async function starten() {
 		});
 		karteLib = lib;
 		karte.on('dataloading', () => huelle && huelle.classList.add('laedt'));
-		karte.on('idle', () => {
-			if (huelle) huelle.classList.remove('laedt');
-			wasserNachLaden();
-		});
+		karte.on('idle', () => huelle && huelle.classList.remove('laedt'));
 		// Poster ändert seine Größe (Fenster, Handy-Panel) → Karte mitführen
 		new ResizeObserver(() => liveSync()).observe(app.poster);
 	} catch (e) {
@@ -1114,10 +1017,3 @@ export async function karteFuerExport(pxW) {
 if (typeof window !== 'undefined') /** @type {any} */ (window).__entwurfVorschau = entwurfVorschau;
 if (typeof window !== 'undefined') /** @type {any} */ (window).__karteBild = (/** @type {number} */ px) => karteBild(px).then((b) => ({ px: b.px, zwei: !!b.url2 }));
 if (typeof window !== 'undefined') /** @type {any} */ (window).__liveDebug = () => ({ key: app.S && app.DATA ? bildKey() : '', bild: BILD && BILD.key, px: BILD && BILD.px, job: JOB && JOB.key, svgMitKarte: app.S && app.DATA ? buildSVG(true).includes('data:image/jpeg') : null, wege: (() => { const W = liveWege(); return W ? W.feats.length : -1; })(), gebiet: (() => { try { return karte ? karte.getStyle().layers.filter((/** @type {any} */ l) => l.id.startsWith('gebiet-')).map((/** @type {any} */ l) => l.id) : []; } catch { return []; } })() });
-
-// Fehlersuche Aquarell-Wasser: gespeicherter Schlüssel ↔ aktueller Ausschnitt
-if (typeof window !== 'undefined')
-	/** @type {any} */ (window).__aquaWasserDebug = () => {
-		const a = wasserDaten();
-		return { gespeichert: a && a.key, jetzt: karte ? karte.getBounds().toArray().flat().map((/** @type {number} */ x) => x.toFixed(4)).join() + '@' + karte.getZoom().toFixed(2) : null, idleZaehler: IDLE_N };
-	};

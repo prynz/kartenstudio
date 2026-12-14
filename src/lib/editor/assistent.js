@@ -1108,7 +1108,6 @@ export function initWizard() {
 		initFarbenNeu();
 		initGebietNeu();
 		initKarte2Neu();
-		
 		initZierNeu();
 		initFotoNeu();
 		initTextLayout(smooth);

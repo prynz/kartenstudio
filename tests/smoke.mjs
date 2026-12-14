@@ -1603,32 +1603,6 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	ok((await eb()).length === 0, 'Entfernen nimmt alle Gebiets-Ebenen weg');
 });
 
-await run('Neuer Editor: Stil Aquarell (Wasser wie Wasserfarbe)', { viewport: { width: 1440, height: 900 } }, async (page) => {
-	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
-	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
-	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
-	ok(!(await page.$('#ebListe [data-id="aquarell"]')), 'Keine eigene Zeile „Aquarell“ mehr');
-	ok(!(await page.$('#poster #aquaPapier')), 'Ohne Stil Aquarell keine Papierstruktur');
-	await page.evaluate(() => /** @type {any} */ (window).__bereich('stil'));
-	await page.waitForSelector('#nsBox [data-ls="aquarell"]', { state: 'visible', timeout: 10000 });
-	await page.click('#nsBox [data-ls="aquarell"]');
-	await page.waitForSelector('#poster #aquaPapier', { state: 'attached', timeout: 10000 });
-	ok(true, 'Stil „Aquarell“ legt die Papierstruktur über das Poster');
-	ok(!(await page.$('#poster #aquaFlecken')), 'Keine Farbflecken');
-	// Wasser kommt aus der Live-Karte – wenn sie Gewässer geladen hat, liegt die Aquarell-Ebene mit Filter darüber
-	await page.waitForTimeout(2500);
-	if (await page.$('#poster #aquarell')) {
-		ok(!!(await page.$('#poster filter#aqW feDisplacementMap')), 'Aquarell-Filter (ausgefranster Rand) am Wasser');
-		ok((await page.$eval('#poster #aquaWasser path', (p) => p.getAttribute('fill') || p.getAttribute('stroke'))) === '#3f7cc4', 'Wasser in Aquarell-Blau');
-	} else console.log('  (keine Gewässer im Ausschnitt geladen – Wasser-Prüfung übersprungen)');
-	await page.waitForTimeout(900);
-	const e = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}'));
-	ok(e.S && e.S.karte && e.S.karte.stil === 'aquarell', 'Stil Aquarell steht im Entwurf');
-	await page.click('#nsBox [data-ls="stadtplan"]');
-	await page.waitForTimeout(700);
-	ok(!(await page.$('#poster #aquarell')) && !(await page.$('#poster #aquaPapier')), 'Anderer Stil → Aquarell weg');
-});
-
 await run('Neuer Editor: Zweite Karte (nebeneinander, eigener Ort, Ziehen)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.route(/photon|komoot/, (r) => r.fulfill({ json: { features: [{ geometry: { type: 'Point', coordinates: [11.215, 49.862] }, properties: { name: 'Zweitort', city: 'Heiligenstadt', country: 'Deutschland' } }] } }));
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
