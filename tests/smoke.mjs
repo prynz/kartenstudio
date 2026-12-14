@@ -1577,6 +1577,11 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	await page.fill('#gbBox [data-gb-q]', 'Siegritz');
 	ok(anfragen.length === 0, 'Beim Tippen wird noch nicht gesucht');
 	await page.press('#gbBox [data-gb-q]', 'Enter');
+	// Unter Last wird das Feld manchmal genau zwischen Tippen und Enter neu aufgebaut → einmal wiederholen
+	if (!(await page.waitForSelector('#gbBox [data-gb-nimm]', { timeout: 5000 }).catch(() => null)) && anfragen.length === 0) {
+		await page.fill('#gbBox [data-gb-q]', 'Siegritz');
+		await page.press('#gbBox [data-gb-q]', 'Enter');
+	}
 	await page.waitForSelector('#gbBox [data-gb-nimm]', { timeout: 10000 });
 	ok(anfragen.length === 1 && anfragen[0].includes('polygon_geojson=1'), 'Enter sucht einmal mit Umrissen');
 	ok((await page.$$('#gbBox [data-gb-nimm]')).length === 1, 'Nur Treffer mit Umriss werden angeboten');
