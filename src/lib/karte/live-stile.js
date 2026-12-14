@@ -14,7 +14,7 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, aquarell?: { farbe: string, wasser: boolean } }} LiveStil
  */
 
 /** @type {LiveStil[]} */
@@ -80,6 +80,11 @@ export const LIVE_STILE = [
 	{
 		id: 'kueste', name: 'Küste', desc: 'Zartes Pfirsich-Land, Meer und Seen in sanftem Türkis, Straßen in Koralle, Grenzen strichpunktiert – leicht und sommerlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#1c1c1c',
 		farben: { bg: '#fcefe5', gruen: null, wasser: '#a5cfbf', wasserRand: '#6ea893', fluss: '#8cc3ae', parkRand: '#4d5b56', haus: null, hausRand: '#efc4b2', haupt: '#e07f68', mittel: '#e8988a', neben: '#eeb3a3', weg: '#f2c8ba', bahn: '#cfa797', grenze: '#4d5352', grenzeStrich: [6, 2.2, 0.6, 2.2], hoehe: 'rgba(100,150,130,.45)', b: { haupt: 0.85, mittel: 0.9, neben: 0.85, weg: 1, haus: 0.8 } }
+	},
+	{
+		id: 'aquarell', name: 'Aquarell', desc: 'Cremefarbenes Papier, Straßen in Rosé, dazu Farbflecken und Wasser wie mit Wasserfarbe gemalt – mit Papierstruktur.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f5efe4', schrift: '#7a2d3a',
+		aquarell: { farbe: '#d2414f', wasser: true },
+		farben: { bg: '#f5efe4', gruen: null, wasser: '#efd9d6', wasserRand: '#e3b6bd', fluss: '#cf8792', haus: null, hausRand: '#e3b6bd', haupt: '#b5475a', mittel: '#c86b7a', neben: '#d99aa4', weg: '#e6bcc2', bahn: '#d9a7ae', grenze: '#b5475a', hoehe: 'rgba(181,71,90,.35)', b: { haupt: 0.95, mittel: 0.95, neben: 0.9, weg: 1, haus: 0.8 } }
 	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{

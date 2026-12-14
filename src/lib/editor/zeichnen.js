@@ -33,6 +33,7 @@ import { haloMass, haloSVG } from './pinhover.js';
 import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen, logoMalerSetzen } from '../themen/zier.js';
 import { fotoSVG } from './foto.js';
 import { karte2SVG, karte2ClipA } from './karte2.js';
+import { aquarellSVG, aquaPapierSVG } from './aquarell.js';
 import { bildInfo, bildHref } from './bilder.js';
 
 /* ---------- Poster-Geometrie & SVG ---------- */
@@ -785,6 +786,13 @@ export function renderView() {
   if (ea) ea.setAttribute('transform', t.replace(/^translate\([^)]*\) /, ''));
   const oa = app.poster.querySelector('#orteAnsicht');
   if (oa) oa.setAttribute('transform', t.replace(/^translate\([^)]*\) /, ''));
+  // Aquarell-Wasser: Filter je Bild neu zu rechnen wäre zäh → beim Ziehen ausblenden, danach neu
+  const aw = app.poster.querySelector('#aquaWasserAnsicht');
+  if (aw) {
+    aw.setAttribute('transform', t.replace(/^translate\([^)]*\) /, ''));
+    const hw = /** @type {any} */ (app.poster.querySelector('#aquaWasser'));
+    if (hw) hw.style.visibility = 'hidden';
+  }
   // Klickflächen: mit eigener Kartenebene erst beim Neuzeichnen (während des Ziehens klickt niemand)
   if (MC.hits && !inner.style.willChange) MC.hits.setAttribute('transform', t);
   if (app.sel.size || app.selCls) drawSel();
@@ -1321,6 +1329,8 @@ export function buildSVG(forExport) {
   o += gitterSVG(g);
   o += absatzSVG(g);
   o += ortsnamenSVG(g);
+  // Aquarell: Wasser + Farbflecken wie Wasserfarbe (über der Karte, unter Foto/Text/Markierungen)
+  o += aquarellSVG(g, vT(g).replace(/^translate\([^)]*\) /, ''));
   o += fotoSVG(g, forExport);
   // zweite Karte (geteilte Kartenfläche): Bild von Teil B im Export, Papierstreifen, Beschriftungen
   o += karte2SVG(g, forExport, app.karteBildFuer || karteBildAktuell());
@@ -1423,6 +1433,7 @@ export function buildSVG(forExport) {
     if (liveAn() && app.S.karte && (app.S.karte.hoehen || (liveStil(app.S.karte.stil).farben || {}).topo)) at += ' · Höhen © EU-DEM';
     o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="${liveAn() ? 6.5 : 11}" letter-spacing="${liveAn() ? 0.2 : 0}" fill="${col}" fill-opacity="${liveAn() ? 0.42 : 0.75}">${at}</text>`;
   }
+  o += aquaPapierSVG(g);
   return o + '</svg>';
 }
 export function render() {
