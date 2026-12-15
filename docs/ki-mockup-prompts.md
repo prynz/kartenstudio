@@ -242,7 +242,8 @@ Use the attached image as the exact poster artwork: keep the black and light blu
 4. **Schriftfarbe passend zum Stil**, keine Quellenangabe im Bild, weißer Verlauf wo passend.
 5. **Poster erst freigeben lassen:** Das gerechnete Poster (PNG aus `tests/_flat.mjs`/`_la.mjs`) dem Inhaber zeigen und fragen, ob es passt oder was geändert werden soll – ERST nach seinem OK bei Artlist hochladen und generieren.
 6. **Bildsprache:** ruhig, reduziert, eher einfarbig (Weiß/Grau/Schwarz bzw. Nachtblau), wenige Dinge mit viel Luft – NICHT bunt und vollgestellt (Hamburg „Heimathafen“ wurde als übertrieben abgelehnt).
-7. Vor jedem neuen Bild die Liste unten prüfen und eine Kombination wählen, die es noch nicht gab; danach eintragen.
+7. **Verläufe glatt und klar:** Ein Verlauf (z. B. Karte → weißes Papier) muss perfekt weich übergehen – kein sichtbarer Anfang, keine Kante, keine Stufen, besonders auf dunklen Karten. Vor der Freigabe im gerechneten Poster prüfen (vergrößert ansehen); im Prompt „keep the smooth seamless fade exactly as in the reference“ schreiben und „hard edge in the fade, banding“ unter Avoid. Seit Runde „weicher Verlauf“ rechnet die App den Verlauf von „Mit Linien“ lang und weich (smootherstep, 17 Stufen).
+8. Vor jedem neuen Bild die Liste unten prüfen und eine Kombination wählen, die es noch nicht gab; danach eintragen.
 
 ### Schon verwendet (bitte fortführen)
 | Bild | Ort / Ausschnitt | Stil | Text-Layout | Extras | Szene |

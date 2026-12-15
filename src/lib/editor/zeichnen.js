@@ -1344,8 +1344,10 @@ export function buildSVG(forExport) {
       o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${(y1 - g.my).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     } else {
       // fadeVoll: Karte läuft ganz in Papierfarbe aus, der Text steht auf freiem Papier
-      const y0 = Math.max(g.my, g.top - (g.L.fadeVoll ? 260 : 150));
-      const st = g.L.fadeVoll ? [[0, 0], [0.45, 0.85], [0.62, 1], [1, 1]] : [[0, 0], [0.55, 0.82], [1, 0.95]];
+      // fadeVoll: lang und weich (smootherstep, viele Stufen) – kein sichtbarer Anfang, auch auf dunklen Karten
+      const y0 = Math.max(g.my, g.top - (g.L.fadeVoll ? 440 : 150));
+      const weich = (/** @type {number} */ t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const st = g.L.fadeVoll ? [...Array.from({ length: 17 }, (_, i) => [+(i / 16 * 0.82).toFixed(4), +weich(i / 16).toFixed(4)]), [1, 1]] : [[0, 0], [0.55, 0.82], [1, 0.95]];
       o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1">${st.map(([a, b]) => `<stop offset="${a}" stop-color="${paper}" stop-opacity="${b}"/>`).join('')}</linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${y0.toFixed(1)}" width="${MW}" height="${(g.my + g.MH - y0).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     }
