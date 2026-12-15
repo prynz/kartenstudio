@@ -21,6 +21,9 @@
 	let kopiert = $state(false);
 	let dialog = $state<HTMLDivElement>();
 
+	/** srcset 700w + 1400w für die hochaufgelösten Poster (tests/wandbilder.mjs) */
+	const hoch = (pfad: string) =>
+		/-700\.webp$/.test(pfad) ? `${asset(pfad as any)} 700w, ${asset(pfad.replace(/-700\.webp$/, '-1400.webp') as any)} 1400w` : undefined;
 	const ortVon = (slug?: string) => (slug ? ALLE_ORTE.find((o) => o.slug === slug) : undefined);
 	const themaName = (id: string) => THEMEN.find((t) => t.id === id)?.name || id;
 	const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
@@ -199,14 +202,14 @@
 			{#each R.papier as f, i (i)}
 				{#if e.poster?.[i]}
 					<span class="papier" style:left="{f.x}%" style:top="{f.y}%" style:width="{f.w}%" style:height="{f.h}%">
-						<img src={asset(e.poster[i] as any)} alt="" loading={gross ? 'eager' : 'lazy'} decoding="async" />
+						<img src={asset(e.poster[i] as any)} srcset={hoch(e.poster[i])} sizes={gross ? '(max-width: 760px) 50vw, 30vw' : '(max-width: 520px) 25vw, 12vw'} alt="" loading={gross ? 'eager' : 'lazy'} decoding="async" />
 					</span>
 				{/if}
 			{/each}
 		</div>
 	{:else if e.art === 'poster'}
 		<div class="poster-flaeche">
-			<img src={asset(e.bild as any)} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />
+			<img src={asset(e.bild as any)} srcset={hoch(e.bild || '')} sizes={gross ? '(max-width: 760px) 90vw, 40vw' : '(max-width: 520px) 50vw, 25vw'} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />
 		</div>
 	{:else}
 		<img class="foto" src={asset(e.bild as any)} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />

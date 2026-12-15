@@ -39,9 +39,12 @@ export const THEMEN = [
 	{ id: 'staedte', name: 'Großstädte' }
 ];
 
-const P = (/** @type {string} */ id) => `startseite/poster-${id}.webp`; // 900 × 1200
-const B = (/** @type {string} */ id) => `beispiele/${id}.webp`; // 230 × 306
-const O = (/** @type {string} */ slug) => `orte/${slug}.webp`; // 360 × 480
+// Poster in hoher Auflösung (700 px für die Pinnwand, -1400 für Detail/scharfe Bildschirme),
+// erzeugt mit `node tests/wandbilder.mjs` – NICHT die kleinen Vorschaubilder aus beispiele/ bzw. orte/ (pixelig).
+const W = (/** @type {string} */ key) => `wandgeschichten/poster/${key}-700.webp`;
+const P = (/** @type {string} */ id) => W(id); // Beispiel aus beispiele/liste.js (BEISPIELE_NEU)
+const B = P;
+const O = (/** @type {string} */ slug) => W('ort-' + slug); // Ort im Stil „Stadtplan“
 
 /**
  * @typedef {{
@@ -55,22 +58,22 @@ const O = (/** @type {string} */ slug) => `orte/${slug}.webp`; // 360 × 480
 export const EINTRAEGE = [
 	{ id: 'japandi-nachtgold', art: 'raum', raum: 'regal-japandi', poster: [P('n-nuernberg-gold')], titel: 'Nachtblau & Gold im Japandi-Raum', text: 'Ein dunkles Poster bringt Tiefe in helle Naturtöne – einfach aufs Sideboard gelehnt statt gebohrt.', themen: ['wohnzimmer', 'dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Wohnzimmer · Sideboard' },
 	{ id: 'paar-bamberg-forchheim', art: 'raum', raum: 'schlafzimmer-paar', poster: [P('n-bamberg-stadtplan'), P('n-forchheim-hochzeit')], titel: 'Wo wir uns kennenlernten – und Ja sagten', text: 'Zwei Orte, ein Paar: links die Stadt des Kennenlernens, rechts der Ort der Hochzeit mit Herz.', themen: ['schlafzimmer', 'sets', 'liebe'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Schlafzimmer · über dem Bett' },
-	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 360, h: 480, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
+	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 700, h: 933, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
 	{ id: 'raum-regal-hochzeit', art: 'raum', raum: 'regal-japandi', poster: [P('n-forchheim-hochzeit')], titel: 'Hochzeitsort am Lieblingsplatz', text: 'Herz auf der Kirche, das Datum darunter – ein Geschenk, das jeden Tag an den Tag erinnert.', themen: ['wohnzimmer', 'liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Wohnzimmer · Sideboard' },
-	{ id: 'poster-garmisch', art: 'poster', bild: B('n-garmisch-wald'), b: 230, h: 306, titel: 'Berge in Waldgrün', text: 'Höhenlinien zeichnen das Gebirge nach – ideal für Wanderer und Bergliebhaber.', themen: ['natur', 'hell'], ort: 'garmisch-partenkirchen', stil: 'waldgruen' },
+	{ id: 'poster-garmisch', art: 'poster', bild: B('n-garmisch-wald'), b: 700, h: 933, titel: 'Berge in Waldgrün', text: 'Höhenlinien zeichnen das Gebirge nach – ideal für Wanderer und Bergliebhaber.', themen: ['natur', 'hell'], ort: 'garmisch-partenkirchen', stil: 'waldgruen' },
 	{ id: 'foto-regal-frau', art: 'foto', bild: 'startseite/raum-frau-1200.webp', b: 1200, h: 1116, titel: 'Neues Poster, neuer Platz', text: 'Lehnen statt hängen: So lässt sich das Poster jederzeit umstellen.', themen: ['wohnzimmer', 'hell'], raumName: 'Wohnzimmer · Regal' },
 	{ id: 'paar-schwarz-navy', art: 'raum', raum: 'schlafzimmer-paar', poster: [P('n-regensburg-schwarz'), P('n-siegritz-navy')], titel: 'Stadt & Heimatdorf als Paar', text: 'Wo man lebt und wo man herkommt – in zwei verwandten, ruhigen Stilen.', themen: ['schlafzimmer', 'sets', 'heimat', 'dunkel'], ort: 'siegritz', stil: 'navy', raumName: 'Schlafzimmer · über dem Bett' },
-	{ id: 'poster-siegritz', art: 'poster', bild: P('n-siegritz-navy'), b: 900, h: 1200, titel: 'Das Heimatdorf in Navy', text: 'Auch ein kleines Dorf wird zum Kunstwerk – jedes Haus als feiner Umriss.', themen: ['heimat', 'hell'], ort: 'siegritz', stil: 'navy' },
-	{ id: 'portrait-hamburg', art: 'poster', bild: O('hamburg'), b: 360, h: 480, titel: 'Hamburg mit Hafen und Alster', text: 'Viel Wasser, viele Linien – Hafenstädte wirken im Stadtplan besonders lebendig.', themen: ['staedte', 'hell'], ort: 'hamburg', stil: 'stadtplan' },
+	{ id: 'poster-siegritz', art: 'poster', bild: P('n-siegritz-navy'), b: 700, h: 933, titel: 'Das Heimatdorf in Navy', text: 'Auch ein kleines Dorf wird zum Kunstwerk – jedes Haus als feiner Umriss.', themen: ['heimat', 'hell'], ort: 'siegritz', stil: 'navy' },
+	{ id: 'portrait-hamburg', art: 'poster', bild: O('hamburg'), b: 700, h: 933, titel: 'Hamburg mit Hafen und Alster', text: 'Viel Wasser, viele Linien – Hafenstädte wirken im Stadtplan besonders lebendig.', themen: ['staedte', 'hell'], ort: 'hamburg', stil: 'stadtplan' },
 	{ id: 'raum-regal-schwarz', art: 'raum', raum: 'regal-japandi', poster: [P('n-regensburg-schwarz')], titel: 'Schwarz wie Siebdruck', text: 'Feine weiße Linien auf Schwarz – ein grafischer Akzent zwischen Holz und Pflanzen.', themen: ['wohnzimmer', 'dunkel', 'staedte'], ort: 'regensburg', stil: 'schwarz', raumName: 'Wohnzimmer · Sideboard' },
-	{ id: 'poster-pottenstein', art: 'poster', bild: B('n-pottenstein-vintage'), b: 230, h: 306, titel: 'Vintage mit Höhenlinien', text: 'Täler und Felsen wie auf einer alten Wanderkarte.', themen: ['natur', 'heimat'], ort: 'pottenstein', stil: 'vintage' },
-	{ id: 'portrait-salzburg', art: 'poster', bild: O('salzburg'), b: 360, h: 480, titel: 'Salzburg an der Salzach', text: 'Altstadt, Fluss und Berge auf einem Blatt.', themen: ['staedte', 'hell'], ort: 'salzburg', stil: 'stadtplan' },
-	{ id: 'poster-erlangen-sand', art: 'poster', bild: B('n-erlangen-sand'), b: 230, h: 306, titel: 'Hier hat alles begonnen', text: 'Sandfarbenes Papier, ein Herz und eine persönliche Zeile.', themen: ['liebe', 'hell'], ort: 'erlangen', stil: 'sand' },
+	{ id: 'poster-pottenstein', art: 'poster', bild: B('n-pottenstein-vintage'), b: 700, h: 933, titel: 'Vintage mit Höhenlinien', text: 'Täler und Felsen wie auf einer alten Wanderkarte.', themen: ['natur', 'heimat'], ort: 'pottenstein', stil: 'vintage' },
+	{ id: 'portrait-salzburg', art: 'poster', bild: O('salzburg'), b: 700, h: 933, titel: 'Salzburg an der Salzach', text: 'Altstadt, Fluss und Berge auf einem Blatt.', themen: ['staedte', 'hell'], ort: 'salzburg', stil: 'stadtplan' },
+	{ id: 'poster-erlangen-sand', art: 'poster', bild: B('n-erlangen-sand'), b: 700, h: 933, titel: 'Hier hat alles begonnen', text: 'Sandfarbenes Papier, ein Herz und eine persönliche Zeile.', themen: ['liebe', 'hell'], ort: 'erlangen', stil: 'sand' },
 	{ id: 'paar-gold-stadtplan', art: 'raum', raum: 'schlafzimmer-paar', poster: [P('n-nuernberg-gold'), P('n-bamberg-stadtplan')], titel: 'Hell & dunkel nebeneinander', text: 'Gegensätze ziehen sich an: ein Nachtposter neben einem klaren Stadtplan.', themen: ['schlafzimmer', 'sets', 'staedte'], ort: 'bamberg', stil: 'stadtplan', raumName: 'Schlafzimmer · über dem Bett' },
-	{ id: 'portrait-berchtesgaden', art: 'poster', bild: O('berchtesgaden'), b: 360, h: 480, titel: 'Berchtesgaden', text: 'Für alle, deren Herz in den Bergen wohnt.', themen: ['natur', 'heimat'], ort: 'berchtesgaden', stil: 'stadtplan' },
-	{ id: 'poster-passau', art: 'poster', bild: B('n-passau-blau'), b: 230, h: 306, titel: 'Drei Flüsse in Königsblau', text: 'Kräftiges Blau macht aus Wasser und Parks ein Muster.', themen: ['staedte', 'dunkel'], ort: 'passau', stil: 'koenigsblau' },
-	{ id: 'portrait-heidelberg', art: 'poster', bild: O('heidelberg'), b: 360, h: 480, titel: 'Heidelberg am Neckar', text: 'Die Studentenzeit an der Wand – ein beliebtes Abschiedsgeschenk.', themen: ['heimat', 'hell'], ort: 'heidelberg', stil: 'stadtplan' },
-	{ id: 'poster-muenchen', art: 'poster', bild: B('n-muenchen-hellgrau'), b: 230, h: 306, titel: 'München in Hellgrau', text: 'Dezente Grautöne für ruhige, moderne Räume.', themen: ['staedte', 'hell'], ort: 'muenchen', stil: 'hellgrau' },
-	{ id: 'portrait-berlin', art: 'poster', bild: O('berlin'), b: 360, h: 480, titel: 'Berlin', text: 'Die Hauptstadt als feines Liniennetz.', themen: ['staedte', 'hell'], ort: 'berlin', stil: 'stadtplan' },
-	{ id: 'portrait-innsbruck', art: 'poster', bild: O('innsbruck'), b: 360, h: 480, titel: 'Innsbruck', text: 'Zwischen Inn und Bergen.', themen: ['natur', 'staedte'], ort: 'innsbruck', stil: 'stadtplan' }
+	{ id: 'portrait-berchtesgaden', art: 'poster', bild: O('berchtesgaden'), b: 700, h: 933, titel: 'Berchtesgaden', text: 'Für alle, deren Herz in den Bergen wohnt.', themen: ['natur', 'heimat'], ort: 'berchtesgaden', stil: 'stadtplan' },
+	{ id: 'poster-passau', art: 'poster', bild: B('n-passau-blau'), b: 700, h: 933, titel: 'Drei Flüsse in Königsblau', text: 'Kräftiges Blau macht aus Wasser und Parks ein Muster.', themen: ['staedte', 'dunkel'], ort: 'passau', stil: 'koenigsblau' },
+	{ id: 'portrait-heidelberg', art: 'poster', bild: O('heidelberg'), b: 700, h: 933, titel: 'Heidelberg am Neckar', text: 'Die Studentenzeit an der Wand – ein beliebtes Abschiedsgeschenk.', themen: ['heimat', 'hell'], ort: 'heidelberg', stil: 'stadtplan' },
+	{ id: 'poster-muenchen', art: 'poster', bild: B('n-muenchen-hellgrau'), b: 700, h: 933, titel: 'München in Hellgrau', text: 'Dezente Grautöne für ruhige, moderne Räume.', themen: ['staedte', 'hell'], ort: 'muenchen', stil: 'hellgrau' },
+	{ id: 'portrait-berlin', art: 'poster', bild: O('berlin'), b: 700, h: 933, titel: 'Berlin', text: 'Die Hauptstadt als feines Liniennetz.', themen: ['staedte', 'hell'], ort: 'berlin', stil: 'stadtplan' },
+	{ id: 'portrait-innsbruck', art: 'poster', bild: O('innsbruck'), b: 700, h: 933, titel: 'Innsbruck', text: 'Zwischen Inn und Bergen.', themen: ['natur', 'staedte'], ort: 'innsbruck', stil: 'stadtplan' }
 ];

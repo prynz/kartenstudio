@@ -9,13 +9,25 @@ Ziel: Raumfotos mit **leerem Poster**, auf das wir – wie im Hero – die Live-
 | Poster **frontal**, Kamera auf Augenhöhe, Poster parallel zur Bildebene | Wir legen die Karte als Rechteck darüber. Schräge Poster bräuchten eine Verzerrung und wirken schnell falsch. |
 | **Leeres, mattes, weißes Papier**, ohne Glas und Spiegelung | Die Karte wird mit `multiply` aufgelegt und wirkt dann gedruckt. Spiegelungen oder Muster würden durchscheinen. |
 | Seitenverhältnis **3:4 hochkant** (wie 30×40, 50×70 nah genug) | Passt zu unseren Druckgrößen und zum Live-Ausschnitt. |
-| Poster nimmt **25–45 % der Bildhöhe** ein | Groß genug für scharfe Schrift, aber der Raum bleibt erkennbar. |
+| Poster nimmt **mind. 45 %, besser 50–65 % der Bildhöhe** ein (bei Paaren/Galerien je Poster mind. 40 %) | Sonst ist die Karte auf der Pinnwand nur 100–200 px groß – feine Straßen werden zu Brei, wie bei den ersten Schlafzimmer-Bildern. |
 | Weiches, gleichmäßiges Licht, **kein harter Schatten über dem Papier** | Ein Schatten quer übers Poster müsste in jedes Kartenbild mit hinein. |
 | Kein Text, keine Logos, keine Marken im Bild | Rechtlich sauber, und der Ortsname kommt live von uns. |
 | Hohe Auflösung (mind. 2048 px), Format 4:5 oder 16:10 je nach Platz | Der Hero zeigt das Foto groß, am Handy 1,5× vergrößert. |
 
+### Gegen „zu weit weg“: diese Sätze in jeden Prompt
+
+- `close-up interior shot, the framed poster is the hero of the image and fills about 55% of the image height`
+- `camera 1.5 m from the wall, 50mm lens, eye level, poster centered or slightly off-center`
+- `only a few props, furniture is cropped at the bottom edge of the image`
+- Bei Paaren/Galerien zusätzlich: `the two frames are large and fill most of the wall area in the image`, Format eher 4:3 oder 1:1 statt breit.
+- Wörter, die weit weg machen, weglassen: *wide shot, full room, spacious, whole bedroom*.
+
+**Prüfen nach dem Erzeugen:** Papierhöhe in Pixeln ÷ Bildhöhe. Unter 0,4 (Einzelposter) bzw. 0,35 (Paar) → Bild verwerfen oder knapper zuschneiden. Ein Zuschnitt ist erlaubt, solange das Bild danach noch mind. 1400 px breit ist.
+
+**Poster-Bilder:** Immer die hochaufgelösten Fassungen aus `static/wandgeschichten/poster/` verwenden (`node tests/wandbilder.mjs`), nie die kleinen Vorschaubilder aus `beispiele/` oder `orte/`.
+
 **Negativ-Prompt (immer anhängen):**
-`text, letters, words, logo, watermark, brand, map on poster, artwork on poster, pattern on poster, glass reflection, glare, tilted frame, perspective distortion, fisheye, cluttered, people's faces, distorted hands, low resolution, oversaturated`
+`text, letters, words, logo, watermark, brand, map on poster, artwork on poster, pattern on poster, glass reflection, glare, tilted frame, perspective distortion, fisheye, cluttered, wide shot, small poster, distant view, people's faces, distorted hands, low resolution, oversaturated`
 
 Bei Generatoren ohne eigenes Feld für den Negativ-Prompt: als Satz am Ende anfügen: *„The poster is completely blank matte white paper with no print, no text, no reflections.“*
 
