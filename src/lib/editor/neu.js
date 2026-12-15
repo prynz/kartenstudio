@@ -1013,6 +1013,18 @@ export async function karteFuerExport(pxW) {
 	await bilderFuerExport(pxW);
 }
 
+// Werbebilder (tests/_la.mjs u. a.): Ausschnitt genau festlegen – Mitte + Breite in km
+if (typeof window !== 'undefined')
+	/** @type {any} */ (window).__ansichtGeo = (/** @type {number} */ lon, /** @type {number} */ lat, /** @type {number} */ km) => {
+		const d = km / (111.32 * Math.cos((lat * Math.PI) / 180));
+		const a = kartenXY(lon - d / 2, lat),
+			b = kartenXY(lon + d / 2, lat),
+			m = kartenXY(lon, lat);
+		change(() => (app.S.view = { ...app.S.view, cx: m.x, cy: m.y, z: MW / (b.x - a.x) }));
+		return app.S.view;
+	};
+// Werbebilder ohne Quellenangabe im Bild (die steht dann auf der Seite darunter) – nur für Testskripte
+if (typeof window !== 'undefined') /** @type {any} */ (window).__ohneQuelle = (/** @type {boolean} */ an) => (/** @type {any} */ (app).ohneQuelle = an);
 // Fehlersuche (Tests): passt das gerechnete Kartenbild zur Ansicht?
 if (typeof window !== 'undefined') /** @type {any} */ (window).__entwurfVorschau = entwurfVorschau;
 if (typeof window !== 'undefined') /** @type {any} */ (window).__karteBild = (/** @type {number} */ px) => karteBild(px).then((b) => ({ px: b.px, zwei: !!b.url2 }));

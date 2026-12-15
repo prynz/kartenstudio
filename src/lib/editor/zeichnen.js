@@ -1421,7 +1421,7 @@ export function buildSVG(forExport) {
     if (((app.S.hoehen && app.S.hoehen.on) || (app.S.fx && app.S.fx.relief && !perspektiveAn())) && app.S.mode !== 'std') at += ' · Höhen © EU-DEM';
     if (std3d() && (app.S.fx.relief || app.S.fx.gelaende)) at += ' · Höhen © EU-DEM';
     if (liveAn() && app.S.karte && (app.S.karte.hoehen || (liveStil(app.S.karte.stil).farben || {}).topo)) at += ' · Höhen © EU-DEM';
-    o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="${liveAn() ? 6.5 : 11}" letter-spacing="${liveAn() ? 0.2 : 0}" fill="${col}" fill-opacity="${liveAn() ? 0.42 : 0.75}">${at}</text>`;
+    if (!(/** @type {any} */ (app)).ohneQuelle) o += `<text id="quelle" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="end" font-family="SgMD" font-size="${liveAn() ? 6.5 : 11}" letter-spacing="${liveAn() ? 0.2 : 0}" fill="${col}" fill-opacity="${liveAn() ? 0.42 : 0.75}">${at}</text>`;
   }
   return o + '</svg>';
 }
