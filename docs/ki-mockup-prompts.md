@@ -102,3 +102,34 @@ Moody modern living room with a deep forest green wall, a blank matte white post
 2. **Vermessen:** Die vier Ecken der Papierfläche in Prozent des Bildes notieren, so wie beim Hero: Kartenfläche `left/top/width/height`, Grundlinien für die Schrift.
 3. **Papierbild:** Ein leeres Papier mit dem Licht des Fotos ausschneiden, wie `hero-papier.webp`. Darüber liegt dann die Live-Karte mit `multiply`.
 4. **Größen:** 800, 1200 und 1800 px als WebP, wie beim Hero.
+
+
+---
+
+## Getestete Prompts, Runde 2 „nah“ (Nano Banana Pro, 2K)
+
+Zum Vergleich in anderen Generatoren: Prompt 1:1 übernehmen, Seitenverhältnis wie angegeben. Der „Avoid“-Teil steht schon im Text (für Generatoren ohne Negativ-Feld); wo es eines gibt, kann er dorthin.
+
+### Dunkelgrünes Wohnzimmer (nah) · Format 4:5
+
+**Ergebnis:** Poster ≈ 61 % der Bildhöhe – groß genug, ABER leicht schräg (Rahmen in Perspektive) → zum Überlagern ungeeignet. Bei Neuversuch „straight-on, no perspective, frame edges perfectly horizontal and vertical“ betonen.
+
+```
+Close-up interior photograph of a moody living room corner with a deep forest-green painted wall. A large black wooden frame with a blank matte white paper poster in 3:4 portrait format hangs perfectly frontal on the wall; the framed poster is the hero of the image and fills about 55% of the image height, centered slightly right. Camera 1.5 m from the wall, 50mm lens, eye level, poster parallel to the image plane. Below the frame only the top of a cognac leather armchair backrest and the brass shade of an arc floor lamp enter from the bottom left, cropped by the image edge. Soft warm even light, no hard shadow across the paper. Photorealistic, high detail. The poster is completely blank matte white paper with no print, no text, no reflections. Avoid: text, letters, logo, watermark, map or artwork on poster, glass reflection, glare, tilted frame, perspective distortion, wide shot, small poster, distant view, cluttered.
+```
+
+### Galeriewand im Flur (nah) · Format 1:1
+
+**Ergebnis:** Mittleres Poster ≈ 50 %, seitliche ≈ 33 % der Bildhöhe, alles frontal → gut nutzbar.
+
+```
+Close-up interior photograph of a bright Scandinavian hallway wall in warm off-white. A gallery wall of three thin black metal frames with blank matte white paper posters hangs perfectly frontal: one large 3:4 portrait frame in the middle and two smaller 3:4 portrait frames left and right, all top edges aligned. The three frames are large and fill most of the image: the middle frame takes about 60% of the image height, the side frames about 45%. Camera 1.5 m from the wall, 50mm lens, eye level, frames parallel to the image plane. Only the top edge of a light oak bench with a grey knitted throw is visible at the very bottom, cropped. Soft daylight from the side, even on the papers, no hard shadows on the paper. Photorealistic, high detail. Every poster is completely blank matte white paper with no print, no text, no reflections. Avoid: text, letters, logo, watermark, map or artwork on poster, glass reflection, glare, tilted frame, perspective distortion, wide shot, small posters, distant view, cluttered.
+```
+
+### Mediterrane Essecke (nah) · Format 4:5
+
+**Ergebnis:** Poster ≈ 58 % der Bildhöhe, frontal, gleichmäßiges Licht → sehr gut nutzbar.
+
+```
+Close-up interior photograph of a Mediterranean dining nook with a warm terracotta limewash wall. A thin brushed-brass frame with a blank matte white paper poster in 3:4 portrait format hangs perfectly frontal; the framed poster is the hero of the image and fills about 58% of the image height, centered. Camera 1.5 m from the wall, 50mm lens, eye level, poster parallel to the image plane. At the bottom edge only the rustic oak tabletop with a ceramic bowl of lemons and a terracotta vase with an olive branch reaching in from the right, cropped by the image edge. Soft warm late-afternoon light, evenly lit paper, no leaf shadows or hard shadows across the poster. Photorealistic, high detail. The poster is completely blank matte white paper with no print, no text, no reflections. Avoid: text, letters, logo, watermark, map or artwork on poster, glass reflection, glare, tilted frame, perspective distortion, wide shot, small poster, distant view, cluttered.
+```
