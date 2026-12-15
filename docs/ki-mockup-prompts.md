@@ -234,3 +234,19 @@ Poster aus der App (`tests/_flat.mjs`: Bamberg, Stadtplan, Ausschnitt `10.889, 4
 ```
 Use the attached image as the exact poster artwork: keep the black and light blue city map lines, the title FÜR IMMER WIR, the line A & L and the coordinates exactly as in the reference in the same dark blue-grey colour; do not redraw, translate, add or change any text. Overhead flat lay Instagram Pinterest photograph shot straight from above: the poster in a white wooden frame lies on a pale whitewashed wooden table, close-up and cropped – the frame runs off the right edge of the image, the poster fills about 75% of the image. Styled props partly overlap the poster in a natural way: a loose cluster of blush pink waxflower and dried rose branches covers the top left corner of the frame and a small part of the map; four or five white-bordered instant photos of a happy couple (seen from behind or in profile, walking through an old town, at a river, laughing) are scattered and slightly tilted over the left frame edge, partly covering the map; one fluffy white peony lies at the bottom edge of the frame. The title, A & L and the coordinates stay completely uncovered and readable. Soft diffused daylight, gentle natural shadows under the photos and flowers, airy, romantic, warm white and blush tones, photorealistic, high detail, shallow texture of paper and wood. Avoid: covering the title text, changed or invented text, small text in the corners of the poster, logos, watermark, glass glare, distorted map, perspective tilt of the poster, dark mood, cluttered.
 ```
+
+## Grundregeln für alle neuen Mockups (Vorgabe des Inhabers, verbindlich)
+1. **Eigene Texte und Ideen** – Vorlagen/Referenzen liefern nur das Grundkonzept (z. B. „Dinge liegen teils über dem Poster“). Titel, Widmungen, Requisiten, Farbwelt und Szene immer selbst ausdenken, damit keine starke Ähnlichkeit entsteht.
+2. **Starker Kartenausschnitt** – nie automatisch die Stadtmitte: das, was auf Instagram/Pinterest wirkt (Küste, Bucht, Flussschleife, Hafen, Inseln, Berge mit Höhenlinien, markantes Straßenraster). Mit `__ansichtGeo(lon, lat, km)` festlegen.
+3. **Jedes Mal anders** – alle Möglichkeiten des Editors zeigen und abwechseln: Text-Layout (darunter, Mit Linien, Mit Balken, Karte randlos, oben, Ecke), Textausrichtung, Zierde & Symbol (Trenner, über dem Titel, Emblem), Foto-Layouts (geteilt, Kreis, Herz), zweite Karte (nebeneinander/übereinander), Gebiet hervorheben, Markierungen mit Beschriftung/Legende, Route, Sternenhimmel/Sternzeichen, Farbstile + eigene Farben, Formate (hoch/quer/quadratisch), Produkte (Rahmen, Alu, Acryl, Leinwand).
+4. **Schriftfarbe passend zum Stil**, keine Quellenangabe im Bild, weißer Verlauf wo passend.
+5. Vor jedem neuen Bild die Liste unten prüfen und eine Kombination wählen, die es noch nicht gab; danach eintragen.
+
+### Schon verwendet (bitte fortführen)
+| Bild | Ort / Ausschnitt | Stil | Text-Layout | Extras | Szene |
+|---|---|---|---|---|---|
+| LA v2 | Los Angeles, Küste Santa Monica–Long Beach | Küste | Mit Linien + Verlauf | – | Strandhaus, Wand, Sideboard |
+| Für immer wir | Bamberg, Regnitz + Kanal diagonal | Stadtplan | Darunter, Blaugrau | – | Flat Lay, Polaroids + Blüten über dem Poster |
+| Fernweh | Nürnberg | Nachtgold | Darunter | – | Flat Lay Reise |
+
+**Noch offen (Ideen):** Zierde-Emblem auf der Karte · Foto-Layout Herz/geteilt · zwei Orte nebeneinander („Wo wir uns trafen / wo wir wohnen“) · Sternzeichen mit Goldfolie · Topografie Nacht (Alpen) · Mit Balken (Hafenstadt) · Ecken-Titel · Leinwand im Raum · quadratisches Format · Route einer Wanderung.
