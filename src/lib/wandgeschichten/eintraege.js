@@ -23,13 +23,26 @@ export const RAEUME = {
 			{ x: 29.67, y: 10.1, w: 18.63, h: 34.04 },
 			{ x: 52.33, y: 10.1, w: 18.5, h: 34.04 }
 		]
-	}
+	},
+	// Runde 2 „nah“ (Prompts in docs/ki-mockup-prompts.md): Poster füllen 30–55 % der Bildhöhe
+	'flur-galerie': {
+		b: 2048,
+		h: 2048,
+		papier: [
+			{ x: 32.67, y: 20.75, w: 34.72, h: 49.02 }, // Mitte (groß) – zuerst, damit poster[0] das Hauptmotiv ist
+			{ x: 5.62, y: 30.03, w: 22.27, h: 31.74 },
+			{ x: 72.17, y: 30.03, w: 22.27, h: 31.74 }
+		]
+	},
+	'essecke-terrakotta': { b: 1856, h: 2304, papier: [{ x: 26.78, y: 16.75, w: 47.36, h: 55.47 }] }
 };
 
 /** Filter-Chips (Reihenfolge = Anzeige) */
 export const THEMEN = [
 	{ id: 'wohnzimmer', name: 'Wohnzimmer' },
 	{ id: 'schlafzimmer', name: 'Schlafzimmer' },
+	{ id: 'flur', name: 'Flur' },
+	{ id: 'essen', name: 'Küche & Essen' },
 	{ id: 'sets', name: 'Paare & Sets' },
 	{ id: 'liebe', name: 'Liebe & Hochzeit' },
 	{ id: 'heimat', name: 'Heimat' },
@@ -58,6 +71,8 @@ const O = (/** @type {string} */ slug) => W('ort-' + slug); // Ort im Stil „St
 export const EINTRAEGE = [
 	{ id: 'japandi-nachtgold', art: 'raum', raum: 'regal-japandi', poster: [P('n-nuernberg-gold')], titel: 'Nachtblau & Gold im Japandi-Raum', text: 'Ein dunkles Poster bringt Tiefe in helle Naturtöne – einfach aufs Sideboard gelehnt statt gebohrt.', themen: ['wohnzimmer', 'dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Wohnzimmer · Sideboard' },
 	{ id: 'paar-bamberg-forchheim', art: 'raum', raum: 'schlafzimmer-paar', poster: [P('n-bamberg-stadtplan'), P('n-forchheim-hochzeit')], titel: 'Wo wir uns kennenlernten – und Ja sagten', text: 'Zwei Orte, ein Paar: links die Stadt des Kennenlernens, rechts der Ort der Hochzeit mit Herz.', themen: ['schlafzimmer', 'sets', 'liebe'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Schlafzimmer · über dem Bett' },
+	{ id: 'flur-staedte', art: 'raum', raum: 'flur-galerie', poster: [P('n-bamberg-stadtplan'), O('hamburg'), O('berlin')], titel: 'Galeriewand der Lebensstationen', text: 'In der Mitte die Heimat groß, links und rechts die Städte, die einen geprägt haben – alle im selben klaren Stil.', themen: ['flur', 'sets', 'staedte', 'hell'], ort: 'bamberg', stil: 'stadtplan', raumName: 'Flur · Galeriewand' },
+	{ id: 'essecke-sand', art: 'raum', raum: 'essecke-terrakotta', poster: [P('n-erlangen-sand')], titel: 'Sandpapier auf Terrakotta', text: 'Warme Wand, warmes Papier: ein Herz auf dem Ort, an dem alles begann – über dem Esstisch, wo man jeden Tag zusammensitzt.', themen: ['essen', 'liebe', 'hell'], ort: 'erlangen', stil: 'sand', raumName: 'Essecke · über dem Tisch' },
 	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 700, h: 933, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
 	{ id: 'raum-regal-hochzeit', art: 'raum', raum: 'regal-japandi', poster: [P('n-forchheim-hochzeit')], titel: 'Hochzeitsort am Lieblingsplatz', text: 'Herz auf der Kirche, das Datum darunter – ein Geschenk, das jeden Tag an den Tag erinnert.', themen: ['wohnzimmer', 'liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Wohnzimmer · Sideboard' },
 	{ id: 'poster-garmisch', art: 'poster', bild: B('n-garmisch-wald'), b: 700, h: 933, titel: 'Berge in Waldgrün', text: 'Höhenlinien zeichnen das Gebirge nach – ideal für Wanderer und Bergliebhaber.', themen: ['natur', 'hell'], ort: 'garmisch-partenkirchen', stil: 'waldgruen' },
@@ -66,6 +81,8 @@ export const EINTRAEGE = [
 	{ id: 'poster-siegritz', art: 'poster', bild: P('n-siegritz-navy'), b: 700, h: 933, titel: 'Das Heimatdorf in Navy', text: 'Auch ein kleines Dorf wird zum Kunstwerk – jedes Haus als feiner Umriss.', themen: ['heimat', 'hell'], ort: 'siegritz', stil: 'navy' },
 	{ id: 'portrait-hamburg', art: 'poster', bild: O('hamburg'), b: 700, h: 933, titel: 'Hamburg mit Hafen und Alster', text: 'Viel Wasser, viele Linien – Hafenstädte wirken im Stadtplan besonders lebendig.', themen: ['staedte', 'hell'], ort: 'hamburg', stil: 'stadtplan' },
 	{ id: 'raum-regal-schwarz', art: 'raum', raum: 'regal-japandi', poster: [P('n-regensburg-schwarz')], titel: 'Schwarz wie Siebdruck', text: 'Feine weiße Linien auf Schwarz – ein grafischer Akzent zwischen Holz und Pflanzen.', themen: ['wohnzimmer', 'dunkel', 'staedte'], ort: 'regensburg', stil: 'schwarz', raumName: 'Wohnzimmer · Sideboard' },
+	{ id: 'flur-berge', art: 'raum', raum: 'flur-galerie', poster: [P('n-garmisch-wald'), O('berchtesgaden'), P('n-pottenstein-vintage')], titel: 'Drei Lieblingsberge im Flur', text: 'Ein großes Bergposter in der Mitte, zwei kleinere daneben – jedes Mal ein kleiner Urlaub beim Heimkommen.', themen: ['flur', 'sets', 'natur'], ort: 'garmisch-partenkirchen', stil: 'waldgruen', raumName: 'Flur · Galeriewand' },
+	{ id: 'essecke-gold', art: 'raum', raum: 'essecke-terrakotta', poster: [P('n-nuernberg-gold')], titel: 'Nachtgold zur Terrakotta', text: 'Messingrahmen und goldene Linien holen das Abendlicht auch am Tag an den Esstisch.', themen: ['essen', 'dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Essecke · über dem Tisch' },
 	{ id: 'poster-pottenstein', art: 'poster', bild: B('n-pottenstein-vintage'), b: 700, h: 933, titel: 'Vintage mit Höhenlinien', text: 'Täler und Felsen wie auf einer alten Wanderkarte.', themen: ['natur', 'heimat'], ort: 'pottenstein', stil: 'vintage' },
 	{ id: 'portrait-salzburg', art: 'poster', bild: O('salzburg'), b: 700, h: 933, titel: 'Salzburg an der Salzach', text: 'Altstadt, Fluss und Berge auf einem Blatt.', themen: ['staedte', 'hell'], ort: 'salzburg', stil: 'stadtplan' },
 	{ id: 'poster-erlangen-sand', art: 'poster', bild: B('n-erlangen-sand'), b: 700, h: 933, titel: 'Hier hat alles begonnen', text: 'Sandfarbenes Papier, ein Herz und eine persönliche Zeile.', themen: ['liebe', 'hell'], ort: 'erlangen', stil: 'sand' },

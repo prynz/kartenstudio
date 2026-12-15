@@ -621,7 +621,8 @@
 	.papier img {
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		/* contain: Papierflächen sind oft etwas schmaler als 3:4 – nichts abschneiden, der Rest wirkt wie Papierrand */
+		object-fit: contain;
 		display: block;
 		mix-blend-mode: multiply;
 	}
