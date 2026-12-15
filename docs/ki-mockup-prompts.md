@@ -207,3 +207,10 @@ Hinweis: Personen nur von hinten/ohne Gesicht – keine echten Personen nachbild
 - Flat Lay ohne Perspektive: alle vier Papierkanten gerade (Drehung ist ok).
 - Bild-zu-Bild: Ortsname, Koordinaten und Karte Buchstabe für Buchstabe mit dem Original vergleichen.
 - Keine Marken/Logos auf Tassen, Taschen, Büchern.
+
+### Getestet: echtes Poster eingebaut – Los Angeles, Stil „Küste“, Layout „Mit Linien“ (Bild-zu-Bild, 4:5)
+Poster vorher als PNG 1600 px aus der App gerechnet (`__entwurfVorschau`), als Referenz hochgeladen.
+*Ergebnis:* Karte, Farben, „LOS ANGELES“, „California“ und Koordinaten korrekt übernommen, Poster ≈ 60 % der Bildhöhe. Nur die winzige Quellenangabe unten rechts wurde zu Fantasie-Text → bei Verwendung prüfen bzw. nachträglich korrigieren.
+```
+Use the attached image as the exact poster artwork: keep the map lines, the peach, coral and turquoise colours, the title LOS ANGELES, the subtitle California, the coordinates and all text exactly as in the reference, do not redraw, translate or change any of it. Bright Instagram Pinterest interior photograph of a sunny California beach house. The poster is printed on matte paper in a thin light natural oak frame without glass reflections, hanging perfectly frontal on a warm white limewash wall; the framed poster is the hero and fills about 55% of the image height, camera at eye level, 50mm lens, frame parallel to the image plane. Below it a low light oak sideboard, cropped at the bottom edge, with a tall ceramic vase holding dried palm leaves and pampas grass, a small stack of coffee table books with blank covers, a coral pink seashell and a rattan tray. On the right edge a soft sage green and terracotta striped cushion on a linen armchair, cropped. Warm golden late-afternoon sunlight from the left with soft palm leaf shadows on the wall beside the poster but not across it. Palette: warm white, peach, coral, sage and turquoise, relaxed coastal boho mood, photorealistic, high detail. Avoid: changed or invented text on the poster, extra logos, watermark, glass glare, tilted frame, perspective distortion, wide shot, small poster, cluttered.
+```
