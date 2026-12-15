@@ -199,20 +199,23 @@
 				loading={gross ? 'eager' : 'lazy'}
 				decoding="async"
 			/>
+			<!-- Maske direkt im style-Attribut: url() in einer CSS-Variable würde relativ zur CSS-Datei aufgelöst (404) -->
+			<div class="ebene" class:maskiert={!!R.maske} style:mask-image={R.maske ? `url(${asset(R.maske as any)})` : undefined} style:-webkit-mask-image={R.maske ? `url(${asset(R.maske as any)})` : undefined}>
 			{#each R.papier as f, i (i)}
 				{#if e.poster?.[i]}
-					<span class="papier" style:left="{f.x}%" style:top="{f.y}%" style:width="{f.w}%" style:height="{f.h}%">
+					<span class="papier" style:left="{f.x}%" style:top="{f.y}%" style:width="{f.w}%" style:height="{f.h}%" style:transform={f.r ? `rotate(${f.r}deg)` : undefined} class:voll={f.voll}>
 						<img src={asset(e.poster[i] as any)} srcset={hoch(e.poster[i])} sizes={gross ? '(max-width: 760px) 50vw, 30vw' : '(max-width: 520px) 25vw, 12vw'} alt="" loading={gross ? 'eager' : 'lazy'} decoding="async" />
 					</span>
 				{/if}
 			{/each}
+			</div>
 		</div>
 	{:else if e.art === 'poster'}
 		<div class="poster-flaeche">
 			<img src={asset(e.bild as any)} srcset={hoch(e.bild || '')} sizes={gross ? '(max-width: 760px) 90vw, 40vw' : '(max-width: 520px) 50vw, 25vw'} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />
 		</div>
 	{:else}
-		<img class="foto" src={asset(e.bild as any)} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />
+		<img class="foto" src={asset(e.bild as any)} srcset={hoch(e.bild || '')} sizes={gross ? '(max-width: 760px) 100vw, 60vw' : '(max-width: 520px) 50vw, 25vw'} alt="" width={e.b} height={e.h} loading={gross ? 'eager' : 'lazy'} decoding="async" />
 	{/if}
 {/snippet}
 
@@ -614,6 +617,22 @@
 		height: auto;
 	}
 	/* Poster auf dem leeren Papier: „gedruckt“ (multiply übernimmt Licht und Schatten des Fotos) */
+	/* Ebene über dem Foto; bei Flat Lays mit Maske (Blumen/Schere liegen auf dem Papier) */
+	.ebene {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.ebene.maskiert {
+		-webkit-mask-size: 100% 100%;
+		mask-size: 100% 100%;
+		-webkit-mask-repeat: no-repeat;
+		mask-repeat: no-repeat;
+	}
+	/* voll: Poster füllt das Papier ganz (lose Blätter ohne Rand, z. B. Flat Lay) */
+	.papier.voll img {
+		object-fit: cover;
+	}
 	.papier {
 		position: absolute;
 		overflow: hidden;

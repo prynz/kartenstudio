@@ -11,9 +11,11 @@
 // themen: Filter-Chips (THEMEN). ort = Slug aus seo/alle-orte.js, stil = id aus karte/live-stile.js,
 // anlass = Schlüssel aus themen/anlaesse.js (bringt Herz/Widmung mit, sein Stil gewinnt).
 
-/** @typedef {{ x: number, y: number, w: number, h: number }} Flaeche  Papierfläche in % des Raumfotos */
+/** @typedef {{ x: number, y: number, w: number, h: number, r?: number, voll?: boolean }} Flaeche  Papierfläche in % des Raumfotos (r = Drehung in Grad um die Mitte, für Flat Lays; voll = Poster füllt das Blatt, Seiten minimal beschnitten) */
+/** @typedef {{ b: number, h: number, papier: Flaeche[], maske?: string }} Raum  maske = PNG (Alpha) in Bildgröße: Poster nur dort, wo Papier sichtbar ist (Blumen/Schere liegen darüber) */
 
 /** Vermessene Raumfotos (Artlist, eigene Erzeugung): Papierflächen in % (links, oben, Breite, Höhe) */
+/** @type {Record<string, Raum>} */
 export const RAEUME = {
 	'regal-japandi': { b: 1856, h: 2304, papier: [{ x: 28.34, y: 25.61, w: 43.21, h: 50.22 }] },
 	'schlafzimmer-paar': {
@@ -34,7 +36,11 @@ export const RAEUME = {
 			{ x: 72.17, y: 30.03, w: 22.27, h: 31.74 }
 		]
 	},
-	'essecke-terrakotta': { b: 1856, h: 2304, papier: [{ x: 26.78, y: 16.75, w: 47.36, h: 55.47 }] }
+	'essecke-terrakotta': { b: 1856, h: 2304, papier: [{ x: 26.78, y: 16.75, w: 47.36, h: 55.47 }] },
+	// Instagram-/Pinterest-Stil (Prompts A/B in docs/ki-mockup-prompts.md)
+	// Flat Lay: Papier um −16,1° gedreht (Ecken gemessen), Pfingstrose + Schere liegen darüber → Maske
+	'flatlay-pastell': { b: 1856, h: 2304, papier: [{ x: 20.5, y: 19.37, w: 57.81, h: 64.87, r: -16.12, voll: true }], maske: 'wandgeschichten/flatlay-pastell-maske.png' },
+	'hygge-lichter': { b: 1856, h: 2304, papier: [{ x: 20.91, y: 11.94, w: 35.51, h: 38.89, voll: true }] }
 };
 
 /** Filter-Chips (Reihenfolge = Anzeige) */
@@ -74,6 +80,9 @@ export const EINTRAEGE = [
 	{ id: 'flur-staedte', art: 'raum', raum: 'flur-galerie', poster: [P('n-bamberg-stadtplan'), O('hamburg'), O('berlin')], titel: 'Galeriewand der Lebensstationen', text: 'In der Mitte die Heimat groß, links und rechts die Städte, die einen geprägt haben – alle im selben klaren Stil.', themen: ['flur', 'sets', 'staedte', 'hell'], ort: 'bamberg', stil: 'stadtplan', raumName: 'Flur · Galeriewand' },
 	{ id: 'essecke-sand', art: 'raum', raum: 'essecke-terrakotta', poster: [P('n-erlangen-sand')], titel: 'Sandpapier auf Terrakotta', text: 'Warme Wand, warmes Papier: ein Herz auf dem Ort, an dem alles begann – über dem Esstisch, wo man jeden Tag zusammensitzt.', themen: ['essen', 'liebe', 'hell'], ort: 'erlangen', stil: 'sand', raumName: 'Essecke · über dem Tisch' },
 	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 700, h: 933, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
+	{ id: 'flatlay-hochzeit', art: 'raum', raum: 'flatlay-pastell', poster: [P('n-forchheim-hochzeit')], titel: 'Pfingstrosen, Donuts und euer Ja-Ort', text: 'Ein Flat Lay wie aus dem Feed: das Hochzeitsposter zwischen Blumen und Kaffee – so sieht ein Geschenk aus, das man gern fotografiert.', themen: ['liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Flat Lay · Pastell' },
+	{ id: 'flatlay-nuernberg', art: 'foto', bild: 'wandgeschichten/flatlay-nuernberg-700.webp', b: 700, h: 869, titel: 'Fernweh in Navy & Gold', text: 'Strohtasche, Sonnenbrille, Uhr – und die Lieblingsstadt in Nachtgold. Passt zu allen, die gern unterwegs sind und doch wissen, wo Zuhause ist.', themen: ['dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Flat Lay · Reise' },
+	{ id: 'hygge-heimat', art: 'raum', raum: 'hygge-lichter', poster: [P('n-siegritz-navy')], titel: 'Heimatdorf in der Kuschelecke', text: 'Lichterkette, Strickdecke, Tee – und das Dorf, in dem man aufgewachsen ist. Einfach mit vier Klammern an die Wand.', themen: ['schlafzimmer', 'heimat', 'hell'], ort: 'siegritz', stil: 'navy', raumName: 'Schlafzimmer · Kuschelecke' },
 	{ id: 'raum-regal-hochzeit', art: 'raum', raum: 'regal-japandi', poster: [P('n-forchheim-hochzeit')], titel: 'Hochzeitsort am Lieblingsplatz', text: 'Herz auf der Kirche, das Datum darunter – ein Geschenk, das jeden Tag an den Tag erinnert.', themen: ['wohnzimmer', 'liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Wohnzimmer · Sideboard' },
 	{ id: 'poster-garmisch', art: 'poster', bild: B('n-garmisch-wald'), b: 700, h: 933, titel: 'Berge in Waldgrün', text: 'Höhenlinien zeichnen das Gebirge nach – ideal für Wanderer und Bergliebhaber.', themen: ['natur', 'hell'], ort: 'garmisch-partenkirchen', stil: 'waldgruen' },
 	{ id: 'foto-regal-frau', art: 'foto', bild: 'startseite/raum-frau-1200.webp', b: 1200, h: 1116, titel: 'Neues Poster, neuer Platz', text: 'Lehnen statt hängen: So lässt sich das Poster jederzeit umstellen.', themen: ['wohnzimmer', 'hell'], raumName: 'Wohnzimmer · Regal' },
