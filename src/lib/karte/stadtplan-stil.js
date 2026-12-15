@@ -15,7 +15,7 @@ import { KONFIG } from '../konfig.js';
  *   b?: { haupt?: number, mittel?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
  *   topo?: { fein: string, mittel: string, haupt: string, b?: number, strich?: boolean },
  *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>,
- *   grenzeStrich?: number[], parkRand?: string
+ *   grenzeStrich?: number[], parkRand?: string, gemeinden?: string
  * }} Farben
  */
 
@@ -146,10 +146,13 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 		const k = Object.keys(L.flaechen);
 		layers.push({ id: 'flaechen', type: 'fill', source: 'omt', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', k]], paint: { 'fill-color': ['match', ['get', 'class'], ...k.flatMap((x) => [x, /** @type {any} */ (L.flaechen)[x]]), L.bg] } });
 	}
+	// Gemeinde-/Kreisgrenzen fein gestrichelt (Stil „Mint“) – unter dem Wasser (keine Striche über Seen), gibt Dörfern und Regionen eine ruhige Gliederung
+	if (L.gemeinden) layers.push({ id: 'gemeinden', type: 'line', source: 'omt', 'source-layer': 'boundary', minzoom: 8, filter: ['all', ['in', ['get', 'admin_level'], ['literal', [5, 6, 7, 8]]], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round' }, paint: { 'line-color': L.gemeinden, 'line-dasharray': [3, 2.2], 'line-width': breite([[8, 0.5], [12, 0.8], [16, 1.1]]) } });
+	// Flüsse UNTER der Wasserfläche: Fluss-Mittellinien quer durch Seen (z. B. Chiemsee) verschwinden so
+	layers.push({ id: 'fluss', type: 'line', source: 'omt', 'source-layer': 'waterway', layout: { 'line-cap': 'round' }, paint: { 'line-color': L.fluss, 'line-width': breite([[10, 0.6], [14, 1.6], [18, 5]]) } });
 	if (L.wasser) layers.push({ id: 'wasser', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': L.wasser } });
 	if (L.wasserRand) layers.push({ id: 'wasser-rand', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': L.wasserRand, 'line-width': breite([[10, 0.4], [14, 0.9], [18, 2]]) } });
 	layers.push(
-		{ id: 'fluss', type: 'line', source: 'omt', 'source-layer': 'waterway', layout: { 'line-cap': 'round' }, paint: { 'line-color': L.fluss, 'line-width': breite([[10, 0.6], [14, 1.6], [18, 5]]) } },
 		// Bundesländer/Regionen: zart gestrichelt, nur in der Übersicht (ganzes Land/Bundesland)
 		{ id: 'regionen', type: 'line', source: 'omt', 'source-layer': 'boundary', maxzoom: 10, filter: ['all', ['in', ['get', 'admin_level'], ['literal', [3, 4]]], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': L.grenze, 'line-dasharray': L.grenzeStrich || [3, 2], 'line-width': breite([[3, 0.5], [9, 0.9]], L.grenzeStrich ? 1.4 : 1) } },
 		// Landesgrenzen (nur an Land) – damit ganze Länder erkennbar sind; im Stadtmaßstab kaum sichtbar

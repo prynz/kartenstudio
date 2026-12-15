@@ -81,6 +81,10 @@ export const LIVE_STILE = [
 		id: 'kueste', name: 'Küste', desc: 'Zartes Pfirsich-Land, Meer und Seen in sanftem Türkis, Straßen in Koralle, Grenzen strichpunktiert – leicht und sommerlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#2c5d55',
 		farben: { bg: '#fcefe5', gruen: null, wasser: '#a5cfbf', wasserRand: '#6ea893', fluss: '#8cc3ae', parkRand: '#4d5b56', haus: null, hausRand: '#efc4b2', haupt: '#e07f68', mittel: '#e8988a', neben: '#eeb3a3', weg: '#f2c8ba', bahn: '#cfa797', grenze: '#4d5352', grenzeStrich: [6, 2.2, 0.6, 2.2], hoehe: 'rgba(100,150,130,.45)', b: { haupt: 0.85, mittel: 0.9, neben: 0.85, weg: 1, haus: 0.8 } }
 	},
+	{
+		id: 'mint', name: 'Mint', desc: 'Weißes Land, Wasser in zartem Mint, feine graue Straßen und gestrichelte Grenzen – leise, luftig und nordisch.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#36444a',
+		farben: { bg: '#ffffff', gruen: null, wasser: '#bfe3dc', wasserRand: null, fluss: '#9fd1c7', haus: null, hausRand: '#d5dadc', haupt: '#d98577', mittel: '#8a9398', neben: '#a9b1b5', weg: '#d2d7d9', bahn: '#c3c9cc', grenze: '#3e4447', grenzeStrich: [4, 2.5], gemeinden: '#7a8287', hoehe: 'rgba(120,150,145,.4)', b: { haupt: 0.7, mittel: 0.75, neben: 0.8, weg: 0.9, haus: 0.7 } }
+	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
 		id: 'topoNacht', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
