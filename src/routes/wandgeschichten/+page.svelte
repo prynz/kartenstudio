@@ -7,7 +7,7 @@
 	import { KONFIG } from '#lib/konfig.js';
 	import { ALLE_ORTE } from '#lib/seo/alle-orte.js';
 	import { appHash } from '#lib/seo/seite.js';
-	import { EINTRAEGE, THEMEN, RAEUME } from '#lib/wandgeschichten/eintraege.js';
+	import { EINTRAEGE, THEMEN, RAEUME, FREIE_ORTE } from '#lib/wandgeschichten/eintraege.js';
 	import NachOben from '#lib/design/NachOben.svelte';
 
 	type E = (typeof EINTRAEGE)[number];
@@ -24,7 +24,7 @@
 	/** srcset 700w + 1400w für die hochaufgelösten Poster (tests/wandbilder.mjs) */
 	const hoch = (pfad: string) =>
 		/-700\.webp$/.test(pfad) ? `${asset(pfad as any)} 700w, ${asset(pfad.replace(/-700\.webp$/, '-1400.webp') as any)} 1400w` : undefined;
-	const ortVon = (slug?: string) => (slug ? ALLE_ORTE.find((o) => o.slug === slug) : undefined);
+	const ortVon = (slug?: string): any => (slug ? ALLE_ORTE.find((o) => o.slug === slug) || FREIE_ORTE[slug] : undefined);
 	const themaName = (id: string) => THEMEN.find((t) => t.id === id)?.name || id;
 	const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
 

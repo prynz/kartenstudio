@@ -73,6 +73,15 @@ const O = (/** @type {string} */ slug) => W('ort-' + slug); // Ort im Stil „St
  * }} Eintrag
  */
 
+/**
+ * Orte außerhalb der deutschen/österreichischen Ortsliste (ALLE_ORTE), z. B. Los Angeles –
+ * damit „Mit … gestalten“ trotzdem mit Name + Koordinaten in die App springt.
+ * @type {Record<string, { slug: string, name: string, lat: number, lon: number, bezirk: string, landkreis: string, fs: boolean, typ: string }>}
+ */
+export const FREIE_ORTE = {
+	'los-angeles': { slug: 'los-angeles', name: 'Los Angeles', lat: 34.0522, lon: -118.2437, bezirk: 'Kalifornien', landkreis: '', fs: false, typ: 'stadt' }
+};
+
 /** @type {Eintrag[]} */
 export const EINTRAEGE = [
 	{ id: 'japandi-nachtgold', art: 'raum', raum: 'regal-japandi', poster: [P('n-nuernberg-gold')], titel: 'Nachtblau & Gold im Japandi-Raum', text: 'Ein dunkles Poster bringt Tiefe in helle Naturtöne – einfach aufs Sideboard gelehnt statt gebohrt.', themen: ['wohnzimmer', 'dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Wohnzimmer · Sideboard' },
@@ -81,6 +90,7 @@ export const EINTRAEGE = [
 	{ id: 'essecke-sand', art: 'raum', raum: 'essecke-terrakotta', poster: [P('n-erlangen-sand')], titel: 'Sandpapier auf Terrakotta', text: 'Warme Wand, warmes Papier: ein Herz auf dem Ort, an dem alles begann – über dem Esstisch, wo man jeden Tag zusammensitzt.', themen: ['essen', 'liebe', 'hell'], ort: 'erlangen', stil: 'sand', raumName: 'Essecke · über dem Tisch' },
 	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 700, h: 933, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
 	{ id: 'flatlay-hochzeit', art: 'raum', raum: 'flatlay-pastell', poster: [P('n-forchheim-hochzeit')], titel: 'Pfingstrosen, Donuts und euer Ja-Ort', text: 'Ein Flat Lay wie aus dem Feed: das Hochzeitsposter zwischen Blumen und Kaffee – so sieht ein Geschenk aus, das man gern fotografiert.', themen: ['liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Flat Lay · Pastell' },
+	{ id: 'la-kueste', art: 'foto', bild: 'wandgeschichten/la-kueste-700.webp', b: 700, h: 869, titel: 'Kalifornien im Strandhaus', text: 'Pfirsich, Koralle und Türkis: Die Küste von Santa Monica bis Long Beach zwischen Pampasgras und Muschel – Urlaubsgefühl für jeden Tag.', themen: ['wohnzimmer', 'staedte', 'hell'], ort: 'los-angeles', stil: 'kueste', raumName: 'Wohnzimmer · Strandhaus' },
 	{ id: 'flatlay-nuernberg', art: 'foto', bild: 'wandgeschichten/flatlay-nuernberg-700.webp', b: 700, h: 869, titel: 'Fernweh in Navy & Gold', text: 'Strohtasche, Sonnenbrille, Uhr – und die Lieblingsstadt in Nachtgold. Passt zu allen, die gern unterwegs sind und doch wissen, wo Zuhause ist.', themen: ['dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Flat Lay · Reise' },
 	{ id: 'hygge-heimat', art: 'raum', raum: 'hygge-lichter', poster: [P('n-siegritz-navy')], titel: 'Heimatdorf in der Kuschelecke', text: 'Lichterkette, Strickdecke, Tee – und das Dorf, in dem man aufgewachsen ist. Einfach mit vier Klammern an die Wand.', themen: ['schlafzimmer', 'heimat', 'hell'], ort: 'siegritz', stil: 'navy', raumName: 'Schlafzimmer · Kuschelecke' },
 	{ id: 'raum-regal-hochzeit', art: 'raum', raum: 'regal-japandi', poster: [P('n-forchheim-hochzeit')], titel: 'Hochzeitsort am Lieblingsplatz', text: 'Herz auf der Kirche, das Datum darunter – ein Geschenk, das jeden Tag an den Tag erinnert.', themen: ['wohnzimmer', 'liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Wohnzimmer · Sideboard' },
