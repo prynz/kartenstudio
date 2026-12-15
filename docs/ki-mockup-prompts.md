@@ -133,3 +133,77 @@ Close-up interior photograph of a bright Scandinavian hallway wall in warm off-w
 ```
 Close-up interior photograph of a Mediterranean dining nook with a warm terracotta limewash wall. A thin brushed-brass frame with a blank matte white paper poster in 3:4 portrait format hangs perfectly frontal; the framed poster is the hero of the image and fills about 58% of the image height, centered. Camera 1.5 m from the wall, 50mm lens, eye level, poster parallel to the image plane. At the bottom edge only the rustic oak tabletop with a ceramic bowl of lemons and a terracotta vase with an olive branch reaching in from the right, cropped by the image edge. Soft warm late-afternoon light, evenly lit paper, no leaf shadows or hard shadows across the poster. Photorealistic, high detail. The poster is completely blank matte white paper with no print, no text, no reflections. Avoid: text, letters, logo, watermark, map or artwork on poster, glass reflection, glare, tilted frame, perspective distortion, wide shot, small poster, distant view, cluttered.
 ```
+
+---
+
+## Instagram-/Pinterest-Stil (Inspiration: Lifestyle-Fotos von Kartenpostern)
+
+### Was diese Bilder ausmacht (eigene Analyse)
+
+| Merkmal | Umsetzung im Prompt |
+|---|---|
+| **Flat Lay von oben** (häufigste Art): Poster liegt flach, leicht gedreht (5–10°), füllt 55–70 % | `shot exactly top-down at 90 degrees`, `rotated about 8 degrees` |
+| **Requisiten erzählen eine Geschichte:** Blumen (Pfingstrosen, Rosen, Schleierkraut), Kaffee/Tee, Süßes (Donuts, Macarons), Reise-Accessoires (Sonnenbrille, Uhr, Strohtasche), Buch, Schere | 4–6 Dinge, nur am Rand, sie berühren das Poster höchstens am weißen Rand |
+| **Hell & luftig:** weiches Tageslicht, wenig Kontrast, viel Weiß, sanfte Schatten | `bright airy`, `soft diffuse window daylight` |
+| **Eine Farbwelt je Bild:** Pastellrosa, Creme/Grau, Navy + Gold, Grün (Pflanzen) | Farbpalette ausdrücklich nennen |
+| **Untergrund mit Textur:** Leinen, Lammfell, Marmor, Holzboden, Strickdecke | einen Untergrund nennen |
+| **Weitere Arten:** gemütliche Ecke (Lichterkette, Kissen, Decke), Pflanzen-Dschungel/Boho, Menschen draußen mit Karte (Reise/Abenteuer) | siehe Prompts unten |
+| **Format** 4:5 hochkant (Instagram) | Seitenverhältnis 4:5 |
+
+### Zwei Wege
+
+1. **Leeres Papier** → wir legen später jede Karte live darüber (wie bei den Raumbildern). Regel: Requisiten dürfen das Papier NICHT überdecken, sonst würde die Karte über Blumen und Tassen gedruckt. Gedrehtes Papier ist bei Flat Lays in Ordnung (nur drehen, keine Perspektive).
+2. **Echtes Poster als Vorlage** (Bild-zu-Bild, Poster-PNG als Referenz hochladen) → die KI legt Blumen auch über das Poster, wirkt am natürlichsten, ist aber fest (keine Live-Karte). Gut für Instagram, Werbung, Startseite. Text auf dem Poster danach genau prüfen!
+
+### Prompt-Vorlagen
+
+**A · Flat Lay Pastell (Blumen & Donuts), 4:5, leeres Papier**
+```
+Bright airy Instagram flat lay photograph, shot exactly top-down at 90 degrees, no perspective. A large unframed blank matte white paper poster in 3:4 portrait format lies flat on a soft white linen bedsheet, rotated about 8 degrees clockwise, filling about 60% of the image. Styled props arranged only AROUND the poster, touching its edges but never covering the paper: lush pastel pink peonies and garden roses, sprigs of baby's breath, a ceramic plate with pink glazed donuts with sprinkles in the top right corner, a cup of latte on a saucer, a pair of gold scissors, a few loose rose petals. Soft diffuse natural window daylight, gentle soft shadows, pastel pink and white colour palette, feminine, cozy, Pinterest lifestyle aesthetic, photorealistic, high detail. The poster is completely blank matte white paper with no print, no text, nothing lying on top of it. Avoid: text, letters, logo, watermark, map or artwork on the paper, props overlapping the paper, perspective distortion, dark moody light, cluttered.
+```
+*Getestet:* sehr gelungen, Papier leer, um ca. −8° gedreht, ≈ 70 % der Bildhöhe.
+
+**B · Gemütliche Ecke (Hygge, Lichterkette), 4:5, leeres Papier**
+```
+Cozy hygge bedroom corner photograph in Instagram Pinterest style. A large blank matte white paper poster in 3:4 portrait format, unframed with four small black clips, hangs perfectly frontal on a light grey wall above the head of a bed; the poster fills about 55% of the image height, camera at eye level, poster parallel to the image plane. A strand of warm fairy lights runs along the wall beside the poster, not over it. Below: white linen cushions, one cushion with a subtle vintage script print, a chunky cream knit blanket, a mug of tea and an open book on the bed, cropped at the bottom edge. Soft warm evening light from the fairy lights mixed with soft daylight, even light on the paper, no hard shadows across the poster, warm neutral cream and grey palette, inviting and calm, photorealistic, high detail. The poster is completely blank matte white paper with no print, no text. Avoid: text, letters, logo, watermark, map or artwork on the poster, glass reflection, tilted poster, perspective distortion, wide shot, small poster, cluttered.
+```
+*Getestet:* frontal und leer, Poster ≈ 40 % hoch (etwas kleiner als verlangt).
+
+**C · Flat Lay Reise (Navy & Gold) mit ECHTEM Poster, 4:5, Bild-zu-Bild**
+(Referenz: hochaufgelöstes Poster-PNG, z. B. aus `static/wandgeschichten/poster/<key>-1400.webp` umgewandelt)
+```
+Use the attached image as the exact poster artwork: keep the map lines, colours, the title and all text exactly as in the reference, do not redraw or change it. Bright Instagram flat lay photograph, shot exactly top-down at 90 degrees. This poster is printed on matte paper, unframed, and lies flat on a soft white sheepskin rug and white linen, slightly rotated about 6 degrees, filling about 60% of the image. Styled props arranged around the poster, only slightly overlapping its outer white margin, never covering the map or the title: a woven straw beach bag with a long strap curving in from the top left, round tortoiseshell sunglasses, a minimalist watch with a beige leather strap, a small sprig of baby's breath, a silver ring. Soft diffuse natural daylight, gentle soft shadows, clean white and navy palette with gold accents, travel lifestyle Pinterest aesthetic, photorealistic, high detail. Avoid: changed or invented text on the poster, extra logos, watermark, perspective distortion, dark moody light, cluttered.
+```
+*Getestet (Nürnberg Nachtgold):* Poster originalgetreu übernommen inkl. „NÜRNBERG“, sehr stimmig.
+
+**D · Teestunde Rosé (Flat Lay), 4:5** – Platzhalter `[PAPIER]` = „blank matte white paper poster“ (leer) oder „this poster from the attached image“ (Bild-zu-Bild)
+```
+Bright romantic Instagram flat lay, exactly top-down at 90 degrees. [PAPIER] in 3:4 portrait format lies flat on white marble, rotated about 10 degrees, filling about 60% of the image. Around it: a porcelain teacup with rose tea on a floral saucer, pink and lilac peonies, a few pastel macarons, a small stack of fashion books with blank covers, a silk ribbon. Props only at the edges, never covering the paper. Soft diffuse daylight, pastel blush, lilac and white palette, elegant, photorealistic, high detail. Avoid: text on props, logo, brand names, watermark, perspective distortion, cluttered.
+```
+
+**E · Lesen & Fernweh (Buch, Brille, Karte), 4:5**
+```
+Soft airy Instagram flat lay, exactly top-down at 90 degrees. [PAPIER] in 3:4 portrait format lies flat on a light grey knitted blanket, rotated about 7 degrees, filling about 55% of the image. Partly in front of the lower right corner (only on the margin): an open hardcover book with blank pages, a vintage brass bookmark. Around: round wire glasses, dried baby's breath, a cup of black coffee, a linen napkin. Pale mint, white and grey palette, dreamy, soft overexposed daylight, photorealistic, high detail. Avoid: readable text, logo, watermark, perspective distortion, cluttered.
+```
+
+**F · Urban Jungle / Boho-Wand, 4:5, frontal**
+```
+Instagram interior photograph of a bohemian urban-jungle corner. [PAPIER] in a thin light oak frame, 3:4 portrait, leans perfectly frontal against a warm white wall on a low wooden bench, filling about 50% of the image height, camera at eye level, parallel to the image plane. Around it: monstera, calathea and hanging pothos in terracotta pots, a macramé plant hanger, a rattan peacock chair edge on the left, a black and white geometric rug at the bottom. Soft warm daylight, lush green and terracotta palette, photorealistic, high detail. Leaves frame the poster but do not cover it. Avoid: text, logo, watermark, tilted frame, perspective distortion, wide shot, small poster.
+```
+
+**G · Valentin / Herzen, 4:5, leicht von oben**
+```
+Bright Instagram photograph from above at a slight angle of 80 degrees. [PAPIER] in a thin natural wood frame, 3:4 portrait, lies on a white table, filling about 60% of the image. A few small red glittery heart-shaped cookies and a chocolate placed only on the white border area, pink paper hearts and a pink silk ribbon around the frame. Soft daylight, white, red and blush palette, romantic gift moment, photorealistic, high detail. Avoid: text, logo, watermark, hearts covering the map area, cluttered.
+```
+
+**H · Reise mit Mensch (Rückenansicht, ohne Gesicht), 4:5** – nur mit echtem Poster (Bild-zu-Bild) sinnvoll
+```
+Lifestyle travel photograph, a young woman seen from behind, face not visible, sitting on a stone wall at sunrise above a misty alpine lake with a small island church, holding [PAPIER] open in front of her with both hands; the poster faces the camera and fills about 30% of the image. Soft golden pastel morning light, haze over the water, calm adventurous mood, photorealistic, high detail. Avoid: visible face, text changes on the poster, logo, watermark.
+```
+Hinweis: Personen nur von hinten/ohne Gesicht – keine echten Personen nachbilden, keine Gesichter, die wie echte Kunden wirken (keine erfundenen Kundenstimmen dazu).
+
+### Prüfen nach dem Erzeugen
+- Leeres Papier wirklich leer, nichts liegt auf der Fläche (Weg 1).
+- Flat Lay ohne Perspektive: alle vier Papierkanten gerade (Drehung ist ok).
+- Bild-zu-Bild: Ortsname, Koordinaten und Karte Buchstabe für Buchstabe mit dem Original vergleichen.
+- Keine Marken/Logos auf Tassen, Taschen, Büchern.
