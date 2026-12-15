@@ -49,6 +49,7 @@ export const THEMEN = [
 	{ id: 'schlafzimmer', name: 'Schlafzimmer' },
 	{ id: 'flur', name: 'Flur' },
 	{ id: 'essen', name: 'Küche & Essen' },
+	{ id: 'buero', name: 'Arbeitszimmer' },
 	{ id: 'sets', name: 'Paare & Sets' },
 	{ id: 'liebe', name: 'Liebe & Hochzeit' },
 	{ id: 'heimat', name: 'Heimat' },
@@ -79,7 +80,8 @@ const O = (/** @type {string} */ slug) => W('ort-' + slug); // Ort im Stil „St
  * @type {Record<string, { slug: string, name: string, lat: number, lon: number, bezirk: string, landkreis: string, fs: boolean, typ: string }>}
  */
 export const FREIE_ORTE = {
-	'los-angeles': { slug: 'los-angeles', name: 'Los Angeles', lat: 34.0522, lon: -118.2437, bezirk: 'Kalifornien', landkreis: '', fs: false, typ: 'stadt' }
+	'los-angeles': { slug: 'los-angeles', name: 'Los Angeles', lat: 34.0522, lon: -118.2437, bezirk: 'Kalifornien', landkreis: '', fs: false, typ: 'stadt' },
+	chiemsee: { slug: 'chiemsee', name: 'Chiemsee', lat: 47.87, lon: 12.43, bezirk: 'Bayern', landkreis: '', fs: false, typ: 'stadt' }
 };
 
 /** @type {Eintrag[]} */
@@ -91,6 +93,7 @@ export const EINTRAEGE = [
 	{ id: 'portrait-wien', art: 'poster', bild: O('wien'), b: 700, h: 933, titel: 'Wien im klaren Stadtplan', text: 'Die Donau als ruhiger Farbakzent, sonst nur Linien – passt zu fast jeder Einrichtung.', themen: ['hell', 'staedte'], ort: 'wien', stil: 'stadtplan' },
 	{ id: 'flatlay-hochzeit', art: 'raum', raum: 'flatlay-pastell', poster: [P('n-forchheim-hochzeit')], titel: 'Pfingstrosen, Donuts und euer Ja-Ort', text: 'Ein Flat Lay wie aus dem Feed: das Hochzeitsposter zwischen Blumen und Kaffee – so sieht ein Geschenk aus, das man gern fotografiert.', themen: ['liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Flat Lay · Pastell' },
 	{ id: 'la-kueste', art: 'foto', bild: 'wandgeschichten/la-kueste-700.webp', b: 700, h: 869, titel: 'Kalifornien im Strandhaus', text: 'Pfirsich, Koralle und Türkis: Die Küste von Santa Monica bis Long Beach zwischen Pampasgras und Muschel – Urlaubsgefühl für jeden Tag.', themen: ['wohnzimmer', 'staedte', 'hell'], ort: 'los-angeles', stil: 'kueste', raumName: 'Wohnzimmer · Strandhaus' },
+	{ id: 'chiemsee-buero', art: 'foto', bild: 'wandgeschichten/chiemsee-buero-700.webp', b: 700, h: 869, titel: 'Das Bayerische Meer überm Schreibtisch', text: 'Weißes Land, Mint fürs Wasser und ein Emblem mit Segelboot statt Titelzeile – ruhig genug fürs Arbeitszimmer, mit dem Lieblingssee im Blick.', themen: ['buero', 'natur', 'hell'], ort: 'chiemsee', stil: 'mint', raumName: 'Arbeitszimmer · Schreibtisch' },
 	{ id: 'flatlay-nuernberg', art: 'foto', bild: 'wandgeschichten/flatlay-nuernberg-700.webp', b: 700, h: 869, titel: 'Fernweh in Navy & Gold', text: 'Strohtasche, Sonnenbrille, Uhr – und die Lieblingsstadt in Nachtgold. Passt zu allen, die gern unterwegs sind und doch wissen, wo Zuhause ist.', themen: ['dunkel', 'staedte'], ort: 'nuernberg', stil: 'nachtgold', raumName: 'Flat Lay · Reise' },
 	{ id: 'hygge-heimat', art: 'raum', raum: 'hygge-lichter', poster: [P('n-siegritz-navy')], titel: 'Heimatdorf in der Kuschelecke', text: 'Lichterkette, Strickdecke, Tee – und das Dorf, in dem man aufgewachsen ist. Einfach mit vier Klammern an die Wand.', themen: ['schlafzimmer', 'heimat', 'hell'], ort: 'siegritz', stil: 'navy', raumName: 'Schlafzimmer · Kuschelecke' },
 	{ id: 'raum-regal-hochzeit', art: 'raum', raum: 'regal-japandi', poster: [P('n-forchheim-hochzeit')], titel: 'Hochzeitsort am Lieblingsplatz', text: 'Herz auf der Kirche, das Datum darunter – ein Geschenk, das jeden Tag an den Tag erinnert.', themen: ['wohnzimmer', 'liebe', 'hell'], ort: 'forchheim', stil: 'tusche', anlass: 'liebe', raumName: 'Wohnzimmer · Sideboard' },
