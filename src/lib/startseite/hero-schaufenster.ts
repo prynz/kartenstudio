@@ -53,14 +53,15 @@ export type Marker = 'herz' | 'pin' | '';
 export type Form = '' | 'kreis' | 'bogen';
 export type Schaufenster = { name: string; sub: string; lon: number; lat: number; m: number; stil: string; marker: Marker; form: Form; widmung: string; auftritt?: string };
 
-/** Beliebte Städte, bunt gemischt in Stil, Markierung und Form */
+/** Beliebte Städte, bunt gemischt in Stil, Markierung und Form. Ausschnitte bewusst auf ein Wahrzeichen der Stadtform
+ * gesetzt (Fluss, Grachten, Park, Küste) – nach Änderungen Bilder neu: tests/heroschaufenster-bilder.mjs */
 export const SCHAUFENSTER: Schaufenster[] = [
-	{ name: 'Paris', sub: 'Frankreich', lon: 2.3437, lat: 48.8594, m: 6500, stil: 'nachtgold', marker: 'herz', form: '', widmung: 'Hier haben wir uns verliebt', auftritt: 'tinte' },
-	{ name: 'Barcelona', sub: 'Spanien', lon: 2.1734, lat: 41.3888, m: 5200, stil: 'tusche', marker: 'pin', form: 'kreis', widmung: 'Unser Sommer am Meer', auftritt: 'tinte' },
-	{ name: 'Berlin', sub: 'Deutschland', lon: 13.4005, lat: 52.5163, m: 7500, stil: 'poster', marker: '', form: '', widmung: 'Mein Kiez', auftritt: 'tinte' },
-	{ name: 'Rom', sub: 'Italien', lon: 12.4823, lat: 41.8955, m: 4600, stil: 'vintage', marker: 'herz', form: 'bogen', widmung: 'Ja gesagt am 14.06.', auftritt: 'tinte' },
-	{ name: 'New York', sub: 'USA', lon: -73.9857, lat: 40.7484, m: 6000, stil: 'schwarz', marker: 'pin', form: '', widmung: 'Wo alles begann', auftritt: 'tinte' },
-	{ name: 'Wien', sub: 'Österreich', lon: 16.3725, lat: 48.2085, m: 4200, stil: 'koenigsblau', marker: '', form: 'kreis', widmung: 'Unser erstes Zuhause', auftritt: 'tinte' },
-	{ name: 'Amsterdam', sub: 'Niederlande', lon: 4.8952, lat: 52.3702, m: 4200, stil: 'waldgruen', marker: 'herz', form: '', widmung: 'Mein Lieblingsort', auftritt: 'tinte' },
-	{ name: 'Lissabon', sub: 'Portugal', lon: -9.1393, lat: 38.7139, m: 5000, stil: 'navy', marker: 'pin', form: 'bogen', widmung: 'Für immer unser Ort', auftritt: 'tinte' }
+	{ name: 'Paris', sub: 'Frankreich', lon: 2.348, lat: 48.854, m: 4200, stil: 'nachtgold', marker: 'herz', form: '', widmung: 'Hier haben wir uns verliebt', auftritt: 'tinte' },
+	{ name: 'Barcelona', sub: 'Spanien', lon: 2.183, lat: 41.393, m: 4400, stil: 'tusche', marker: 'pin', form: 'kreis', widmung: 'Unser Sommer am Meer', auftritt: 'tinte' },
+	{ name: 'Berlin', sub: 'Deutschland', lon: 13.3777, lat: 52.5163, m: 3800, stil: 'poster', marker: '', form: '', widmung: 'Mein Kiez', auftritt: 'tinte' },
+	{ name: 'Rom', sub: 'Italien', lon: 12.4731, lat: 41.8992, m: 3000, stil: 'vintage', marker: 'herz', form: 'bogen', widmung: 'Ja gesagt am 14.06.', auftritt: 'tinte' },
+	{ name: 'New York', sub: 'USA', lon: -73.97, lat: 40.776, m: 8500, stil: 'schwarz', marker: 'pin', form: '', widmung: 'Wo alles begann', auftritt: 'tinte' },
+	{ name: 'Wien', sub: 'Österreich', lon: 16.37, lat: 48.2075, m: 4000, stil: 'koenigsblau', marker: '', form: 'kreis', widmung: 'Unser erstes Zuhause', auftritt: 'tinte' },
+	{ name: 'Amsterdam', sub: 'Niederlande', lon: 4.895, lat: 52.374, m: 3800, stil: 'waldgruen', marker: 'herz', form: '', widmung: 'Mein Lieblingsort', auftritt: 'tinte' },
+	{ name: 'Lissabon', sub: 'Portugal', lon: -9.142, lat: 38.72, m: 3600, stil: 'navy', marker: 'pin', form: 'bogen', widmung: 'Für immer unser Ort', auftritt: 'tinte' }
 ];
