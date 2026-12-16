@@ -51,7 +51,10 @@ export const look = (id: string) => LOOKS.find((l) => l.id === id) || LOOKS[0];
 
 export type Marker = 'herz' | 'pin' | '';
 export type Form = '' | 'kreis' | 'bogen';
-export type Schaufenster = { name: string; sub: string; lon: number; lat: number; m: number; stil: string; marker: Marker; form: Form; widmung: string; auftritt?: string };
+/** poster: ganzes Poster aus dem echten Editor (Text-Layout `tl`, Titel/Untertitel) statt nur der Karte –
+ * Bild deckt das ganze Papier im Foto, keine Live-Schrift. Erzeugen: tests/heroschaufenster-poster.mjs */
+export type SchauPoster = { tl: string; titel: string; sub: string };
+export type Schaufenster = { name: string; sub: string; lon: number; lat: number; m: number; stil: string; marker: Marker; form: Form; widmung: string; auftritt?: string; poster?: SchauPoster };
 
 /** Beliebte Städte, bunt gemischt in Stil, Markierung und Form. Ausschnitte bewusst auf ein Wahrzeichen der Stadtform
  * gesetzt (Fluss, Grachten, Park, Küste) – nach Änderungen Bilder neu: tests/heroschaufenster-bilder.mjs */
@@ -60,8 +63,9 @@ export const SCHAUFENSTER: Schaufenster[] = [
 	{ name: 'Barcelona', sub: 'Spanien', lon: 2.183, lat: 41.393, m: 4400, stil: 'tusche', marker: 'pin', form: 'kreis', widmung: 'Unser Sommer am Meer', auftritt: 'tinte' },
 	{ name: 'Berlin', sub: 'Deutschland', lon: 13.3777, lat: 52.5163, m: 3800, stil: 'poster', marker: '', form: '', widmung: 'Mein Kiez', auftritt: 'tinte' },
 	{ name: 'Rom', sub: 'Italien', lon: 12.4731, lat: 41.8992, m: 3000, stil: 'vintage', marker: 'herz', form: 'bogen', widmung: 'Ja gesagt am 14.06.', auftritt: 'tinte' },
+	{ name: 'Innsbruck', sub: 'Österreich', lon: 11.393, lat: 47.268, m: 9000, stil: 'topoNacht', marker: '', form: '', widmung: '', poster: { tl: 'tl-karte', titel: 'INNSBRUCK', sub: 'Tirol · Österreich' } },
 	{ name: 'New York', sub: 'USA', lon: -73.97, lat: 40.776, m: 8500, stil: 'schwarz', marker: 'pin', form: '', widmung: 'Wo alles begann', auftritt: 'tinte' },
 	{ name: 'Wien', sub: 'Österreich', lon: 16.37, lat: 48.2075, m: 4000, stil: 'koenigsblau', marker: '', form: 'kreis', widmung: 'Unser erstes Zuhause', auftritt: 'tinte' },
 	{ name: 'Amsterdam', sub: 'Niederlande', lon: 4.895, lat: 52.374, m: 3800, stil: 'waldgruen', marker: 'herz', form: '', widmung: 'Mein Lieblingsort', auftritt: 'tinte' },
-	{ name: 'Lissabon', sub: 'Portugal', lon: -9.142, lat: 38.72, m: 3600, stil: 'navy', marker: 'pin', form: 'bogen', widmung: 'Für immer unser Ort', auftritt: 'tinte' }
+	{ name: 'Lissabon', sub: 'Portugal', lon: -9.139, lat: 38.714, m: 4000, stil: 'kueste', marker: '', form: '', widmung: '', poster: { tl: 'tl-linien', titel: 'LISSABON', sub: 'Portugal' } }
 ];

@@ -4315,6 +4315,14 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-lsvg {
   overflow: hidden;
 }
+/* ganzes Beispiel-Poster (Schaufenster-Eintrag mit `poster`): deckt das ganze Papier im Foto, Schrift ist im Bild.
+   Maße = Papier im Raumfoto (gemessen an hero-poster-1800.webp, gleich in tests/heroschaufenster-poster.mjs) */
+.lp-h4-linien.lp-h4-ganz {
+  left: 30.667%;
+  top: 14.389%;
+  width: 42.333%;
+  height: 54.778%;
+}
 .lp-h4-linien path {
   fill: none;
   stroke-linecap: round;

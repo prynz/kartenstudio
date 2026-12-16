@@ -25,6 +25,7 @@ for (let nr = 0; nr < anzahl; nr++) {
 		const m = await import('/src/lib/startseite/hero-karte.ts');
 		const { SCHAUFENSTER, look } = await import('/src/lib/startseite/hero-schaufenster.ts');
 		const s = SCHAUFENSTER[nr];
+		if (s.poster) return { poster: true, name: s.name }; // ganze Poster: tests/heroschaufenster-poster.mjs
 		const k = await m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), 'galerie', 0, !s.form);
 		document.getElementById('probe')?.remove();
 		let st = document.getElementById('probe-stil');
@@ -43,6 +44,7 @@ for (let nr = 0; nr < anzahl; nr++) {
 	break;
 	} catch (e) { if (versuch > 3) throw e; await p.waitForTimeout(3000); await p.waitForLoadState('networkidle'); }
 	}
+	if (r.poster) { info[nr] = { name: r.name, poster: true }; continue; }
 	await p.waitForTimeout(300);
 	const png = await p.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: B, height: r.h } });
 	const bilder = await p.evaluate(async (daten) => {
