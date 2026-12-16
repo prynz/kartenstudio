@@ -332,7 +332,7 @@
 		const { SCHAUFENSTER } = await import('#lib/startseite/hero-schaufenster.ts');
 		if (designNr < 0) designNr = Math.max(0, schauNr);
 		const d = SCHAUFENSTER[designNr];
-		const ok = await karteZeigen(schl, (m, a, n, v) => m.heroKarte(m.ausschnittFuer(p, lon, lat), a, n, v), { look: d.stil, marker: art === 'land' || art === 'gebiet' ? '' : d.marker, form: d.form, art: uebergang() }, () => !!heroTitel.trim());
+		const ok = await karteZeigen(schl, (m, a, n, v) => m.heroKarteHg(m.ausschnittFuer(p, lon, lat), a, n, v), { look: d.stil, marker: art === 'land' || art === 'gebiet' ? '' : d.marker, form: d.form, art: uebergang() }, () => !!heroTitel.trim());
 		if (ok) galerieNeu();
 	}
 	function karteWeg() {
@@ -392,7 +392,7 @@
 		schauZiel = nr;
 		schauLaedt = true;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarte(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang(), text: { titel: s.name.toUpperCase(), sub: s.sub, koord: `${gradMin(s.lat, 'N', 'S')}  ${gradMin(s.lon, 'O', 'W')}`, widmung: s.widmung } }, () => !heroTitel.trim() && schauZiel === nr);
+		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarteHg(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang(), text: { titel: s.name.toUpperCase(), sub: s.sub, koord: `${gradMin(s.lat, 'N', 'S')}  ${gradMin(s.lon, 'O', 'W')}`, widmung: s.widmung } }, () => !heroTitel.trim() && schauZiel === nr);
 		if (heroTitel.trim() || schauZiel !== nr) return;
 		schauLaedt = false;
 		if (ok) {

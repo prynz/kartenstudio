@@ -63,8 +63,54 @@ function feldNeu() {
 }
 let feld = feldNeu();
 
+/** Kartenpunkte vereinfachen (Douglas-Peucker): Punkte weglassen, die weniger als `tol` Einheiten
+ * von der Linie abweichen. 1 Einheit ≈ ⅓ Bildschirmpixel → 0,6 ist unsichtbar, spart aber viel. */
+function vereinfachen(p: number[], tol: number): number[] {
+	const n = p.length / 2;
+	if (n <= 2) return p;
+	const behalten = new Uint8Array(n);
+	behalten[0] = behalten[n - 1] = 1;
+	const stapel: number[] = [0, n - 1];
+	const t2 = tol * tol;
+	while (stapel.length) {
+		const b = stapel.pop()!, a = stapel.pop()!;
+		const ax = p[2 * a], ay = p[2 * a + 1], dx = p[2 * b] - ax, dy = p[2 * b + 1] - ay;
+		const l2 = dx * dx + dy * dy || 1e-9;
+		let max = 0, mi = -1;
+		for (let i = a + 1; i < b; i++) {
+			const px = p[2 * i] - ax, py = p[2 * i + 1] - ay;
+			const t = Math.max(0, Math.min(1, (px * dx + py * dy) / l2));
+			const qx = px - t * dx, qy = py - t * dy;
+			const d = qx * qx + qy * qy;
+			if (d > max) { max = d; mi = i; }
+		}
+		if (mi > 0 && max > t2) {
+			behalten[mi] = 1;
+			stapel.push(a, mi, mi, b);
+		}
+	}
+	const r: number[] = [];
+	for (let i = 0; i < n; i++) if (behalten[i]) r.push(p[2 * i], p[2 * i + 1]);
+	return r;
+}
+/** Pfad kurz schreiben: ganze Einheiten, relativ zum vorigen Punkt (z. B. „M412 230l3 0l0 -4z“) */
+function pfad(p: number[], zu = false): string {
+	let x = Math.round(p[0]), y = Math.round(p[1]);
+	let d = 'M' + x + ' ' + y;
+	for (let i = 2; i < p.length; i += 2) {
+		const nx = Math.round(p[i]), ny = Math.round(p[i + 1]);
+		if (nx === x && ny === y) continue;
+		d += 'l' + (nx - x) + ' ' + (ny - y);
+		x = nx;
+		y = ny;
+	}
+	return zu ? d + 'z' : d;
+}
+const TOL = 0.6;
+
 /** Linie als „Handstrich“: lange Stücke unterteilen und quer zur Richtung leicht wellen */
 function hand(p: number[], amp: number, vx = 0, vy = 0): string {
+	if (!amp && !vx && !vy) return pfad(vereinfachen(p, TOL));
 	const ph1 = Math.random() * 6.28, ph2 = Math.random() * 6.28;
 	let d = '', s = 0;
 	const punkt = (x: number, y: number, nx: number, ny: number, erst: boolean) => {
@@ -347,21 +393,32 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach =
 				let len = 0;
 				let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
 				for (const r of ft.rings) {
-					let lx = 0, ly = 0, teil = 0;
+					const q: number[] = [];
+					let teil = 0;
 					for (let i = 0; i < r.length; i += 2) {
 						const X = (t.x / Z + r[i] * f - x0) * sc;
 						const Y = (t.y / Z + r[i + 1] * f - y0) * sc;
-						if (i) teil += Math.hypot(X - lx, Y - ly);
-						lx = X;
-						ly = Y;
-						d += (i ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1);
+						if (i) teil += Math.hypot(X - q[q.length - 2], Y - q[q.length - 1]);
+						q.push(X, Y);
 						if (X < bx0) bx0 = X;
 						if (Y < by0) by0 = Y;
 						if (X > bx1) bx1 = X;
 						if (Y > by1) by1 = Y;
 					}
-					if (ft.type === 3) d += 'Z';
 					if (teil > len) len = teil;
+					if (q.length < 4) continue;
+					// Flächen: Ringe, die kleiner als ≈ 1 Einheit wären (unter einem halben Bildschirmpixel), weglassen
+					if (ft.type === 3) {
+						let rx0 = 1e9, ry0 = 1e9, rx1 = -1e9, ry1 = -1e9;
+						for (let i = 0; i < q.length; i += 2) {
+							if (q[i] < rx0) rx0 = q[i];
+							if (q[i] > rx1) rx1 = q[i];
+							if (q[i + 1] < ry0) ry0 = q[i + 1];
+							if (q[i + 1] > ry1) ry1 = q[i + 1];
+						}
+						if (rx1 - rx0 < 1.2 && ry1 - ry0 < 1.2) continue;
+					}
+					d += pfad(vereinfachen(q, TOL), ft.type === 3);
 				}
 				// nur, was die Kartenfläche berührt
 				if (!d || bx1 < -10 || by1 < -10 || bx0 > VB_W + 10 || by0 > VB_H + 10) continue;
@@ -444,4 +501,43 @@ export async function heroKarte(b: Grenzen, auftritt: Auftritt = 'feder', nach =
 	if (auftritt === 'tinte') maske = tinteUrl(tinteEin(nach));
 	const svg = `<defs>${clips.join('')}</defs>` + inhalt;
 	return { svg, vb: `0 0 ${VB_W} ${VB_H.toFixed(1)}`, weit, maske, skizze: skizze ? `<path class="hk-skizze" d="${skizze}"/>` : '' };
+}
+
+// ---- Im Hintergrund rechnen (Web Worker) ----
+let W: Worker | null = null;
+let wId = 0;
+let wKaputt = false;
+const offen = new Map<number, { ok: (r: any) => void; nein: (e: any) => void }>();
+/** Wie heroKarte(), aber im Web Worker → die Seite (Laufband, Scrollen, Klicks) läuft währenddessen flüssig.
+ * Fällt auf den Hauptthread zurück, wenn kein Worker möglich ist. */
+export function heroKarteHg(...args: Parameters<typeof heroKarte>): ReturnType<typeof heroKarte> {
+	if (!wKaputt && typeof Worker !== 'undefined') {
+		try {
+			if (!W) {
+				W = new Worker(new URL('./hero-karte-worker.ts', import.meta.url), { type: 'module' });
+				W.onmessage = (e) => {
+					const o = offen.get(e.data.id);
+					if (!o) return;
+					offen.delete(e.data.id);
+					e.data.fehler ? o.nein(new Error(e.data.fehler)) : o.ok(e.data.r);
+				};
+				W.onerror = () => {
+					// Worker lässt sich nicht starten → alles Offene direkt rechnen
+					wKaputt = true;
+					W?.terminate();
+					W = null;
+					for (const [, o] of offen) o.nein(new Error('worker'));
+					offen.clear();
+				};
+			}
+			const id = ++wId;
+			return new Promise((ok, nein) => {
+				offen.set(id, { ok, nein: (e) => (wKaputt ? heroKarte(...args).then(ok, nein) : nein(e)) });
+				W!.postMessage({ id, args });
+			});
+		} catch {
+			wKaputt = true;
+		}
+	}
+	return heroKarte(...args);
 }
