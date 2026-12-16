@@ -90,7 +90,6 @@ export function startseiteBewegung(landing: HTMLElement) {
   let bandSicht = false;
   let ziel = { x: 0, y: 0 };
   let neig = { x: 0, y: 0 };
-  let lauf = 0;
   let breite = 0;
   // Scroll-Position nur EINMAL je Scroll-Ereignis lesen (passiv) – die Schleife liest sie nie selbst,
   // sonst muss der Browser mitten im Bild das Layout neu rechnen.
@@ -99,9 +98,32 @@ export function startseiteBewegung(landing: HTMLElement) {
   let tempo = 0;
   let ruhe = 0; // Bilder ohne Änderung → Schleife schläft
 
+  // Laufband als Web Animation (läuft auf der Grafikkarte weiter, auch wenn das Skript gerade
+  // arbeitet – z. B. beim Aufbau der nächsten Hero-Karte; vorher per rAF → stand bei jedem Wechsel).
+  // Scroll-Schwung ändert nur die Geschwindigkeit (playbackRate, beim Hochscrollen kurz rückwärts).
+  let lb: Animation | null = null;
+  let rate = 1;
+  const GRUND = 0.45 * 60; // px pro Sekunde (früher 0,45 px je Bild)
+  const laufbandBauen = () => {
+    if (!spur || !breite) return;
+    const anteil = lb ? ((lb.currentTime as number) || 0) / ((lb.effect?.getTiming().duration as number) || 1) : 0;
+    lb?.cancel();
+    const dauer = (breite / GRUND) * 1000;
+    lb = spur.animate(
+      [{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${-breite}px,0,0)` }],
+      { duration: dauer, iterations: Infinity },
+    );
+    lb.currentTime = (anteil % 1) * dauer;
+    lb.playbackRate = rate;
+    if (!bandSicht) lb.pause();
+  };
   const ro = new ResizeObserver(() => {
     heroH = hero?.offsetHeight || innerHeight;
-    breite = spur ? spur.scrollWidth / 2 : 0;
+    const b = spur ? spur.scrollWidth / 2 : 0;
+    if (b && Math.abs(b - breite) > 0.5) {
+      breite = b;
+      laufbandBauen();
+    }
   });
   if (hero) ro.observe(hero);
   if (spur) ro.observe(spur);
@@ -111,7 +133,11 @@ export function startseiteBewegung(landing: HTMLElement) {
     (es) => {
       for (const e of es) {
         if (e.target === hero) heroSicht = e.isIntersecting;
-        if (e.target === band) bandSicht = e.isIntersecting;
+        if (e.target === band) {
+          bandSicht = e.isIntersecting;
+          if (bandSicht) lb?.play();
+          else lb?.pause();
+        }
       }
       wecken();
     },
@@ -172,13 +198,13 @@ export function startseiteBewegung(landing: HTMLElement) {
         aktiv = true;
       }
     }
-    if (spur && bandSicht && breite) {
+    if (lb && bandSicht) {
       // Grundtempo + Scroll-Schwung (beim Hochscrollen läuft es kurz rückwärts)
-      lauf -= 0.45 + tempo * 0.35;
-      if (lauf <= -breite) lauf += breite;
-      if (lauf > 0) lauf -= breite;
-      spur.style.transform = `translate3d(${lauf.toFixed(2)}px,0,0)`;
-      aktiv = true; // Laufband läuft, solange es zu sehen ist
+      const r = Math.abs(tempo) > 0.02 ? 1 + (tempo * 0.35) / 0.45 : 1;
+      if (Math.abs(r - rate) > 0.02 || (r === 1 && rate !== 1)) {
+        rate = r;
+        lb.updatePlaybackRate(rate);
+      }
     }
     ruhe = aktiv ? 0 : ruhe + 1;
     if (ruhe < 3) raf = requestAnimationFrame(schritt);
@@ -196,6 +222,7 @@ export function startseiteBewegung(landing: HTMLElement) {
   aufraeumen.push(() => {
     landing.removeEventListener("scroll", gescrollt);
     if (raf) cancelAnimationFrame(raf);
+    lb?.cancel();
   });
   return () => aufraeumen.forEach((f) => f());
 }
