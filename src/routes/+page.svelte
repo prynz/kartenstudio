@@ -268,7 +268,7 @@
 		karteUhr = window.setTimeout(() => karteLaden(f), 420);
 	}
 	// Echte Karte des Orts zeichnet sich ins Poster (hero-karte.ts). Mehrere Lagen → alte blendet aus.
-	type Lage = { id: number; svg: string; vb: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string; nach?: number; weit?: boolean; text?: { titel: string; sub: string; koord: string; widmung: string } };
+	type Lage = { id: number; svg: string; vb: string; bild?: string; weg?: boolean; look: string; vars: string; marker: string; form: string; art: string; maske?: string; skizze?: string; nach?: number; weit?: boolean; text?: { titel: string; sub: string; koord: string; widmung: string } };
 	let heroKarten = $state<Lage[]>([]);
 	let heroLaedt = $state(false);
 	let karteUhr = 0;
@@ -290,7 +290,7 @@
 		return x.art === 'tinte' ? { ...x, weg: true, maske: m.tinteUrl(m.tinteAus()) } : { ...x, weg: true };
 	}
 	/** Karte holen und als neue Lage einblenden; gibt false zurück, wenn inzwischen etwas anderes gewünscht ist */
-	async function karteZeigen(schl: string, holen: (m: any, art: Uebergang, nach: number, voll: boolean) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string }>, art: { look: string; marker: string; form: string; art: Uebergang; text?: Lage['text'] }, gilt: () => boolean) {
+	async function karteZeigen(schl: string, holen: (m: any, art: Uebergang, nach: number, voll: boolean) => Promise<{ svg: string; vb: string; weit: boolean; maske?: string; skizze?: string; bild?: string }>, art: { look: string; marker: string; form: string; art: Uebergang; text?: Lage['text'] }, gilt: () => boolean) {
 		if (schl === karteSchluessel) return true;
 		karteSchluessel = schl;
 		const nr = ++karteNr;
@@ -305,7 +305,7 @@
 			const l = look(art.look);
 			// Neue Lage zuerst einhängen; die alte geht erst, wenn die neue gemalt ist (großes SVG braucht einen Moment –
 			// sonst blendet die alte schon aus, bevor die neue zu sehen ist → kurz leeres Papier)
-			lageEinhaengen(m, { id: 0, svg: k.svg, vb: k.vb, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach, weit: k.weit, text: art.text });
+			lageEinhaengen(m, { id: 0, svg: k.svg, vb: k.vb, bild: k.bild, look: l.id, vars: l.vars, marker: k.weit && art.marker === 'herz' ? '' : art.marker, form: art.form, art: art.art, maske: k.maske || '', skizze: k.skizze || '', nach, weit: k.weit, text: art.text });
 			return true;
 		} catch (e) {
 			karteSchluessel = '';
@@ -392,7 +392,11 @@
 		schauZiel = nr;
 		schauLaedt = true;
 		const s = SCHAUFENSTER[nr];
-		const ok = await karteZeigen('schau' + nr, (m, a, n, v) => m.heroKarteHg(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art: uebergang(), text: { titel: s.name.toUpperCase(), sub: s.sub, koord: `${gradMin(s.lat, 'N', 'S')}  ${gradMin(s.lon, 'O', 'W')}`, widmung: s.widmung } }, () => !heroTitel.trim() && schauZiel === nr);
+		// Beispielstädte = fertige Bilder (tests/heroschaufenster-bilder.mjs): Überblenden läuft auf der Grafikkarte,
+		// das große Karten-SVG musste der Browser bei jedem Bild neu malen (Laufband stockte). Nur andere Auftritte
+		// (?uebergang=pinsel …) zeichnen die Karte weiter live.
+		const art = uebergang();
+		const ok = await karteZeigen('schau' + nr, art === 'galerie' ? () => schauBild(nr) : (m, a, n, v) => m.heroKarteHg(m.ausschnittUm(s.lon, s.lat, s.m), a, n, v), { look: s.stil, marker: s.marker, form: s.form, art, text: { titel: s.name.toUpperCase(), sub: s.sub, koord: `${gradMin(s.lat, 'N', 'S')}  ${gradMin(s.lon, 'O', 'W')}`, widmung: s.widmung } }, () => !heroTitel.trim() && schauZiel === nr);
 		if (heroTitel.trim() || schauZiel !== nr) return;
 		schauLaedt = false;
 		if (ok) {
@@ -403,6 +407,16 @@
 			schauZiel = schauNr;
 			if (!vonHand) schauWeiter(4000);
 		}
+	}
+	const SCHAU_SIZES = '(max-width: 860px) 58vw, 30vw';
+	const schauSrcset = (nr: number) => `${asset(`startseite/schau-${nr}-700.webp` as any)} 700w, ${asset(`startseite/schau-${nr}-1200.webp` as any)} 1200w`;
+	/** Beispielbild vorladen und entschlüsseln, bevor es eingeblendet wird (sonst blendet ein leeres Bild über) */
+	async function schauBild(nr: number) {
+		const img = new Image();
+		img.sizes = SCHAU_SIZES;
+		img.srcset = schauSrcset(nr);
+		await img.decode();
+		return { svg: '', vb: '', weit: false, bild: schauSrcset(nr) };
 	}
 	/** „Dieses Poster gestalten“: Editor mit der gezeigten Stadt und ihrem Kartenstil öffnen */
 	async function schauGestalten() {
@@ -418,7 +432,7 @@
 	async function designGehe(rel = 1, ziel?: number) {
 		const t = heroTitel.trim();
 		const akt = heroKarten.findLast((x) => !x.weg);
-		if (!t || !akt) return;
+		if (!t || !akt || akt.bild) return; // Beispielbild: der eingetippte Ort lädt noch
 		const { SCHAUFENSTER, look } = await import('#lib/startseite/hero-schaufenster.ts');
 		const m = await import('#lib/startseite/hero-karte.ts');
 		if (heroTitel.trim() !== t) return;
@@ -1389,7 +1403,7 @@
 <div class="lp-h4-bild" aria-hidden="true">
 <div class="lp-h4-foto">
 <img src={asset('startseite/hero-poster-1200.webp' as any)} srcset={`${asset('startseite/hero-poster-800.webp' as any)} 800w, ${asset('startseite/hero-poster-1200.webp' as any)} 1200w, ${asset('startseite/hero-poster-1800.webp' as any)} 1800w`} sizes="(max-width: 860px) 150vw, 62vw" alt="" width="1200" height="1200" fetchpriority="high" decoding="async" />
-<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<svg class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span></span>
+<span class="lp-h4-karte" class:an={heroKarten.length > 0}>{#if heroTitel.trim() || heroKarten.length}<img class="lp-h4-papier" src={asset('startseite/hero-papier.webp' as any)} alt="" />{/if}{#each heroKarten as k (k.id)}{#if k.skizze}<svg class="lp-h4-linien lp-h4-skizze {k.form}" class:weg={k.weg} style={k.vars} viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.skizze}</svg>{/if}<span class="lp-h4-linien {k.form} {k.art}" class:weg={k.weg} style="{k.vars};{k.maske || ''}">{#if k.bild}<img class="lp-h4-lbild" srcset={k.bild} sizes={SCHAU_SIZES} alt="" />{:else}<svg class="lp-h4-lsvg" viewBox={k.vb} preserveAspectRatio="xMidYMid slice">{@html k.svg}</svg>{/if}</span>{#if k.marker === 'herz'}<svg class="lp-h4-herz {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7h2C14 6.2 15.5 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>{:else if k.marker === 'pin'}<svg class="lp-h4-herz lp-h4-pin {k.art}" class:weg={k.weg} class:voll={!k.form} style="{k.vars};--hk-nach:{k.nach || 0}s" viewBox="-1 -1 26 26"><path pathLength="1" fill-rule="evenodd" d="M12 1.5c-4.1 0-7.2 3.1-7.2 7.1 0 5.3 7.2 13.9 7.2 13.9s7.2-8.6 7.2-13.9c0-4-3.1-7.1-7.2-7.1zm0 10a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>{/if}{/each}<span class="lp-h4-ortung" class:an={heroLaedt && !!heroTitel.trim() && !heroKarten.some((x) => !x.weg)}></span></span>
 <span class="lp-h4-licht"></span>
 <span class="lp-h4-druck" bind:this={heroDruck}>{#if heroTitel.trim() || !heroKarten.some((k) => k.text)}<span class="lp-h4-satz">{#key heroPoster.titel}<b>{heroPoster.titel}</b>{/key}<i>{heroPoster.sub}</i><small>{heroPoster.koord}</small><em>{heroPoster.widmung}</em></span>{:else}{#each heroKarten as k (k.id)}{#if k.text}<span class="lp-h4-satz schau {k.art}" class:weg={k.weg}><b>{k.text.titel}</b><i>{k.text.sub}</i><small>{k.text.koord}</small><em>{k.text.widmung}</em></span>{/if}{/each}{/if}</span>
 </div>

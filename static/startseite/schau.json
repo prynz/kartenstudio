@@ -1,0 +1,34 @@
+{
+	"0": {
+		"name": "Paris",
+		"weit": false
+	},
+	"1": {
+		"name": "Barcelona",
+		"weit": false
+	},
+	"2": {
+		"name": "Berlin",
+		"weit": false
+	},
+	"3": {
+		"name": "Rom",
+		"weit": false
+	},
+	"4": {
+		"name": "New York",
+		"weit": false
+	},
+	"5": {
+		"name": "Wien",
+		"weit": false
+	},
+	"6": {
+		"name": "Amsterdam",
+		"weit": false
+	},
+	"7": {
+		"name": "Lissabon",
+		"weit": false
+	}
+}

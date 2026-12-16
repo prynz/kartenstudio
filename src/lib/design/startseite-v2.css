@@ -4302,6 +4302,19 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-herz.weg {
   opacity: 0;
 }
+/* .lp-h4-linien ist eine HTML-Hülle (kein SVG): nur so kann die Grafikkarte die Überblendung übernehmen –
+   eine Animation direkt am SVG malt der Browser bei jedem Bild neu (Laufband stockte beim Wechsel) */
+.lp-h4-lsvg,
+.lp-h4-lbild {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lp-h4-lsvg {
+  overflow: hidden;
+}
 .lp-h4-linien path {
   fill: none;
   stroke-linecap: round;
@@ -4474,11 +4487,17 @@ header:has(~ .app #landing:not(.hidden)) {
 .lp-h4-satz.galerie {
   animation: hk-galerie 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards; /* „backwards“, nicht „both“ (siehe Blende) */
 }
+/* Ein- und Ausblenden als Animation (nicht transition): Animation + Übergang auf derselben Eigenschaft kann
+   die Grafikkarte nicht übernehmen → alte Karte geht etwas später und gleich weich, alles im selben Takt */
+.lp-h4-linien.galerie,
+.lp-h4-herz.galerie,
+.lp-h4-satz.galerie {
+  transition: none;
+}
 .lp-h4-linien.galerie.weg,
 .lp-h4-herz.galerie.weg,
 .lp-h4-satz.galerie.weg {
-  /* alte Karte geht etwas später und gleich weich – Karte, Herz und Posterschrift wechseln im selben Takt */
-  transition: opacity 1.2s cubic-bezier(0.45, 0, 0.25, 1) 0.3s;
+  animation: hk-galerie-aus 1.2s cubic-bezier(0.45, 0, 0.25, 1) 0.3s both;
 }
 .lp-h4-herz.galerie {
   animation: hk-herz-ruhig 1.4s cubic-bezier(0.45, 0, 0.25, 1) backwards;
@@ -4487,10 +4506,24 @@ header:has(~ .app #landing:not(.hidden)) {
   from {
     opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hk-galerie-aus {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 @keyframes hk-herz-ruhig {
   from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 /* im Schaufenster schreibt sich der Titel nicht „unscharf“ ein, der ganze Text blendet über */
@@ -4903,7 +4936,10 @@ header:has(~ .app #landing:not(.hidden)) {
   .lp-h4-galerie,
   .lp-h4-satz,
   .lp-h4-linien.galerie,
-  .lp-h4-herz.galerie {
+  .lp-h4-herz.galerie,
+  .lp-h4-linien.galerie.weg,
+  .lp-h4-herz.galerie.weg,
+  .lp-h4-satz.galerie.weg {
     animation: none;
     transition: none;
   }
