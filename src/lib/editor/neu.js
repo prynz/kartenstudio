@@ -685,6 +685,21 @@ export function liveSync() {
 	// Kartenebene liegen auf Bruchteil-Pixeln und werden unterschiedlich gerundet – ohne diesen Rand
 	// bleibt nach einem Formatwechsel eine Pixelreihe frei und der helle Hintergrund scheint als Linie durch
 	st.boxShadow = `0 0 0 ${(3 / k).toFixed(2)}px ${fb ? fb.bg : '#ffffff'}`;
+	// Stil mit Farbverlauf (z. B. „Verlauf“): am Bildschirm färbt eine Ebene IN der Live-Karte die Linien ein
+	// (das Poster-SVG darüber kann nicht mit der Karte verrechnen); im Export übernimmt das buildSVG
+	const vl = liveStil(app.S.karte.stil).verlauf;
+	const vlAn = vl && !(app.S.karte.farben && Object.keys(app.S.karte.farben).length);
+	let vd = /** @type {HTMLDivElement|null} */ ((huelle).querySelector(':scope > .live-verlauf'));
+	if (vlAn && !vd) {
+		vd = document.createElement('div');
+		vd.className = 'live-verlauf';
+		vd.style.cssText = 'position:absolute;inset:0;pointer-events:none;mix-blend-mode:lighten;z-index:1';
+		/** @type {HTMLDivElement} */ (huelle).appendChild(vd);
+	}
+	if (vd) {
+		vd.style.display = vlAn ? '' : 'none';
+		if (vlAn) vd.style.background = `linear-gradient(to bottom right, ${vl.join(', ')})`;
+	}
 	st.width = REF + 'px';
 	st.height = h.toFixed(1) + 'px';
 	st.left = (g.mx * s).toFixed(2) + 'px';

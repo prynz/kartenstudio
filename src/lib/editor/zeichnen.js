@@ -1315,6 +1315,31 @@ export function buildSVG(forExport) {
   }
   const ink = app.S.title.color;
   o += fxSVG(g);
+  // Stil mit „Vignette“ (z. B. Stadtlichter): Karte verglüht zum Rand hin in Papierfarbe
+  const lst = liveAn() && app.S.karte && app.S.motif !== 'sterne' && app.S.motif !== 'sternbild' ? liveStil(app.S.karte.stil) : null;
+  // Stil mit Farbverlauf (z. B. „Verlauf“): dunkle Linien auf Weiß werden per „aufhellen“ eingefärbt, Weiß bleibt weiß
+  if (forExport && lst && lst.verlauf && !(app.S.karte.farben && Object.keys(app.S.karte.farben).length)) {
+    const vf = lst.verlauf;
+    o += `<defs><linearGradient id="gVerlauf" gradientUnits="userSpaceOnUse" x1="${g.mx}" y1="${g.my.toFixed(1)}" x2="${(g.mx + MW).toFixed(1)}" y2="${(g.my + g.MH).toFixed(1)}">${vf.map((c, i) => `<stop offset="${(i / (vf.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+    o += `<rect id="verlaufFarbe" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${g.MH.toFixed(1)}" fill="url(#gVerlauf)" clip-path="url(#cIn)" style="mix-blend-mode:lighten" pointer-events="none"/>`;
+  }
+  const vig = lst ? lst.vignette : '';
+  if (vig) {
+    const vcx = g.mx + MW / 2, vcy = g.my + g.MH / 2, vr = Math.hypot(MW, g.MH) / 2;
+    const vst = [[0, 0], [0.3, 0], [0.5, 0.18], [0.68, 0.55], [0.85, 0.88], [1, 1]];
+    o += `<defs><radialGradient id="gVig" gradientUnits="userSpaceOnUse" cx="${vcx.toFixed(1)}" cy="${vcy.toFixed(1)}" r="${vr.toFixed(1)}">${vst.map(([a, b]) => `<stop offset="${a}" stop-color="${vig}" stop-opacity="${b}"/>`).join('')}</radialGradient></defs>`;
+    o += `<rect id="vignette" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${g.MH.toFixed(1)}" fill="url(#gVig)" clip-path="url(#cIn)" pointer-events="none"/>`;
+  }
+  // Stil mit „Abblenden“ (z. B. Abendrot): untere Kartenhälfte läuft weich in eine dunkle Farbe aus
+  if (lst && lst.abblenden) {
+    const ab = lst.abblenden, y0 = g.my + g.MH * 0.45;
+    const weich = (/** @type {number} */ t) => t * t * (3 - 2 * t);
+    o += `<defs><linearGradient id="gAbblenden" x1="0" y1="0" x2="0" y2="1">${Array.from({ length: 9 }, (_, i) => `<stop offset="${(i / 8).toFixed(3)}" stop-color="${ab}" stop-opacity="${weich(i / 8).toFixed(3)}"/>`).join('')}</linearGradient></defs>`;
+    o += `<rect id="abblenden" x="${g.mx}" y="${y0.toFixed(1)}" width="${MW}" height="${(g.my + g.MH - y0 + 1).toFixed(1)}" fill="url(#gAbblenden)" clip-path="url(#cIn)" pointer-events="none"/>`;
+  }
+  // Stil mit Rahmenlinie um die Karte (z. B. „Nachtlimette“)
+  if (lst && lst.kartenRahmen) o += `<rect id="kartenRahmen" x="${(g.mx + 3).toFixed(1)}" y="${(g.my + 3).toFixed(1)}" width="${(MW - 6).toFixed(1)}" height="${(g.MH - 6).toFixed(1)}" fill="none" stroke="${lst.kartenRahmen}" stroke-width="5" pointer-events="none"/>`;
+
   o += leuchtenSVG(g);
   o += lupeSVG(g);
   o += einsatzSVG(g, vT(g).replace(/^translate\([^)]*\) /, ''));

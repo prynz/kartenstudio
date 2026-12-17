@@ -14,7 +14,7 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string }} LiveStil
  */
 
 /** @type {LiveStil[]} */
@@ -56,6 +56,30 @@ export const LIVE_STILE = [
 	{
 		id: 'glut', name: 'Glut', desc: 'Straßen glühen orange auf Schwarz – wie eine Stadt bei Nacht von oben.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b0907', schrift: '#f3d9a6',
 		farben: { bg: '#0b0907', gruen: '#120d09', wasser: '#1c120c', fluss: '#3a2414', haus: null, hausRand: '#2a1a10', haupt: '#ff7a2e', mittel: '#f26a1f', neben: '#a8481a', weg: '#5a2c14', bahn: '#5a2c14', grenze: '#5a2c14', hoehe: 'rgba(255,122,46,.3)', glut: '#ff6a1a', b: { haupt: 1.1, neben: 0.9, weg: 1.2, haus: 0.6 } }
+	},
+	{
+		id: 'stadtlichter', name: 'Stadtlichter', desc: 'Goldene Lichter auf Schwarz – zur Mitte hin hell, nach außen verglühend. Wie eine Stadt aus dem Flugzeug bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#050403', schrift: '#f1d79a', vignette: '#050403',
+		farben: { bg: '#050403', gruen: '#080604', wasser: '#0b0806', fluss: '#1c140a', haus: '#1f160a', hausRand: '#4a3416', haupt: '#ffdc94', mittel: '#f3bd62', neben: '#c88d3c', weg: '#5e4320', bahn: '#4a3416', grenze: '#4a3416', hoehe: 'rgba(255,210,130,.25)', glut: '#ffb648', b: { haupt: 0.8, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.7 } }
+	},
+	{
+		id: 'neon', name: 'Neon', desc: 'Violette Straßen, pinke Hauptachsen und türkises Wasser auf Nachtschwarz – Synthwave-Look.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0a0c18', schrift: '#3fe6f0',
+		farben: { bg: '#0a0c18', gruen: '#0d1020', wasser: '#0c2733', fluss: '#22d3e6', haus: null, hausRand: '#2c2358', haupt: '#ff6fb5', mittel: '#e66ad6', neben: '#8b55ff', weg: '#4a318f', bahn: '#1fb8c9', grenze: '#3b2f70', hoehe: 'rgba(139,85,255,.35)', b: { haupt: 1.15, neben: 0.95, mittel: 1.05, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'verlauf', name: 'Verlauf', desc: 'Feine Linien auf Weiß, die von Orange über Beere bis Tiefblau verlaufen.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#5a2f7a', verlauf: ['#e08a2c', '#c4506a', '#7a3290', '#2b2a8f'],
+		farben: { bg: '#ffffff', gruen: '#ffffff', wasser: '#000000', fluss: '#000000', haus: '#3a3a3a', hausRand: '#3a3a3a', haupt: '#000000', mittel: '#000000', neben: '#1a1a1a', weg: '#6a6a6a', bahn: '#2a2a2a', grenze: '#555555', hoehe: 'rgba(0,0,0,.35)', b: { haupt: 0.8, mittel: 0.75, neben: 0.7, weg: 0.9, haus: 0.5 } }
+	},
+	{
+		id: 'nachtlimette', name: 'Nachtlimette', desc: 'Olivgrüne Straßen auf dunklem Violett, Fluss und Parks leuchten limettengrün – mit feiner Rahmenlinie.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#170f2c', schrift: '#c5e83a', kartenRahmen: '#c5e83a',
+		farben: { bg: '#170f2c', gruen: '#8fb32e', wasser: '#c5e83a', fluss: '#c5e83a', haus: null, hausRand: '#33402a', haupt: '#7d9a35', mittel: '#6a8530', neben: '#4f6528', weg: '#3a4a22', bahn: '#4f6528', grenze: '#4f6528', hoehe: 'rgba(197,232,58,.3)', b: { haupt: 1.1, neben: 0.95, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'ultramarin', name: 'Ultramarin', desc: 'Hellblaue Straßen auf tiefem Ultramarin, Wasser leuchtet orange.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b1160', schrift: '#f2f4ff',
+		farben: { bg: '#0b1160', gruen: '#0e1468', wasser: '#ff6a2a', fluss: '#ff6a2a', haus: null, hausRand: '#1f2a85', haupt: '#b4cbff', mittel: '#9ab6ff', neben: '#6f8fe8', weg: '#3e55b5', bahn: '#4a62c4', grenze: '#3e55b5', hoehe: 'rgba(150,180,255,.3)', glut: '#4f78ff', b: { haupt: 1, neben: 0.9, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'abendrot', name: 'Abendrot', desc: 'Navyblaue Straßen auf Korallenrot – nach unten läuft die Karte in tiefes Nachtblau aus.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#23213a', schrift: '#f6f1ee', abblenden: '#23213a',
+		farben: { bg: '#e5534f', gruen: '#dc4d4a', wasser: '#262a48', fluss: '#262a48', haus: null, hausRand: '#c9474a', haupt: '#262a48', mittel: '#2b2f4c', neben: '#3a3550', weg: '#7a3a4a', bahn: '#3a3550', grenze: '#3a3550', hoehe: 'rgba(38,42,72,.35)', b: { haupt: 1.1, neben: 0.9, weg: 1.1, haus: 0.6 } }
 	},
 	{
 		id: 'mosaik', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
