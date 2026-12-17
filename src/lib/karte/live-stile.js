@@ -82,6 +82,26 @@ export const LIVE_STILE = [
 		farben: { bg: '#e5534f', gruen: '#dc4d4a', wasser: '#262a48', fluss: '#262a48', haus: null, hausRand: '#c9474a', haupt: '#262a48', mittel: '#2b2f4c', neben: '#3a3550', weg: '#7a3a4a', bahn: '#3a3550', grenze: '#3a3550', hoehe: 'rgba(38,42,72,.35)', b: { haupt: 1.1, neben: 0.9, weg: 1.1, haus: 0.6 } }
 	},
 	{
+		id: 'umbra', name: 'Umbra', desc: 'Warmes Sand auf dunklem Umbra – ruhig, edel, Ton in Ton. Passt zu Holz, Leinen und dunklen Wänden.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2e2925', schrift: '#e2d3b8',
+		farben: { bg: '#2e2925', gruen: '#332d28', wasser: '#3a342e', fluss: '#4a4239', haus: '#37312b', hausRand: '#4a4238', haupt: '#e2d3b8', mittel: '#c9b89a', neben: '#9a8a72', weg: '#5e5446', bahn: '#6a5f50', grenze: '#6a5f50', hoehe: 'rgba(226,211,184,.25)', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'terrakotta', name: 'Terrakotta', desc: 'Gebrannte Erde mit cremefarbenen Straßen und salbeigrünem Wasser – warm und mediterran.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3e9dc', schrift: '#9c4a2f',
+		farben: { bg: '#c2694a', gruen: '#b96244', wasser: '#8c9a7c', fluss: '#8c9a7c', haus: '#b65e40', hausRand: '#a85438', haupt: '#fbf1e4', mittel: '#f4e4d0', neben: '#e8c9b0', weg: '#d69a7c', bahn: '#e0b398', grenze: '#e0b398', hoehe: 'rgba(251,241,228,.35)', b: { haupt: 1.05, neben: 0.9, weg: 1.1, haus: 0.5 } }
+	},
+	{
+		id: 'salbei', name: 'Salbei', desc: 'Sanftes Salbeigrün mit tiefgrünen Straßen – beruhigend, natürlich, wie ein Stück Garten an der Wand.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#e9ece2', schrift: '#2c4636',
+		farben: { bg: '#d3dac8', gruen: '#c2ccb3', wasser: '#b3c4c2', fluss: '#9db3b1', haus: '#c7cfba', hausRand: '#aeb99f', haupt: '#2c4636', mittel: '#3c5746', neben: '#5d7564', weg: '#8a9b85', bahn: '#7d8f7a', grenze: '#7d8f7a', hoehe: 'rgba(44,70,54,.3)', b: { haupt: 1, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'beere', name: 'Beere', desc: 'Tiefes Beerenrot mit zartrosa Linien – romantisch, ideal für Jahrestage und Hochzeiten.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4e1a33', schrift: '#f6c9d4',
+		farben: { bg: '#4e1a33', gruen: '#561d38', wasser: '#3a1227', fluss: '#6e2a4a', haus: null, hausRand: '#6a2846', haupt: '#f8d3dc', mittel: '#eab0c0', neben: '#c77f98', weg: '#86405e', bahn: '#86405e', grenze: '#86405e', hoehe: 'rgba(248,211,220,.3)', b: { haupt: 1, neben: 0.9, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'cyanotypie', name: 'Cyanotypie', desc: 'Wie ein alter Blaudruck: weiße Linien auf Preußischblau, die Ränder dunkeln nach.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#163566', schrift: '#f1f4fa', vignette: '#0e2449',
+		farben: { bg: '#1d4078', gruen: '#21457d', wasser: '#173664', fluss: '#d9e3f2', haus: null, hausRand: '#3a5d94', haupt: '#f4f7fc', mittel: '#e3eaf5', neben: '#b9c9e2', weg: '#7f98c0', bahn: '#9fb4d6', grenze: '#9fb4d6', hoehe: 'rgba(241,244,250,.3)', glut: '#c7d6ef', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.6 } }
+	},
+	{
 		id: 'mosaik', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
 		farben: { bg: '#f1e8d8', gruen: '#1fa56b', gruenKlassen: ['grass'], wasser: '#f1e8d8', wasserRand: '#1c1c1c', fluss: '#1c1c1c', flaechen: { commercial: '#e7317a', retail: '#e7317a', industrial: '#f6b13d', railway: '#f6b13d', school: '#18a7b5', university: '#18a7b5', college: '#18a7b5', kindergarten: '#18a7b5', hospital: '#e7317a', cemetery: '#1fa56b', stadium: '#f6b13d', pitch: '#1fa56b', playground: '#f6b13d', garages: '#18a7b5' }, haus: null, hausRand: '#1c1c1c', haupt: '#1c1c1c', mittel: '#1c1c1c', neben: '#1c1c1c', weg: '#1c1c1c', bahn: '#1c1c1c', grenze: '#1c1c1c', hoehe: 'rgba(28,28,28,.3)', b: { haupt: 1.8, neben: 1.6, weg: 1.1, haus: 0.5 } }
 	},
