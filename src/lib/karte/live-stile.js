@@ -102,6 +102,38 @@ export const LIVE_STILE = [
 		farben: { bg: '#1d4078', gruen: '#21457d', wasser: '#173664', fluss: '#d9e3f2', haus: null, hausRand: '#3a5d94', haupt: '#f4f7fc', mittel: '#e3eaf5', neben: '#b9c9e2', weg: '#7f98c0', bahn: '#9fb4d6', grenze: '#9fb4d6', hoehe: 'rgba(241,244,250,.3)', glut: '#c7d6ef', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.6 } }
 	},
 	{
+		id: 'sumi', name: 'Sumi', desc: 'Tuschschwarze Linien auf Washi-Papier, Wasser in Zinnoberrot – japanisch reduziert.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f2ebdd', schrift: '#1c1a17',
+		farben: { bg: '#f2ebdd', gruen: '#e9e1cf', wasser: '#d4482f', fluss: '#d4482f', haus: '#e4dbc8', hausRand: '#c9bea8', haupt: '#1c1a17', mittel: '#2a2722', neben: '#4a453d', weg: '#8f877a', bahn: '#6e675c', grenze: '#8f877a', hoehe: 'rgba(28,26,23,.3)', b: { haupt: 1.2, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'silbernacht', name: 'Silbernacht', desc: 'Silbern schimmernde Straßen auf Anthrazit, zum Rand hin im Dunkel verlierend.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#17181b', schrift: '#e6e8ec', vignette: '#17181b',
+		farben: { bg: '#17181b', gruen: '#1b1c20', wasser: '#202329', fluss: '#3a3e46', haus: '#1f2024', hausRand: '#3a3c42', haupt: '#f2f4f7', mittel: '#cfd3da', neben: '#8e939c', weg: '#4d5058', bahn: '#5a5e66', grenze: '#5a5e66', hoehe: 'rgba(230,232,236,.25)', glut: '#c9d2e0', b: { haupt: 0.85, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'sorbet', name: 'Sorbet', desc: 'Pfirsich, Flieder und Koralle – zarte Pastelltöne, fröhlich und leicht.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbf1ea', schrift: '#d0605a',
+		farben: { bg: '#f2c4ad', gruen: '#ecc0a8', wasser: '#c9bfe6', fluss: '#b4a8dc', haus: '#efbea6', hausRand: '#e6b096', haupt: '#d95f59', mittel: '#fdf7f2', neben: '#fffaf6', weg: '#f9dccd', bahn: '#e0a48b', grenze: '#e9b39c', hoehe: 'rgba(224,112,106,.3)', b: { haupt: 1.1, mittel: 1.1, neben: 1.05, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'akademie', name: 'Akademie', desc: 'Altgold auf tiefem Oliv – wie ein Ledereinband in einer alten Bibliothek.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2f3326', schrift: '#d8bf7f',
+		farben: { bg: '#2f3326', gruen: '#343929', wasser: '#252a1f', fluss: '#4a4f38', haus: '#353a2b', hausRand: '#4a5039', haupt: '#d8bf7f', mittel: '#c8ae70', neben: '#a8955f', weg: '#6e6a48', bahn: '#6a6646', grenze: '#6a6646', hoehe: 'rgba(216,191,127,.25)', b: { haupt: 1, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'mokka', name: 'Mokka', desc: 'Cremige Linien auf warmem Mokkabraun – gemütlich wie ein Café am Nachmittag.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#efe6da', schrift: '#6b4c3b',
+		farben: { bg: '#8b6a56', gruen: '#86654f', wasser: '#5c4334', fluss: '#5c4334', haus: '#84624f', hausRand: '#7a5a47', haupt: '#f6ecdf', mittel: '#ecdccb', neben: '#cdb6a2', weg: '#a68671', bahn: '#b39684', grenze: '#b39684', hoehe: 'rgba(246,236,223,.3)', b: { haupt: 1.05, neben: 0.9, weg: 1.1, haus: 0.5 } }
+	},
+	{
+		id: 'ozean', name: 'Ozean', desc: 'Feine Linien auf Weiß, die von Türkis über Petrol bis Indigo verlaufen – wie Wasser in der Tiefe.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#1f4a6e', verlauf: ['#2fb3b0', '#1f7f9c', '#24508f', '#2d2a7a'],
+		farben: { bg: '#ffffff', gruen: '#ffffff', wasser: '#ffffff', wasserRand: '#000000', fluss: '#000000', haus: '#3a3a3a', hausRand: '#3a3a3a', haupt: '#000000', mittel: '#000000', neben: '#1a1a1a', weg: '#6a6a6a', bahn: '#2a2a2a', grenze: '#555555', hoehe: 'rgba(0,0,0,.35)', b: { haupt: 0.8, mittel: 0.75, neben: 0.7, weg: 0.9, haus: 0.5 } }
+	},
+	{
+		id: 'nebel', name: 'Nebel', desc: 'Zarte graue Linien, die zum Rand hin sanft ins Weiß verblassen – leise und elegant.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbfaf8', schrift: '#3a3d42', vignette: '#fbfaf8',
+		farben: { bg: '#fbfaf8', gruen: '#f1f2ee', wasser: '#e3e7ea', fluss: '#cfd6db', haus: '#eeeeec', hausRand: '#dcdcd8', haupt: '#3a3d42', mittel: '#55595f', neben: '#868a90', weg: '#b8bbbf', bahn: '#a9adb2', grenze: '#b8bbbf', hoehe: 'rgba(58,61,66,.25)', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'kupfer', name: 'Kupfer', desc: 'Glühendes Kupfer auf tiefem Petrol – warmes Metall trifft kühles Wasserblau.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0f2c30', schrift: '#e2a473',
+		farben: { bg: '#0f2c30', gruen: '#123236', wasser: '#0a2226', fluss: '#1d454a', haus: null, hausRand: '#21474b', haupt: '#f0b17e', mittel: '#d98f5c', neben: '#a8673f', weg: '#5a4232', bahn: '#5a4232', grenze: '#3a5a5c', hoehe: 'rgba(226,164,115,.3)', glut: '#e0884a', b: { haupt: 0.9, mittel: 0.9, neben: 0.95, weg: 1.1, haus: 0.6 } }
+	},
+	{
 		id: 'mosaik', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
 		farben: { bg: '#f1e8d8', gruen: '#1fa56b', gruenKlassen: ['grass'], wasser: '#f1e8d8', wasserRand: '#1c1c1c', fluss: '#1c1c1c', flaechen: { commercial: '#e7317a', retail: '#e7317a', industrial: '#f6b13d', railway: '#f6b13d', school: '#18a7b5', university: '#18a7b5', college: '#18a7b5', kindergarten: '#18a7b5', hospital: '#e7317a', cemetery: '#1fa56b', stadium: '#f6b13d', pitch: '#1fa56b', playground: '#f6b13d', garages: '#18a7b5' }, haus: null, hausRand: '#1c1c1c', haupt: '#1c1c1c', mittel: '#1c1c1c', neben: '#1c1c1c', weg: '#1c1c1c', bahn: '#1c1c1c', grenze: '#1c1c1c', hoehe: 'rgba(28,28,28,.3)', b: { haupt: 1.8, neben: 1.6, weg: 1.1, haus: 0.5 } }
 	},
