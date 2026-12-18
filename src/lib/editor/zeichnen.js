@@ -20,7 +20,7 @@ import { wolkeSVG } from '../themen/wolke.js';
 import { inkColor } from '../themen/designs.js';
 import { formOk, formPfad, textForm } from './silhouette.js';
 import { coverSVG, plaketteSVG, himmelSVG } from '../themen/sunset.js';
-import { einsatzSVG, absatzSVG, fokusSVG, lupeSVG, gitterSVG, kompassSVG, tabelleSVG, steckbriefSVG, kastenSVG, leuchtenSVG } from '../themen/layouts.js';
+import { einsatzSVG, absatzSVG, fokusSVG, lupeSVG, gitterSVG, kompassSVG, masseSVG, schriftfeldSVG, tabelleSVG, steckbriefSVG, kastenSVG, leuchtenSVG } from '../themen/layouts.js';
 import { multiKey, multiOn, multiSVG } from './mehrere.js';
 import { routeSVG, routeStrich } from './route.js';
 import { contours, reliefBild } from '../karte/hoehen.js';
@@ -1339,6 +1339,14 @@ export function buildSVG(forExport) {
   }
   // Stil mit Rahmenlinie um die Karte (z. B. „Nachtlimette“)
   if (lst && lst.kartenRahmen) o += `<rect id="kartenRahmen" x="${(g.mx + 3).toFixed(1)}" y="${(g.my + 3).toFixed(1)}" width="${(MW - 6).toFixed(1)}" height="${(g.MH - 6).toFixed(1)}" fill="none" stroke="${lst.kartenRahmen}" stroke-width="5" pointer-events="none"/>`;
+  // Stil mit Millimeterraster (z. B. „Blaupause“): feines + grobes Raster über das ganze Blatt, unter dem Text
+  if (lst && lst.raster) {
+    const st = g.W / 60;
+    let fein = '', grob = '';
+    for (let i = 1; i * st < g.W; i++) (i % 5 ? (fein += `M${(i * st).toFixed(1)} 0V${g.H.toFixed(1)}`) : (grob += `M${(i * st).toFixed(1)} 0V${g.H.toFixed(1)}`));
+    for (let i = 1; i * st < g.H; i++) (i % 5 ? (fein += `M0 ${(i * st).toFixed(1)}H${g.W.toFixed(1)}`) : (grob += `M0 ${(i * st).toFixed(1)}H${g.W.toFixed(1)}`));
+    o += `<g id="raster" fill="none" stroke="${lst.raster}" clip-path="url(#cOut)" pointer-events="none"><path d="${fein}" stroke-opacity=".07" stroke-width=".8"/><path d="${grob}" stroke-opacity=".16" stroke-width="1.3"/></g>`;
+  }
 
   o += leuchtenSVG(g);
   o += lupeSVG(g);
@@ -1383,7 +1391,7 @@ export function buildSVG(forExport) {
   if (f.w > 0) o += `<rect id="rahmen" x="${f.w / 2}" y="${f.w / 2}" width="${(g.W - f.w).toFixed(1)}" height="${(g.H - f.w).toFixed(1)}" rx="${R}" ry="${R}" fill="none" stroke="${f.color}" stroke-width="${f.w}"/>`;
   const typo = g.L.kind === 'typo' || g.L.kind === 'steckbrief' || g.L.kind === 'kasten' || g.L.kind === 'cover' || g.L.kind === 'plakette';
   if (g.L.kind === 'typo') o += typoSVG(g);
-  o += steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + coverSVG(g) + plaketteSVG(g);
+  o += steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + masseSVG(g) + schriftfeldSVG(g) + coverSVG(g) + plaketteSVG(g);
   // Ausrichtung (Text-Layouts „Ecke“): links/rechts mit festem Abstand zum Kartenrand, sonst mittig
   const ausr = g.L.ausr || 'mitte';
   const rand = g.L.buendig ? 0 : Math.max(56, g.p + 40);
@@ -1403,7 +1411,7 @@ export function buildSVG(forExport) {
     }
     // Lange Namen (z. B. „Rothenburg ob der Tauber“) automatisch verkleinern, damit sie ins Poster passen
     const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
-    o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
+    o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" ${k === 'title' && g.L.umriss ? `fill="none" stroke="${g.L.titelFarbe || t.color}" stroke-width="${Math.max(1.2, fs * 0.028).toFixed(2)}" stroke-linejoin="round"` : `fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"`}${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
   });
   // Kräftiger Balken direkt unter der Karte (Text-Layout „Mit Balken“), in Schriftfarbe
   if (g.L.balken && g.L.kind === 'below') o += `<rect class="karten-balken" x="${g.mx.toFixed(2)}" y="${(g.my + g.MH).toFixed(2)}" width="${MW}" height="${g.L.balken}" fill="${app.S.title.color}"/>`;

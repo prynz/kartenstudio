@@ -17,7 +17,7 @@
  *   foot?: 'tabelle',   // Info-Leiste mit 4 Feldern unter der Karte
  *   fokus?: number,     // farbige Fläche unter den Straßen (Radius relativ zur Karte)
  *   lupe?: number,      // hervorgehobener Kreis, außen gedämpft (Radius relativ zur Karte)
- *   lupeStrich?: boolean, gitter?: boolean, kompass?: boolean|'unten',
+ *   lupeStrich?: boolean, gitter?: boolean, kompass?: boolean|'unten'|'rose', umriss?: boolean, masse?: boolean, schriftfeld?: boolean,
  *   fokusForm?: 'fleck'|'kreis'|'herz'|'raute', typoStil?: 'voll'|'umriss'|'schnitt', typoSchrift?: string, typoZeilen?: number,
  *   oben?: boolean, fadeFarbe?: string, titelFarbe?: string, subFarbe?: string, kontur?: string, himmel?: boolean|'album',
  *   bezirk?: boolean, absatz?: boolean, ohneSub?: boolean, koordFarbe?: string, koordKurz?: boolean,
@@ -114,6 +114,15 @@ export const DESIGNS = {
 		title: { size: 92, ls: 0, font: 'SgXB' },
 		sub: { size: 28, ls: 0, font: 'SgMD' },
 		gap: 14
+	},
+	// Bauplan: Titel als Umriss über der Karte, Maßlinien mit echter Länge, Kompassrose und Schriftfeld
+	'tl-bauplan': {
+		name: 'Bauplan', desc: 'Wie eine technische Zeichnung: Titel als Umriss, Maßlinien mit echter Länge, Kompassrose und Schriftfeld.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 68 },
+		lay: { kind: 'top', textPad: 58, umriss: true, masse: true, kompass: 'rose', schriftfeld: true, coords: false },
+		title: { size: 96, ls: 14, font: 'SgXB' },
+		sub: { size: 22, ls: 9, font: 'SgMD' },
+		gap: 20
 	},
 	poster: {
 		name: 'Poster',

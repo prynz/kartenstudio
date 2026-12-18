@@ -23,7 +23,8 @@ export const TEXT_LAYOUTS = [
 	{ k: 'tl-oben', name: 'Oben auf der Karte', karte: [0, 0, 30, 40], text: [[7, 4, 16, 2.6], [10, 7.6, 10, 1.4]], schein: 'oben' },
 	{ k: 'tl-ecke-or', name: 'Ecke oben rechts', karte: [0, 0, 30, 40], text: [[12, 3.5, 15, 4.2], [18, 9, 9, 1.4]], schein: 'or' },
 	{ k: 'tl-ecke-ol', name: 'Ecke oben links', karte: [0, 0, 30, 40], text: [[3, 3.5, 15, 4.2], [3, 9, 9, 1.4]], schein: 'ol' },
-	{ k: 'tl-ecke-ul', name: 'Ecke unten links', karte: [0, 0, 30, 40], text: [[3, 30.5, 14, 3.8], [3, 35.4, 9, 1.4]], schein: 'ul' }
+	{ k: 'tl-ecke-ul', name: 'Ecke unten links', karte: [0, 0, 30, 40], text: [[3, 30.5, 14, 3.8], [3, 35.4, 9, 1.4]], schein: 'ul' },
+	{ k: 'tl-bauplan', name: 'Bauplan', karte: [4, 10, 22, 27], text: [[7, 3, 16, 3], [10, 6.8, 10, 1.2], [4, 8.6, 22, 0.3], [2.6, 10, 0.3, 27], [5, 32, 7, 3.4]] }
 ];
 
 /** Skizze eines Layouts @param {typeof TEXT_LAYOUTS[number]} L */

@@ -13,6 +13,7 @@ import { coordText, passendeGroesse } from '../editor/zeichnen.js';
 import { dms, viewCenterLL } from '../editor/seitenleiste.js';
 import { multiOn } from '../editor/mehrere.js';
 import { lum } from './designs.js';
+import { paper } from '../editor/druck.js';
 
 const FARBE = /^#[0-9a-f]{3,8}$/i;
 const f1 = (n) => (+n).toFixed(1);
@@ -124,6 +125,7 @@ export function gitterSVG(g) {
 /** Kleiner Kompass (Kreis mit Nordstrich) oben rechts – für das Dossier-Design */
 export function kompassSVG(g) {
 	if (!g.L.kompass) return '';
+	if (g.L.kompass === 'rose') return kompassRose(g);
 	const unten = g.L.kompass === 'unten';
 	const y = unten ? g.H - g.sw - 40 : g.sw + 58,
 		x = unten ? g.W / 2 : g.W - g.sw - 58,
@@ -509,4 +511,98 @@ export function absatzSVG(g) {
 		.slice(0, 4)
 		.map((l, i) => `<text x="${f1(g.W / 2)}" y="${f1(g.sw + 46 + i * fs * 1.75)}">${esc(l)}</text>`)
 		.join('')}</g>`;
+}
+
+
+/* ---------- Bauplan: Kompassrose, Bemaßung, Schriftfeld ---------- */
+/** Kompassrose unten rechts auf der Karte (Strahlen halb gefüllt, halb Umriss) */
+function kompassRose(g) {
+	const c = app.S.title.color,
+		bg = papier(app.S),
+		r = 40,
+		x = g.mx + MW - r - 34,
+		y = g.my + g.MH - r - 40;
+	const strahl = (w, l, b) => {
+		const a = (w * Math.PI) / 180,
+			sx = Math.sin(a),
+			sy = -Math.cos(a),
+			px = Math.cos(a) * b,
+			py = Math.sin(a) * b;
+		const s = `${f1(x + sx * l)} ${f1(y + sy * l)}`;
+		return `<path d="M${f1(x)} ${f1(y)}L${s}L${f1(x + px)} ${f1(y + py)}Z" fill="${c}"/><path d="M${f1(x)} ${f1(y)}L${s}L${f1(x - px)} ${f1(y - py)}Z" fill="none"/>`;
+	};
+	let o = `<g id="kompass" class="kompass-rose" stroke="${c}" stroke-width="1.3" stroke-linejoin="round">`;
+	o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r + 12}" fill="${bg}" fill-opacity=".82" stroke="none"/>`;
+	o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="none" stroke-opacity=".55"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${r - 5}" fill="none" stroke-opacity=".35" stroke-dasharray="1.5 3.2"/>`;
+	for (const w of [45, 135, 225, 315]) o += strahl(w, r * 0.62, 5);
+	for (const w of [0, 90, 180, 270]) o += strahl(w, r * 1.08, 7.5);
+	o += `<text x="${f1(x)}" y="${f1(y - r - 18)}" text-anchor="middle" font-family="SgMD" font-size="15" letter-spacing="1" fill="${c}" stroke="none">N</text>`;
+	return o + '</g>';
+}
+
+/** Bemaßung: Maßlinien mit Pfeilen und echter Länge oben und links an der Karte */
+export function masseSVG(g) {
+	if (!g.L.masse || !karteMotiv()) return '';
+	const m = sichtMeter();
+	if (!m) return '';
+	const c = app.S.title.color,
+		fs = 14,
+		ab = 26,
+		pf = 9;
+	const breit = (t) => t.length * fs * 0.62 + 18;
+	const pfeil = (x, y, dx, dy) => `<path d="M${f1(x)} ${f1(y)}L${f1(x - dx * pf - dy * 3.4)} ${f1(y - dy * pf - dx * 3.4)}L${f1(x - dx * pf + dy * 3.4)} ${f1(y - dy * pf + dx * 3.4)}Z" fill="${c}" stroke="none"/>`;
+	let o = `<g id="masse" stroke="${c}" stroke-width="1.2" fill="none" font-family="SgMD" font-size="${fs}" letter-spacing="1.5">`;
+	o += `<rect x="${f1(g.mx)}" y="${f1(g.my)}" width="${MW}" height="${f1(g.MH)}" stroke-opacity=".7"/>`;
+	// oben: Breite
+	const tB = km(m), y = g.my - ab, x0 = g.mx, x1 = g.mx + MW, xm = (x0 + x1) / 2, hb = breit(tB) / 2;
+	o += `<path d="M${f1(x0)} ${f1(g.my - 6)}V${f1(y - 8)}M${f1(x1)} ${f1(g.my - 6)}V${f1(y - 8)}M${f1(x0)} ${f1(y)}H${f1(xm - hb)}M${f1(xm + hb)} ${f1(y)}H${f1(x1)}" stroke-opacity=".85"/>`;
+	o += pfeil(x0, y, -1, 0) + pfeil(x1, y, 1, 0);
+	o += `<text x="${f1(xm)}" y="${f1(y + fs * 0.36)}" text-anchor="middle" fill="${c}" stroke="none">${tB}</text>`;
+	// links: Höhe
+	const tH = km((m * g.MH) / MW), x = g.mx - ab, y0 = g.my, y1 = g.my + g.MH, ym = (y0 + y1) / 2, hh = breit(tH) / 2;
+	o += `<path d="M${f1(g.mx - 6)} ${f1(y0)}H${f1(x - 8)}M${f1(g.mx - 6)} ${f1(y1)}H${f1(x - 8)}M${f1(x)} ${f1(y0)}V${f1(ym - hh)}M${f1(x)} ${f1(ym + hh)}V${f1(y1)}" stroke-opacity=".85"/>`;
+	o += pfeil(x, y0, 0, -1) + pfeil(x, y1, 0, 1);
+	o += `<text transform="translate(${f1(x + fs * 0.36)} ${f1(ym)}) rotate(-90)" text-anchor="middle" fill="${c}" stroke="none">${tH}</text>`;
+	return o + '</g>';
+}
+
+/** Ungefährer Maßstab des Drucks („1 : 25 000“) */
+function massstab(g) {
+	const m = sichtMeter(),
+		P = paper(app.S);
+	if (!m || !P) return '';
+	const n = m / (((P.w / 100) * MW) / g.W);
+	const e = Math.pow(10, Math.floor(Math.log10(n)) - 1);
+	return '1 : ' + (Math.round(n / e) * e).toLocaleString('de-DE');
+}
+
+/** Schriftfeld wie auf einer technischen Zeichnung, unten links auf der Karte */
+export function schriftfeldSVG(g) {
+	if (!g.L.schriftfeld || !karteMotiv()) return '';
+	const S = app.S,
+		c = S.title.color,
+		bg = papier(S);
+	const [lon, lat] = viewCenterLL();
+	const zeilen = [
+		['Objekt', (S.title.on && S.title.text) || S.sub.text || ''],
+		['Lage', `${dms(lat, 'N', 'S')}  ${dms(lon, 'O', 'W')}`],
+		['Maßstab', massstab(g) || '–']
+	].filter((z) => z[1]);
+	const w = Math.min(330, MW * 0.4),
+		zh = 44,
+		h = zeilen.length * zh,
+		x = g.mx + 30,
+		y = g.my + g.MH - 30 - h;
+	let o = `<g id="schriftfeld" font-family="SgMD">`;
+	o += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${bg}" fill-opacity=".9" stroke="${c}" stroke-width="1.6"/>`;
+	zeilen.forEach(([k, v], i) => {
+		const yy = y + i * zh;
+		if (i) o += `<line x1="${f1(x)}" x2="${f1(x + w)}" y1="${f1(yy)}" y2="${f1(yy)}" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`;
+		o += `<text x="${f1(x + 12)}" y="${f1(yy + 15)}" font-size="9.5" letter-spacing="2" fill="${c}" fill-opacity=".7">${esc(k.toUpperCase())}</text>`;
+		const t = String(v).length > 30 ? String(v).slice(0, 29) + '…' : String(v);
+		o += `<text x="${f1(x + 12)}" y="${f1(yy + 35)}" font-size="${i ? 15 : 17}" letter-spacing="${i ? 0.6 : 2}" fill="${c}">${esc(i ? t : t.toUpperCase())}</text>`;
+	});
+	o += `<line x1="${f1(x + w - 64)}" x2="${f1(x + w - 64)}" y1="${f1(y)}" y2="${f1(y + zh)}" stroke="${c}" stroke-opacity=".6" stroke-width="1"/>`;
+	o += `<text x="${f1(x + w - 32)}" y="${f1(y + 15)}" text-anchor="middle" font-size="9.5" letter-spacing="2" fill="${c}" fill-opacity=".7">BLATT</text><text x="${f1(x + w - 32)}" y="${f1(y + 35)}" text-anchor="middle" font-size="17" fill="${c}">01</text>`;
+	return o + '</g>';
 }

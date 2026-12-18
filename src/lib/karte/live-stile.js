@@ -14,7 +14,7 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string, raster?: string }} LiveStil
  */
 
 /** Kategorien der gezeichneten Stile (Reihenfolge = Anzeige im Editor) */
@@ -106,6 +106,10 @@ export const LIVE_STILE = [
 	{
 		id: 'beere', gruppe: 'farbig', name: 'Beere', desc: 'Tiefes Beerenrot mit zartrosa Linien – romantisch, ideal für Jahrestage und Hochzeiten.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4e1a33', schrift: '#f6c9d4',
 		farben: { bg: '#4e1a33', gruen: '#561d38', wasser: '#3a1227', fluss: '#6e2a4a', haus: null, hausRand: '#6a2846', haupt: '#f8d3dc', mittel: '#eab0c0', neben: '#c77f98', weg: '#86405e', bahn: '#86405e', grenze: '#86405e', hoehe: 'rgba(248,211,220,.3)', b: { haupt: 1, neben: 0.9, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'blaupause', gruppe: 'effekte', name: 'Blaupause', desc: 'Weiße Linien auf Bauplan-Blau mit feinem Millimeterraster – am schönsten mit dem Text-Layout „Bauplan“.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#1f4f8f', schrift: '#ffffff', raster: '#ffffff',
+		farben: { bg: '#1f4f8f', gruen: '#23558f', wasser: '#2b63a6', wasserRand: '#cfe0f5', fluss: '#cfe0f5', haus: null, hausRand: '#6f97c9', haupt: '#ffffff', mittel: '#eef4fc', neben: '#bcd2ee', weg: '#87a8d3', bahn: '#a9c3e6', grenze: '#a9c3e6', hoehe: 'rgba(255,255,255,.3)', b: { haupt: 0.9, neben: 0.8, weg: 0.9, haus: 0.6 } }
 	},
 	{
 		id: 'cyanotypie', gruppe: 'effekte', name: 'Cyanotypie', desc: 'Wie ein alter Blaudruck: weiße Linien auf Preußischblau, die Ränder dunkeln nach.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#163566', schrift: '#f1f4fa', vignette: '#0e2449',
