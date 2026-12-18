@@ -316,9 +316,10 @@ body.av-an .poster-mass {
 	inset: 0;
 }
 .av-unscharf {
-	filter: blur(0.5cqw);
-	-webkit-mask-image: radial-gradient(60% 52% at 50% 50%, transparent 55%, #000 100%);
-	mask-image: radial-gradient(60% 52% at 50% 50%, transparent 55%, #000 100%);
+	/* leichte Schärfentiefe wie bei einem Makrofoto – nur ganz außen, damit es nicht wie ein Fehler wirkt */
+	filter: blur(0.28cqw);
+	-webkit-mask-image: radial-gradient(70% 62% at 50% 50%, transparent 70%, #000 100%);
+	mask-image: radial-gradient(70% 62% at 50% 50%, transparent 70%, #000 100%);
 }
 
 /* Rahmenecke */

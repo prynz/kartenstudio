@@ -605,6 +605,8 @@ let huelle = null;
 let laedt = false;
 let pr = 0;
 let stilKey = '';
+/** Stil, der zuletzt wirklich an die Live-Karte übergeben wurde (setStyle läuft verzögert) */
+let stilGesetzt = '';
 /** @type {any} */
 let karteLib = null;
 
@@ -631,6 +633,7 @@ async function starten() {
 		pr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 		const o = karteOpt();
 		stilKey = JSON.stringify([o, details(), kartenQuelle(app.DATA.center).url, marken()]);
+		stilGesetzt = stilKey;
 		karte = new lib.Map({
 			container: huelle,
 			style: await stilKomplett(lib),
@@ -689,7 +692,7 @@ export function liveSync() {
 	// (das Poster-SVG darüber kann nicht mit der Karte verrechnen); im Export übernimmt das buildSVG
 	const vl = liveStil(app.S.karte.stil).verlauf;
 	const vlAn = vl && !(app.S.karte.farben && Object.keys(app.S.karte.farben).length);
-	let vd = /** @type {HTMLDivElement|null} */ ((huelle).querySelector(':scope > .live-verlauf'));
+	let vd = /** @type {HTMLDivElement|null} */ (/** @type {HTMLDivElement} */ (huelle).querySelector(':scope > .live-verlauf'));
 	if (vlAn && !vd) {
 		vd = document.createElement('div');
 		vd.className = 'live-verlauf';
@@ -724,7 +727,10 @@ export function liveSync() {
 		stilKey = sk;
 		stilKomplett(karteLib)
 			.then((st) => {
-				if (karte && stilKey === sk) karte.setStyle(st);
+				if (karte && stilKey === sk) {
+					karte.setStyle(st);
+					stilGesetzt = sk;
+				}
 			})
 			.catch((e) => console.warn('Kartenstil', e));
 	}
@@ -843,6 +849,50 @@ function karte2Schluessel() {
 	return [K.lay, v.cx.toFixed(3), v.cy.toFixed(3), v.z.toFixed(5)].join(',');
 }
 
+/**
+ * Kartenbild direkt aus der Live-Karte am Bildschirm – sie ist schon fertig gezeichnet, also fast ohne
+ * Rechenzeit (für kleine Vorschaubilder wie die Ansichten-Leiste). Wartet, bis der aktuelle Stil und alle
+ * Kacheln da sind. null, wenn das nicht geht (dann normal rechnen).
+ * @returns {Promise<{ key: string, px: number, url: string } | null>}
+ */
+export function karteBildLive() {
+	if (!karte || !huelle || !liveAn() || karte2Aktiv()) return Promise.resolve(null);
+	const key = bildKey();
+	if (BILD && BILD.key === key) return Promise.resolve(BILD);
+	return new Promise((ok) => {
+		let fertig = false;
+		const ende = (/** @type {any} */ b) => {
+			if (fertig) return;
+			fertig = true;
+			ok(b);
+		};
+		setTimeout(() => ende(null), 6000);
+		const pruefen = () => {
+			if (fertig) return;
+			if (bildKey() !== key) return ende(null);
+			// Stil noch nicht gesetzt oder Kacheln laden noch → auf den nächsten Ruhezustand warten
+			if (stilGesetzt !== stilKey || !karte.isStyleLoaded() || !karte.loaded()) {
+				karte.once('idle', () => setTimeout(pruefen, 30));
+				return;
+			}
+			karte.once('render', () => {
+				try {
+					if (bildKey() !== key) return ende(null);
+					const c = karte.getCanvas();
+					if (!c.width || !c.height) return ende(null);
+					const b = { key, px: c.width, url: c.toDataURL('image/jpeg', 0.92) };
+					if (!BILD || BILD.key !== key || BILD.px < b.px) BILD = b;
+					ende(BILD);
+				} catch {
+					ende(null);
+				}
+			});
+			karte.triggerRepaint();
+		};
+		pruefen();
+	});
+}
+
 /** Zuletzt gerechnetes Kartenbild, falls es zur aktuellen Ansicht passt (für buildSVG(true)) */
 export function karteBildAktuell() {
 	return BILD && BILD.key === bildKey() ? BILD : null;
@@ -900,6 +950,9 @@ function eingabe2(lib) {
  */
 async function malen(E, lib, pxW) {
 	const { w: bw, h, c, welt, mx, my } = E;
+	// Kleine Bilder (ein Stück, z. B. Ansichten-Leiste) über eine wiederverwendete unsichtbare Karte:
+	// spart Aufbau, Stil-Laden und Kachel-Entpacken – Stilwechsel sind so in Bruchteilen fertig.
+	if (pxW <= 2400 && (pxW / REF) * Math.max(bw, h) <= 3600) return malenSchnell(E, lib, pxW);
 	const dichte = pxW / REF; // Pixeldichte gegenüber der Bezugsbreite
 	const W = Math.round(bw * dichte),
 		H = Math.round(h * dichte);
@@ -959,6 +1012,85 @@ async function malen(E, lib, pxW) {
 		} catch {}
 		div.remove();
 		ziel.width = ziel.height = 1;
+	}
+}
+
+/** Wiederverwendete unsichtbare Karte für kleine Bilder @type {{ m: any, div: HTMLElement, w: number, h: number, d: number } | null} */
+let VK = null;
+let VK_SPERRE = Promise.resolve();
+
+/** Wie malen(), aber in EINEM Stück über die gemerkte Karte (nacheinander, nie gleichzeitig) @param {ReturnType<typeof eingabe>} E @param {any} lib @param {number} pxW */
+async function malenSchnell(E, lib, pxW) {
+	const vorher = VK_SPERRE;
+	/** @type {() => void} */
+	let frei = () => {};
+	VK_SPERRE = new Promise((r) => (frei = () => r(undefined)));
+	await vorher;
+	try {
+		const { w: bw, h, c } = E;
+		const d = pxW / REF;
+		const w = Math.ceil(bw),
+			hh = Math.ceil(h);
+		const stil = await E.stil;
+		const fertig = (/** @type {any} */ m) =>
+			new Promise((ok, nein) => {
+				const t = setTimeout(() => nein(new Error('Zeitüberschreitung beim Kartenrechnen')), 60000);
+				m.once('idle', () => {
+					clearTimeout(t);
+					ok(undefined);
+				});
+				m.triggerRepaint();
+			});
+		if (VK && (VK.w !== w || VK.h !== hh || Math.abs(VK.d - d) > 1e-6)) {
+			try {
+				VK.m.remove();
+			} catch {}
+			VK.div.remove();
+			VK = null;
+		}
+		if (!VK) {
+			const div = document.createElement('div');
+			div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${hh}px;pointer-events:none`;
+			document.body.appendChild(div);
+			const m = new lib.Map({
+				container: div,
+				style: stil,
+				center: c.center,
+				zoom: c.zoom,
+				interactive: false,
+				attributionControl: false,
+				fadeDuration: 0,
+				pixelRatio: d,
+				renderWorldCopies: false,
+				maxCanvasSize: [4096, 4096],
+				canvasContextAttributes: { preserveDrawingBuffer: true }
+			});
+			VK = { m, div, w, h: hh, d };
+		} else {
+			VK.m.setStyle(stil, { diff: true });
+			VK.m.jumpTo({ center: c.center, zoom: c.zoom });
+		}
+		const m = VK.m;
+		try {
+			await fertig(m);
+		} catch (e) {
+			try {
+				m.remove();
+			} catch {}
+			VK && VK.div.remove();
+			VK = null;
+			throw e;
+		}
+		const src = m.getCanvas();
+		const ziel = document.createElement('canvas');
+		ziel.width = Math.round(bw * d);
+		ziel.height = Math.round(h * d);
+		/** @type {CanvasRenderingContext2D} */ (ziel.getContext('2d')).drawImage(src, 0, 0);
+		const url = ziel.toDataURL('image/jpeg', 0.92);
+		ziel.width = ziel.height = 1;
+		return { url, px: Math.round(bw * d) };
+	} finally {
+		frei();
 	}
 }
 

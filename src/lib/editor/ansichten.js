@@ -8,7 +8,7 @@ import { app } from './app.js';
 import { istNeu } from './modus.js';
 import { alsBild, buildSVG, geo } from './zeichnen.js';
 import { product, FRAMES, wallScene } from './mockup.js';
-import { liveAn, karteBild, karteBildAktuell } from './neu.js';
+import { liveAn, karteBild, karteBildLive } from './neu.js';
 import { folieVon, kanteVon } from '../shop/katalog.js';
 import { paperOrFree } from './druck.js';
 import { leinwandHTML, leinwand3dBinden } from './leinwand3d.js';
@@ -41,7 +41,10 @@ export function leinwandDaten() {
 
 /** Posterbild holen (für das 3D-Fenster im Bereich Fertig) */
 export async function posterBild() {
-	if (schluessel() !== bildKey || !url) await bildRechnen();
+	if (schluessel() !== bildKey || !url) {
+		await bildRechnen();
+		while (laeuft) await new Promise((r) => setTimeout(r, 60));
+	}
 	return url;
 }
 
@@ -54,7 +57,6 @@ let leiste = null,
 	buehne = null,
 	url = '',
 	bildKey = '',
-	lauf = 0,
 	timer = 0,
 	szKey = '';
 
@@ -64,39 +66,116 @@ function sichtbar() {
 	return istNeu() && !!app.DATA && !!app.S && B.contains('wiz-on') && !B.contains('mk-on');
 }
 
-/** Schlüssel des Posterbilds: alles außer der Produktwahl (+ Folie, + Stand der Kartenberechnung) */
+/** Schlüssel des Posterbilds: alles außer der Produktwahl (+ Folie) */
 function schluessel() {
 	const { product: _p, ...rest } = app.S;
-	return JSON.stringify([rest, folieVon(product(app.S)), app.DATA && app.DATA.place, (karteBildAktuell() || { px: 0 }).px]);
+	return JSON.stringify([rest, folieVon(product(app.S)), app.DATA && app.DATA.place]);
+}
+
+// Zwei Bilder: ein schnelles kleines für die Leiste (gleich nach jeder Änderung) und – nur wenn eine
+// große Ansicht offen ist – ein scharfes in der Größe, in der das Poster dort wirklich erscheint
+// (Nah/Detail/Ecke zeigen das Poster mehrfach vergrößert; ein kleines Bild wirkte dort verschwommen).
+const KLEIN = 1000;
+const GROSS_MAX = 4200;
+/** Wie breit das Poster in der großen Ansicht ist – Anteil an der Bühnenbreite */
+const ANTEIL = { film: 1.2, rahmen: 0.5, nah: 0.95, detail: 1.65, ecke: 1.5, raum: 0.45, leinwand: 0.6 };
+let gross = '',
+	grossKey = '',
+	grossPx = 0,
+	laeuft = false,
+	nochmal = false;
+
+/** Nötige Bildbreite für die offene große Ansicht (0 = keine) */
+function zielPx() {
+	const id = app.ansicht;
+	if (!id || id === 'live' || !buehne) return 0;
+	const w = buehne.clientWidth || 1000;
+	const dpr = Math.min(window.devicePixelRatio || 1, 2);
+	return Math.round(Math.min(GROSS_MAX, w * (ANTEIL[id] || 1) * dpr));
+}
+
+function grossDa() {
+	return !!gross && grossKey === bildKey;
 }
 
 function setzeBilder() {
 	if (!url) return;
-	document.querySelectorAll('.av-img').forEach((el) => el.getAttribute('src') !== url && el.setAttribute('src', url));
+	const g = grossDa() ? gross : url;
+	document.querySelectorAll('.av-img').forEach((el) => {
+		const ziel = buehne && buehne.contains(el) ? g : url;
+		if (el.getAttribute('src') !== ziel) el.setAttribute('src', ziel);
+	});
 	document.querySelectorAll('.av-lade').forEach((el) => el.classList.remove('av-lade'));
 }
 
+/** Posterbild in Breite w (Bildpunkte), Kartenbild vorher passend gerechnet */
+async function posterRechnen(w) {
+	if (liveAn()) {
+		// kleines Bild: Karte direkt von der Live-Vorschau übernehmen (schon gezeichnet), sonst rechnen
+		const b = w <= KLEIN ? await karteBildLive().catch(() => null) : null;
+		if (!b) await karteBild(Math.min(GROSS_MAX, w)).catch(() => null);
+	}
+	// w = Breite des Posterbilds (die Szenen geben die Posterbreite vor, nicht die lange Seite)
+	const breite = w;
+	return alsBild(buildSVG(true), breite);
+}
+
+function weg(u) {
+	if (u) setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+
 async function bildRechnen() {
-	const n = ++lauf;
+	// nie zwei Rechnungen gleichzeitig (jede braucht eine unsichtbare Karte) – danach den neuesten Stand
+	if (laeuft) {
+		nochmal = true;
+		return;
+	}
+	laeuft = true;
 	try {
-		// Stadtkarte: Kartenbild in guter Auflösung (für Nahaufnahmen) – einmal je Ausschnitt
-		if (liveAn()) await karteBild(1600).catch(() => null);
-		if (n !== lauf) return;
-		const key = schluessel();
-		if (key === bildKey && url) return setzeBilder();
-		const g = geo();
-		const lang = 1600;
-		const w = Math.round(g.W >= g.H ? lang : (lang * g.W) / g.H);
-		const u = await alsBild(buildSVG(true), w);
-		if (n !== lauf) return URL.revokeObjectURL(u);
-		const alt = url;
-		url = u;
-		bildKey = key;
-		setzeBilder();
-		if (alt) setTimeout(() => URL.revokeObjectURL(alt), 1500);
+		for (let runde = 0; runde < 4; runde++) {
+			const key = schluessel();
+			if (key !== bildKey || !url) {
+				const u = await posterRechnen(KLEIN);
+				if (schluessel() !== key) {
+					URL.revokeObjectURL(u);
+					continue;
+				}
+				weg(url);
+				url = u;
+				bildKey = key;
+				setzeBilder();
+			}
+			const ziel = zielPx();
+			if (ziel > KLEIN * 1.15 && !(grossDa() && grossPx >= ziel * 0.9)) {
+				const u = await posterRechnen(ziel);
+				if (schluessel() !== key) {
+					URL.revokeObjectURL(u);
+					continue;
+				}
+				weg(gross);
+				gross = u;
+				grossKey = key;
+				grossPx = ziel;
+				setzeBilder();
+			}
+			break;
+		}
 	} catch (e) {
 		console.warn('Ansichten', e);
+	} finally {
+		laeuft = false;
+		if (nochmal) {
+			nochmal = false;
+			planen(80);
+		}
 	}
+}
+
+/** Muss neu gerechnet werden? */
+function veraltet() {
+	if (schluessel() !== bildKey || !url) return true;
+	const ziel = zielPx();
+	return ziel > KLEIN * 1.15 && !(grossDa() && grossPx >= ziel * 0.9);
 }
 
 function planen(ms) {
@@ -104,7 +183,7 @@ function planen(ms) {
 	timer = window.setTimeout(() => {
 		const go = () => bildRechnen();
 		if (app.ansicht && app.ansicht !== 'live') go();
-		else if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2000 });
+		else if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 600 });
 		else go();
 	}, ms);
 }
@@ -236,7 +315,7 @@ export function waehlen(id) {
 	if (!live) {
 		buehneZeichnen();
 		if (!reducedMotion() && vorher === 'live') buehne.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-		if (schluessel() !== bildKey || !url) planen(0);
+		if (veraltet()) planen(0);
 	}
 }
 
@@ -255,5 +334,5 @@ export function ansichtenSync() {
 	}
 	if (app.ansicht && !liste().some((a) => a.id === app.ansicht)) waehlen('live');
 	leisteZeichnen();
-	if (schluessel() !== bildKey || !url) planen(app.ansicht && app.ansicht !== 'live' ? 350 : liveAn() ? 3500 : 1200);
+	if (veraltet()) planen(app.ansicht && app.ansicht !== 'live' ? 200 : 250);
 }
