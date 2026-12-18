@@ -5,6 +5,7 @@ import { $ } from './basis.js';
 import { change } from './zustand.js';
 import { layoutFuer, textLayoutSetzen } from './neu.js';
 import './textlayout.css';
+import { initAuslauf, auslaufSync } from './auslauf.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -62,10 +63,12 @@ export function initTextLayout(smooth) {
 			smooth(() => change(() => textLayoutSetzen(app.S, k)));
 		};
 	});
+	initAuslauf();
 }
 
 /** Auswahl mit dem Zustand abgleichen */
 export function syncTextLayout() {
+	auslaufSync();
 	const S = app.S;
 	const box = $('wzLayout');
 	if (!S || !box) return;

@@ -1519,6 +1519,24 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	ok(await page.evaluate(() => document.querySelector('#poster #verlauf') !== null), 'Stilwechsel behält das Text-Layout');
 	await page.click('#wzSteps button[data-step="text"]');
 	ok(await page.$eval('#wzLayout [data-tl="tl-karte"]', (b) => b.classList.contains('on')), 'Auswahl bleibt markiert');
+	// „Karte läuft aus in …“: Farbe, Länge, aus + Rückgängig
+	await page.click('#wzLayout [data-tl="tl-karte"]');
+	await page.waitForTimeout(300);
+	ok(await page.isVisible('#alBox'), 'Auswahl „Karte läuft aus in …“ sichtbar');
+	const farbe = await page.$eval('#alBox [data-al="schrift"] i', (i) => getComputedStyle(i).backgroundColor);
+	await page.click('#alBox [data-al="schrift"]');
+	await page.waitForTimeout(300);
+	const stop = await page.$eval('#poster #gFade stop', (s) => s.getAttribute('stop-color'));
+	ok(stop && farbe.replace(/\s/g, '') === `rgb(${[1, 3, 5].map((i) => parseInt(stop.slice(i, i + 2), 16)).join(',')})`, `Verlauf nimmt die gewählte Farbe (${stop} / ${farbe})`);
+	await page.click('#alBox [data-al="aus"]');
+	await page.waitForTimeout(300);
+	ok(!(await page.$('#poster #verlauf')), 'Kein Verlauf wählbar');
+	await page.keyboard.press('Control+z');
+	await page.waitForTimeout(300);
+	ok(!!(await page.$('#poster #verlauf')), 'Rückgängig bringt den Verlauf zurück');
+	await page.click('#wzLayout [data-tl="tl-balken"]');
+	await page.waitForTimeout(300);
+	ok(!(await page.isVisible('#alBox')), 'bei Layouts ohne Verlauf ausgeblendet');
 });
 
 await run('Neuer Editor: Leinwand (Kante, 3D, Druckbogen)', { viewport: { width: 1440, height: 900 } }, async (page) => {

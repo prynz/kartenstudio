@@ -20,6 +20,7 @@ import { wolkeSVG } from '../themen/wolke.js';
 import { inkColor } from '../themen/designs.js';
 import { formOk, formPfad, textForm } from './silhouette.js';
 import { coverSVG, plaketteSVG, himmelSVG } from '../themen/sunset.js';
+import { auslaufFarbe, auslaufLaenge, auslaufStaerke } from './auslauf.js';
 import { einsatzSVG, absatzSVG, fokusSVG, lupeSVG, gitterSVG, kompassSVG, masseSVG, schriftfeldSVG, tabelleSVG, steckbriefSVG, kastenSVG, leuchtenSVG } from '../themen/layouts.js';
 import { multiKey, multiOn, multiSVG } from './mehrere.js';
 import { routeSVG, routeStrich } from './route.js';
@@ -1362,26 +1363,29 @@ export function buildSVG(forExport) {
   const k2clip = karte2ClipA(g);
   o += k2clip ? `${k2clip}<g clip-path="url(#cK2A)">${pinsSVG(g, forExport)}</g>` : pinsSVG(g, forExport);
   if (g.L.inner > 0) o += mapShape(g, g.L.innerGap + g.L.inner / 2, ` id="innenlinie" transform="translate(${g.mx},${g.my})" fill="none" stroke="${f.w > 0 ? f.color : ink}" stroke-width="${g.L.inner}"`);
-  if (g.L.kind === 'over' && g.L.fade && g.block > 0) {
-    const paper = g.L.fadeFarbe || (app.S.bg !== 'none' ? app.S.bg : '#ffffff');
+  // Farbe/Länge/Stärke des Verlaufs wählt man im Bereich Text-Layout („Karte läuft aus in …“, auslauf.js)
+  const paper = g.L.kind === 'over' && g.L.fade ? auslaufFarbe(app.S, g.L.fadeFarbe) : null;
+  if (paper && g.block > 0) {
+    const lf = auslaufLaenge(app.S), sk = auslaufStaerke(app.S);
+    const op = (/** @type {number} */ v) => +(v * sk).toFixed(4);
     if (g.L.ecke) {
       // Text-Layout „Ecke“: weicher Schein in Papierfarbe nur hinter dem Text, die Karte bleibt sonst frei
       const cx = g.L.ausr === 'rechts' ? g.mx + MW : g.mx;
       const cy = g.L.oben ? g.my : g.my + g.MH;
-      const r = Math.max(g.block * 3 + 200, MW * 0.62);
-      o += `<defs><radialGradient id="gFade" gradientUnits="userSpaceOnUse" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><stop offset="0" stop-color="${paper}" stop-opacity=".95"/><stop offset=".5" stop-color="${paper}" stop-opacity=".82"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></radialGradient></defs>`;
+      const r = Math.max(g.block * 3 + 200, MW * 0.62) * (0.75 + lf * 0.25);
+      o += `<defs><radialGradient id="gFade" gradientUnits="userSpaceOnUse" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"><stop offset="0" stop-color="${paper}" stop-opacity="${op(.95)}"/><stop offset=".5" stop-color="${paper}" stop-opacity="${op(.82)}"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></radialGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${g.MH.toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     } else if (g.L.oben) {
-      const y1 = g.top + g.block + 170;
-      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${paper}" stop-opacity=".9"/><stop offset=".5" stop-color="${paper}" stop-opacity=".6"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></linearGradient></defs>`;
+      const y1 = Math.min(g.my + g.MH, g.top + g.block + 170 * lf);
+      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${paper}" stop-opacity="${op(.9)}"/><stop offset=".5" stop-color="${paper}" stop-opacity="${op(.6)}"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${g.my.toFixed(1)}" width="${MW}" height="${(y1 - g.my).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     } else {
       // fadeVoll: Karte läuft ganz in Papierfarbe aus, der Text steht auf freiem Papier
       // fadeVoll: lang und weich (smootherstep, viele Stufen) – kein sichtbarer Anfang, auch auf dunklen Karten
-      const y0 = Math.max(g.my, g.top - (g.L.fadeVoll ? 440 : 150));
+      const y0 = Math.max(g.my, g.top - (g.L.fadeVoll ? 440 : 150) * lf);
       const weich = (/** @type {number} */ t) => t * t * t * (t * (t * 6 - 15) + 10);
       const st = g.L.fadeVoll ? [...Array.from({ length: 17 }, (_, i) => [+(i / 16 * 0.82).toFixed(4), +weich(i / 16).toFixed(4)]), [1, 1]] : [[0, 0], [0.55, 0.82], [1, 0.95]];
-      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1">${st.map(([a, b]) => `<stop offset="${a}" stop-color="${paper}" stop-opacity="${b}"/>`).join('')}</linearGradient></defs>`;
+      o += `<defs><linearGradient id="gFade" x1="0" y1="0" x2="0" y2="1">${st.map(([a, b]) => `<stop offset="${a}" stop-color="${paper}" stop-opacity="${op(b)}"/>`).join('')}</linearGradient></defs>`;
       o += `<rect id="verlauf" x="${g.mx}" y="${y0.toFixed(1)}" width="${MW}" height="${(g.my + g.MH - y0).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     }
   }
