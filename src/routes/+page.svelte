@@ -1011,7 +1011,8 @@
 <div class="ns-teil" data-fuer="karte">
 <div class="lab">Gezeichnet</div>
 <p class="ns-satz">Linienkarten in abgestimmten Farben – Papier und Schrift passen sich an.</p>
-<div class="wz-cards ns-cards" id="nsGez" role="radiogroup" aria-label="Gezeichnete Kartenstile"></div>
+<div class="wz-kat ns-kat" id="nsKat" role="tablist" aria-label="Kategorien der Kartenstile"></div>
+<div class="ns-gez" id="nsGez" role="radiogroup" aria-label="Gezeichnete Kartenstile"></div>
 <div class="lab">Landkarte</div>
 <p class="ns-satz">Fertige Karten mit allen Details – wie gedruckt oder aus der Luft.</p>
 <div class="wz-cards ns-cards" id="nsLand" role="radiogroup" aria-label="Landkarten-Stile"></div>

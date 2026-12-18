@@ -4,7 +4,7 @@ import { asset } from '$app/paths';
 import { app as appUntyped } from './app.js';
 import { $ } from './basis.js';
 import { change } from './zustand.js';
-import { LIVE_STILE, inBayern, liveStil } from '../karte/live-stile.js';
+import { LIVE_STILE, STIL_KATEGORIEN, inBayern, liveStil } from '../karte/live-stile.js';
 import { stilSetzen } from './neu.js';
 
 /** @type {any} */
@@ -24,14 +24,23 @@ function luftbildOk() {
  * @param {(fn: () => void) => void} smooth weiche Überblendung
  */
 export function initStilNeu(smooth) {
-	for (const [art, ziel] of /** @type {const} */ ([
-		['gezeichnet', 'nsGez'],
-		['landkarte', 'nsLand']
-	])) {
-		/** @type {HTMLElement} */ ($(ziel)).innerHTML = LIVE_STILE.filter((s) => s.art === art)
-			.map((s) => `<button type="button" class="wz-card" role="radio" data-ls="${s.id}" title="${s.desc}"><span class="th"><img src="${bild(s.id)}" alt="" loading="lazy" decoding="async"></span><span class="nm">${s.name}</span></button>`)
-			.join('');
-	}
+	const karte = (/** @type {import('../karte/live-stile.js').LiveStil} */ s) =>
+		`<button type="button" class="wz-card" role="radio" data-ls="${s.id}" title="${s.desc}"><span class="th"><img src="${bild(s.id)}" alt="" loading="lazy" decoding="async"></span><span class="nm">${s.name}</span></button>`;
+	// Gezeichnete Stile nach Kategorien: Chips zum Filtern + je Kategorie Überschrift und Raster
+	const gez = LIVE_STILE.filter((s) => s.art === 'gezeichnet');
+	const kats = STIL_KATEGORIEN.map((k) => ({ ...k, stile: gez.filter((s) => s.gruppe === k.id) })).filter((k) => k.stile.length);
+	const ohne = gez.filter((s) => !kats.some((k) => k.id === s.gruppe));
+	if (ohne.length) kats.push({ id: 'weitere', name: 'Weitere', satz: '', stile: ohne });
+	/** @type {HTMLElement} */ ($('nsGez')).innerHTML = kats
+		.map((k) => `<section class="ns-gr" data-kat="${k.id}"><div class="ns-gr-kopf"><b>${k.name}</b><span>${k.stile.length}</span>${k.satz ? `<small>${k.satz}</small>` : ''}</div><div class="wz-cards ns-cards">${k.stile.map(karte).join('')}</div></section>`)
+		.join('');
+	const chips = /** @type {HTMLElement} */ ($('nsKat'));
+	chips.innerHTML = [`<button type="button" role="tab" data-kat="" class="on" aria-selected="true">Alle <span>${gez.length}</span></button>`, ...kats.map((k) => `<button type="button" role="tab" data-kat="${k.id}" aria-selected="false">${k.name}</button>`)].join('');
+	chips.querySelectorAll('button').forEach((b) => {
+		const el = /** @type {HTMLButtonElement} */ (b);
+		el.onclick = () => katWaehlen(/** @type {string} */ (el.dataset.kat));
+	});
+	/** @type {HTMLElement} */ ($('nsLand')).innerHTML = LIVE_STILE.filter((s) => s.art === 'landkarte').map(karte).join('');
 	document.querySelectorAll('#nsBox [data-ls]').forEach((b) => {
 		const el = /** @type {HTMLButtonElement} */ (b);
 		el.onclick = () => {
@@ -45,6 +54,21 @@ export function initStilNeu(smooth) {
 	});
 	const h = /** @type {HTMLInputElement} */ ($('nsHoehen'));
 	h.onchange = () => change(() => (app.S.karte = { ...(app.S.karte || {}), hoehen: h.checked }));
+}
+
+/**
+ * Nur eine Kategorie zeigen ('' = alle).
+ * @param {string} kat
+ */
+export function katWaehlen(kat) {
+	document.querySelectorAll('#nsKat button').forEach((b) => {
+		const on = /** @type {HTMLElement} */ (b).dataset.kat === kat;
+		b.classList.toggle('on', on);
+		b.setAttribute('aria-selected', String(on));
+	});
+	document.querySelectorAll('#nsGez .ns-gr').forEach((g) => {
+		/** @type {HTMLElement} */ (g).hidden = !!kat && /** @type {HTMLElement} */ (g).dataset.kat !== kat;
+	});
 }
 
 /** Anzeige mit dem Zustand abgleichen */

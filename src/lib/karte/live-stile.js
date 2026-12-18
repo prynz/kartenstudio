@@ -14,161 +14,207 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string }} LiveStil
  */
+
+/** Kategorien der gezeichneten Stile (Reihenfolge = Anzeige im Editor) */
+export const STIL_KATEGORIEN = [
+	{ id: 'hell', name: 'Hell & klassisch', satz: 'Zeitlos auf hellem Papier – passt in jeden Raum.' },
+	{ id: 'nacht', name: 'Nacht & Leuchten', satz: 'Dunkler Grund, leuchtende Straßen – wie eine Stadt bei Nacht.' },
+	{ id: 'natur', name: 'Erdtöne & Natur', satz: 'Warme, ruhige Farben aus der Natur – Terrakotta, Salbei, Mokka.' },
+	{ id: 'farbig', name: 'Farbig & verspielt', satz: 'Kräftige oder zarte Farben mit Charakter.' },
+	{ id: 'effekte', name: 'Verläufe & Effekte', satz: 'Farbverläufe, Kreide, Blaudruck – besondere Looks.' },
+	{ id: 'topo', name: 'Topografie', satz: 'Höhenlinien als Motiv – für Berge, Seen und Wanderorte.' }
+];
 
 /** @type {LiveStil[]} */
 export const LIVE_STILE = [
 	// ---------- Gezeichnet ----------
-	{ id: 'stadtplan', name: 'Stadtplan', desc: 'Schwarze Straßen, hellblaues Wasser, viel Weiß – der klare Klassiker.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: 'stadtplan', farben: STADTPLAN },
+	{ id: 'stadtplan', gruppe: 'hell', name: 'Stadtplan', desc: 'Schwarze Straßen, hellblaues Wasser, viel Weiß – der klare Klassiker.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: 'stadtplan', farben: STADTPLAN },
 	{
-		id: 'navy', name: 'Navy', desc: 'Hauptstraßen und Häuser in Navy, alles andere zartgrau – das Siegritz-Original.', art: 'gezeichnet', vorlage: 'umriss', archiv: 'umriss',
+		id: 'navy', gruppe: 'hell', name: 'Navy', desc: 'Hauptstraßen und Häuser in Navy, alles andere zartgrau – das Siegritz-Original.', art: 'gezeichnet', vorlage: 'umriss', archiv: 'umriss',
 		farben: { bg: '#ffffff', gruen: null, wasser: null, wasserRand: '#a6a6a6', fluss: '#a6a6a6', haus: null, hausRand: NAVY, haupt: NAVY, mittel: '#a6a6a6', neben: '#a6a6a6', weg: '#b4b4b4', bahn: '#a6a6a6', grenze: '#a6a6a6', hoehe: 'rgba(38,44,58,.28)', b: { haupt: 1.45, neben: 1.3, weg: 1.8, haus: 1.4 } }
 	},
 	{
-		id: 'vintage', name: 'Vintage', desc: 'Wie eine alte Landkarte: Sepia, Papierton und blasses Wasser.', art: 'gezeichnet', vorlage: 'vintage', archiv: 'vintage',
+		id: 'vintage', gruppe: 'hell', name: 'Vintage', desc: 'Wie eine alte Landkarte: Sepia, Papierton und blasses Wasser.', art: 'gezeichnet', vorlage: 'vintage', archiv: 'vintage',
 		farben: { bg: '#efe4cc', gruen: '#d3d4ad', gruenKlassen: ['grass'], wasser: '#a9c3c8', wasserRand: '#7f9fa6', fluss: '#7f9fa6', haus: '#d9c7a3', hausRand: '#4a3a2a', haupt: '#4a3a2a', mittel: '#6e5a44', neben: '#6e5a44', weg: '#a8916f', bahn: '#6e5a44', grenze: '#8a765c', hoehe: 'rgba(110,90,68,.45)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
 	},
 	{
-		id: 'sand', name: 'Sand', desc: 'Warmes Sandpapier mit hellen Straßen – ruhig und zurückhaltend.', art: 'gezeichnet', vorlage: 'washi', archiv: 'washi',
+		id: 'sand', gruppe: 'hell', name: 'Sand', desc: 'Warmes Sandpapier mit hellen Straßen – ruhig und zurückhaltend.', art: 'gezeichnet', vorlage: 'washi', archiv: 'washi',
 		farben: { bg: '#eee6d8', gruen: null, wasser: '#dcd3c2', fluss: '#dcd3c2', haus: '#e6decf', hausRand: null, haupt: '#fbf8f2', mittel: '#fbf8f2', neben: '#fbf8f2', weg: '#f6f1e8', bahn: '#f6f1e8', grenze: '#cfc4b0', hoehe: 'rgba(150,130,100,.4)', b: { haupt: 1.6, neben: 2, weg: 2 } }
 	},
 	{
-		id: 'tusche', name: 'Tusche & Rot', desc: 'Schwarze Tusche auf Reispapier, Hauptstraßen in Rot.', art: 'gezeichnet', vorlage: 'tusche', archiv: 'tusche',
+		id: 'tusche', gruppe: 'hell', name: 'Tusche & Rot', desc: 'Schwarze Tusche auf Reispapier, Hauptstraßen in Rot.', art: 'gezeichnet', vorlage: 'tusche', archiv: 'tusche',
 		farben: { bg: '#f4f1ea', gruen: null, wasser: '#dcd8cf', wasserRand: '#b9b4aa', fluss: '#b9b4aa', haus: null, hausRand: '#1a1a1a', haupt: '#c0392b', mittel: '#1a1a1a', neben: '#1a1a1a', weg: '#9a958c', bahn: '#1a1a1a', grenze: '#9a958c', hoehe: 'rgba(26,26,26,.25)', b: { haupt: 1.05, neben: 1.3, weg: 1.6, haus: 0.9 } }
 	},
 	{
-		id: 'schwarz', name: 'Schwarz', desc: 'Feine weiße Linien auf Schwarz – wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: 'schwarzweiss',
+		id: 'schwarz', gruppe: 'nacht', name: 'Schwarz', desc: 'Feine weiße Linien auf Schwarz – wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: 'schwarzweiss',
 		farben: { bg: '#161616', gruen: null, wasser: '#ffffff', fluss: '#ffffff', haus: null, hausRand: '#ffffff', haupt: '#ffffff', mittel: '#e8e8e8', neben: '#e8e8e8', weg: '#9a9a9a', bahn: '#e8e8e8', grenze: '#8a8a8a', hoehe: 'rgba(255,255,255,.28)', b: { haupt: 0.8, neben: 0.95, weg: 1.4, haus: 0.6 } }
 	},
 	{
-		id: 'nachtgold', name: 'Nachtblau & Gold', desc: 'Goldene Straßen auf tiefem Nachtblau – edel und warm.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: 'goldnacht',
+		id: 'nachtgold', gruppe: 'nacht', name: 'Nachtblau & Gold', desc: 'Goldene Straßen auf tiefem Nachtblau – edel und warm.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: 'goldnacht',
 		farben: { bg: '#0a1828', gruen: null, wasser: '#0e2236', wasserRand: '#163049', fluss: '#163049', haus: null, hausRand: '#3d5677', haupt: '#d8a93b', mittel: '#8d7a45', neben: '#8d7a45', weg: '#4d4a3c', bahn: '#4d4a3c', grenze: '#4d4a3c', hoehe: 'rgba(216,169,59,.28)', b: { haupt: 1.1, neben: 1, weg: 1.4, haus: 0.9 } }
 	},
 	{
-		id: 'koenigsblau', name: 'Königsblau', desc: 'Weißes Papier, zarte blaue Straßen, Wasser und Parks in kräftigem Blau.', art: 'gezeichnet', vorlage: 'koenigsblau', archiv: 'koenigsblau',
+		id: 'koenigsblau', gruppe: 'farbig', name: 'Königsblau', desc: 'Weißes Papier, zarte blaue Straßen, Wasser und Parks in kräftigem Blau.', art: 'gezeichnet', vorlage: 'koenigsblau', archiv: 'koenigsblau',
 		farben: { bg: '#ffffff', gruen: '#5a6fe3', wasser: '#2440d8', fluss: '#2440d8', haus: null, hausRand: '#8d9ae6', haupt: '#bfc6ef', mittel: '#d0d5f3', neben: '#d0d5f3', weg: '#dfe2f7', bahn: '#d0d5f3', grenze: '#bfc6ef', hoehe: 'rgba(36,64,216,.25)', b: { haupt: 0.8, neben: 1.2, weg: 1.8, haus: 0.9 } }
 	},
 	{
-		id: 'waldgruen', name: 'Waldgrün', desc: 'Tannengrün, Moos und Nebel.', art: 'gezeichnet', vorlage: 'wald', archiv: 'wald',
+		id: 'waldgruen', gruppe: 'natur', name: 'Waldgrün', desc: 'Tannengrün, Moos und Nebel.', art: 'gezeichnet', vorlage: 'wald', archiv: 'wald',
 		farben: { bg: '#eef0e6', gruen: '#b7cba0', wasser: '#9fc4c9', wasserRand: '#7fa8ae', fluss: '#7fa8ae', haus: '#c7d1bb', hausRand: '#2f4a36', haupt: '#1f3a2b', mittel: '#4f6b55', neben: '#4f6b55', weg: '#8ea18f', bahn: '#4f6b55', grenze: '#8ea18f', hoehe: 'rgba(47,74,54,.35)', b: { haupt: 1.05, neben: 1.3, weg: 1.6 } }
 	},
 	{
-		id: 'glut', name: 'Glut', desc: 'Straßen glühen orange auf Schwarz – wie eine Stadt bei Nacht von oben.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b0907', schrift: '#f3d9a6',
+		id: 'glut', gruppe: 'nacht', name: 'Glut', desc: 'Straßen glühen orange auf Schwarz – wie eine Stadt bei Nacht von oben.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b0907', schrift: '#f3d9a6',
 		farben: { bg: '#0b0907', gruen: '#120d09', wasser: '#1c120c', fluss: '#3a2414', haus: null, hausRand: '#2a1a10', haupt: '#ff7a2e', mittel: '#f26a1f', neben: '#a8481a', weg: '#5a2c14', bahn: '#5a2c14', grenze: '#5a2c14', hoehe: 'rgba(255,122,46,.3)', glut: '#ff6a1a', b: { haupt: 1.1, neben: 0.9, weg: 1.2, haus: 0.6 } }
 	},
 	{
-		id: 'stadtlichter', name: 'Stadtlichter', desc: 'Goldene Lichter auf Schwarz – zur Mitte hin hell, nach außen verglühend. Wie eine Stadt aus dem Flugzeug bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#050403', schrift: '#f1d79a', vignette: '#050403',
+		id: 'stadtlichter', gruppe: 'nacht', name: 'Stadtlichter', desc: 'Goldene Lichter auf Schwarz – zur Mitte hin hell, nach außen verglühend. Wie eine Stadt aus dem Flugzeug bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#050403', schrift: '#f1d79a', vignette: '#050403',
 		farben: { bg: '#050403', gruen: '#080604', wasser: '#0b0806', fluss: '#1c140a', haus: '#1f160a', hausRand: '#4a3416', haupt: '#ffdc94', mittel: '#f3bd62', neben: '#c88d3c', weg: '#5e4320', bahn: '#4a3416', grenze: '#4a3416', hoehe: 'rgba(255,210,130,.25)', glut: '#ffb648', b: { haupt: 0.8, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.7 } }
 	},
 	{
-		id: 'neon', name: 'Neon', desc: 'Violette Straßen, pinke Hauptachsen und türkises Wasser auf Nachtschwarz – Synthwave-Look.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0a0c18', schrift: '#3fe6f0',
+		id: 'neon', gruppe: 'farbig', name: 'Neon', desc: 'Violette Straßen, pinke Hauptachsen und türkises Wasser auf Nachtschwarz – Synthwave-Look.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0a0c18', schrift: '#3fe6f0',
 		farben: { bg: '#0a0c18', gruen: '#0d1020', wasser: '#0c2733', fluss: '#22d3e6', haus: null, hausRand: '#2c2358', haupt: '#ff6fb5', mittel: '#e66ad6', neben: '#8b55ff', weg: '#4a318f', bahn: '#1fb8c9', grenze: '#3b2f70', hoehe: 'rgba(139,85,255,.35)', b: { haupt: 1.15, neben: 0.95, mittel: 1.05, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'verlauf', name: 'Verlauf', desc: 'Feine Linien auf Weiß, die von Orange über Beere bis Tiefblau verlaufen.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#5a2f7a', verlauf: ['#e08a2c', '#c4506a', '#7a3290', '#2b2a8f'],
+		id: 'verlauf', gruppe: 'effekte', name: 'Verlauf', desc: 'Feine Linien auf Weiß, die von Orange über Beere bis Tiefblau verlaufen.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#5a2f7a', verlauf: ['#e08a2c', '#c4506a', '#7a3290', '#2b2a8f'],
 		farben: { bg: '#ffffff', gruen: '#ffffff', wasser: '#000000', fluss: '#000000', haus: '#3a3a3a', hausRand: '#3a3a3a', haupt: '#000000', mittel: '#000000', neben: '#1a1a1a', weg: '#6a6a6a', bahn: '#2a2a2a', grenze: '#555555', hoehe: 'rgba(0,0,0,.35)', b: { haupt: 0.8, mittel: 0.75, neben: 0.7, weg: 0.9, haus: 0.5 } }
 	},
 	{
-		id: 'nachtlimette', name: 'Nachtlimette', desc: 'Olivgrüne Straßen auf dunklem Violett, Fluss und Parks leuchten limettengrün – mit feiner Rahmenlinie.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#170f2c', schrift: '#c5e83a', kartenRahmen: '#c5e83a',
+		id: 'nachtlimette', gruppe: 'farbig', name: 'Nachtlimette', desc: 'Olivgrüne Straßen auf dunklem Violett, Fluss und Parks leuchten limettengrün – mit feiner Rahmenlinie.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#170f2c', schrift: '#c5e83a', kartenRahmen: '#c5e83a',
 		farben: { bg: '#170f2c', gruen: '#8fb32e', wasser: '#c5e83a', fluss: '#c5e83a', haus: null, hausRand: '#33402a', haupt: '#7d9a35', mittel: '#6a8530', neben: '#4f6528', weg: '#3a4a22', bahn: '#4f6528', grenze: '#4f6528', hoehe: 'rgba(197,232,58,.3)', b: { haupt: 1.1, neben: 0.95, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'ultramarin', name: 'Ultramarin', desc: 'Hellblaue Straßen auf tiefem Ultramarin, Wasser leuchtet orange.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b1160', schrift: '#f2f4ff',
+		id: 'ultramarin', gruppe: 'farbig', name: 'Ultramarin', desc: 'Hellblaue Straßen auf tiefem Ultramarin, Wasser leuchtet orange.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0b1160', schrift: '#f2f4ff',
 		farben: { bg: '#0b1160', gruen: '#0e1468', wasser: '#ff6a2a', fluss: '#ff6a2a', haus: null, hausRand: '#1f2a85', haupt: '#b4cbff', mittel: '#9ab6ff', neben: '#6f8fe8', weg: '#3e55b5', bahn: '#4a62c4', grenze: '#3e55b5', hoehe: 'rgba(150,180,255,.3)', glut: '#4f78ff', b: { haupt: 1, neben: 0.9, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'abendrot', name: 'Abendrot', desc: 'Navyblaue Straßen auf Korallenrot – nach unten läuft die Karte in tiefes Nachtblau aus.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#23213a', schrift: '#f6f1ee', abblenden: '#23213a',
+		id: 'abendrot', gruppe: 'effekte', name: 'Abendrot', desc: 'Navyblaue Straßen auf Korallenrot – nach unten läuft die Karte in tiefes Nachtblau aus.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#23213a', schrift: '#f6f1ee', abblenden: '#23213a',
 		farben: { bg: '#e5534f', gruen: '#dc4d4a', wasser: '#262a48', fluss: '#262a48', haus: null, hausRand: '#c9474a', haupt: '#262a48', mittel: '#2b2f4c', neben: '#3a3550', weg: '#7a3a4a', bahn: '#3a3550', grenze: '#3a3550', hoehe: 'rgba(38,42,72,.35)', b: { haupt: 1.1, neben: 0.9, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'umbra', name: 'Umbra', desc: 'Warmes Sand auf dunklem Umbra – ruhig, edel, Ton in Ton. Passt zu Holz, Leinen und dunklen Wänden.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2e2925', schrift: '#e2d3b8',
+		id: 'umbra', gruppe: 'natur', name: 'Umbra', desc: 'Warmes Sand auf dunklem Umbra – ruhig, edel, Ton in Ton. Passt zu Holz, Leinen und dunklen Wänden.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2e2925', schrift: '#e2d3b8',
 		farben: { bg: '#2e2925', gruen: '#332d28', wasser: '#3a342e', fluss: '#4a4239', haus: '#37312b', hausRand: '#4a4238', haupt: '#e2d3b8', mittel: '#c9b89a', neben: '#9a8a72', weg: '#5e5446', bahn: '#6a5f50', grenze: '#6a5f50', hoehe: 'rgba(226,211,184,.25)', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'terrakotta', name: 'Terrakotta', desc: 'Gebrannte Erde mit cremefarbenen Straßen und salbeigrünem Wasser – warm und mediterran.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3e9dc', schrift: '#9c4a2f',
+		id: 'terrakotta', gruppe: 'natur', name: 'Terrakotta', desc: 'Gebrannte Erde mit cremefarbenen Straßen und salbeigrünem Wasser – warm und mediterran.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3e9dc', schrift: '#9c4a2f',
 		farben: { bg: '#c2694a', gruen: '#b96244', wasser: '#8c9a7c', fluss: '#8c9a7c', haus: '#b65e40', hausRand: '#a85438', haupt: '#fbf1e4', mittel: '#f4e4d0', neben: '#e8c9b0', weg: '#d69a7c', bahn: '#e0b398', grenze: '#e0b398', hoehe: 'rgba(251,241,228,.35)', b: { haupt: 1.05, neben: 0.9, weg: 1.1, haus: 0.5 } }
 	},
 	{
-		id: 'salbei', name: 'Salbei', desc: 'Sanftes Salbeigrün mit tiefgrünen Straßen – beruhigend, natürlich, wie ein Stück Garten an der Wand.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#e9ece2', schrift: '#2c4636',
+		id: 'salbei', gruppe: 'natur', name: 'Salbei', desc: 'Sanftes Salbeigrün mit tiefgrünen Straßen – beruhigend, natürlich, wie ein Stück Garten an der Wand.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#e9ece2', schrift: '#2c4636',
 		farben: { bg: '#d3dac8', gruen: '#c2ccb3', wasser: '#b3c4c2', fluss: '#9db3b1', haus: '#c7cfba', hausRand: '#aeb99f', haupt: '#2c4636', mittel: '#3c5746', neben: '#5d7564', weg: '#8a9b85', bahn: '#7d8f7a', grenze: '#7d8f7a', hoehe: 'rgba(44,70,54,.3)', b: { haupt: 1, neben: 0.85, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'beere', name: 'Beere', desc: 'Tiefes Beerenrot mit zartrosa Linien – romantisch, ideal für Jahrestage und Hochzeiten.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4e1a33', schrift: '#f6c9d4',
+		id: 'beere', gruppe: 'farbig', name: 'Beere', desc: 'Tiefes Beerenrot mit zartrosa Linien – romantisch, ideal für Jahrestage und Hochzeiten.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4e1a33', schrift: '#f6c9d4',
 		farben: { bg: '#4e1a33', gruen: '#561d38', wasser: '#3a1227', fluss: '#6e2a4a', haus: null, hausRand: '#6a2846', haupt: '#f8d3dc', mittel: '#eab0c0', neben: '#c77f98', weg: '#86405e', bahn: '#86405e', grenze: '#86405e', hoehe: 'rgba(248,211,220,.3)', b: { haupt: 1, neben: 0.9, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'cyanotypie', name: 'Cyanotypie', desc: 'Wie ein alter Blaudruck: weiße Linien auf Preußischblau, die Ränder dunkeln nach.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#163566', schrift: '#f1f4fa', vignette: '#0e2449',
+		id: 'cyanotypie', gruppe: 'effekte', name: 'Cyanotypie', desc: 'Wie ein alter Blaudruck: weiße Linien auf Preußischblau, die Ränder dunkeln nach.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#163566', schrift: '#f1f4fa', vignette: '#0e2449',
 		farben: { bg: '#1d4078', gruen: '#21457d', wasser: '#173664', fluss: '#d9e3f2', haus: null, hausRand: '#3a5d94', haupt: '#f4f7fc', mittel: '#e3eaf5', neben: '#b9c9e2', weg: '#7f98c0', bahn: '#9fb4d6', grenze: '#9fb4d6', hoehe: 'rgba(241,244,250,.3)', glut: '#c7d6ef', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.6 } }
 	},
 	{
-		id: 'sumi', name: 'Sumi', desc: 'Tuschschwarze Linien auf Washi-Papier, Wasser in Zinnoberrot – japanisch reduziert.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f2ebdd', schrift: '#1c1a17',
+		id: 'sumi', gruppe: 'hell', name: 'Sumi', desc: 'Tuschschwarze Linien auf Washi-Papier, Wasser in Zinnoberrot – japanisch reduziert.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f2ebdd', schrift: '#1c1a17',
 		farben: { bg: '#f2ebdd', gruen: '#e9e1cf', wasser: '#d4482f', fluss: '#d4482f', haus: '#e4dbc8', hausRand: '#c9bea8', haupt: '#1c1a17', mittel: '#2a2722', neben: '#4a453d', weg: '#8f877a', bahn: '#6e675c', grenze: '#8f877a', hoehe: 'rgba(28,26,23,.3)', b: { haupt: 1.2, neben: 0.85, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'silbernacht', name: 'Silbernacht', desc: 'Silbern schimmernde Straßen auf Anthrazit, zum Rand hin im Dunkel verlierend.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#17181b', schrift: '#e6e8ec', vignette: '#17181b',
+		id: 'silbernacht', gruppe: 'nacht', name: 'Silbernacht', desc: 'Silbern schimmernde Straßen auf Anthrazit, zum Rand hin im Dunkel verlierend.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#17181b', schrift: '#e6e8ec', vignette: '#17181b',
 		farben: { bg: '#17181b', gruen: '#1b1c20', wasser: '#202329', fluss: '#3a3e46', haus: '#1f2024', hausRand: '#3a3c42', haupt: '#f2f4f7', mittel: '#cfd3da', neben: '#8e939c', weg: '#4d5058', bahn: '#5a5e66', grenze: '#5a5e66', hoehe: 'rgba(230,232,236,.25)', glut: '#c9d2e0', b: { haupt: 0.85, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'sorbet', name: 'Sorbet', desc: 'Pfirsich, Flieder und Koralle – zarte Pastelltöne, fröhlich und leicht.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbf1ea', schrift: '#d0605a',
+		id: 'sorbet', gruppe: 'farbig', name: 'Sorbet', desc: 'Pfirsich, Flieder und Koralle – zarte Pastelltöne, fröhlich und leicht.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbf1ea', schrift: '#d0605a',
 		farben: { bg: '#f2c4ad', gruen: '#ecc0a8', wasser: '#c9bfe6', fluss: '#b4a8dc', haus: '#efbea6', hausRand: '#e6b096', haupt: '#d95f59', mittel: '#fdf7f2', neben: '#fffaf6', weg: '#f9dccd', bahn: '#e0a48b', grenze: '#e9b39c', hoehe: 'rgba(224,112,106,.3)', b: { haupt: 1.1, mittel: 1.1, neben: 1.05, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'akademie', name: 'Akademie', desc: 'Altgold auf tiefem Oliv – wie ein Ledereinband in einer alten Bibliothek.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2f3326', schrift: '#d8bf7f',
+		id: 'akademie', gruppe: 'natur', name: 'Akademie', desc: 'Altgold auf tiefem Oliv – wie ein Ledereinband in einer alten Bibliothek.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2f3326', schrift: '#d8bf7f',
 		farben: { bg: '#2f3326', gruen: '#343929', wasser: '#252a1f', fluss: '#4a4f38', haus: '#353a2b', hausRand: '#4a5039', haupt: '#d8bf7f', mittel: '#c8ae70', neben: '#a8955f', weg: '#6e6a48', bahn: '#6a6646', grenze: '#6a6646', hoehe: 'rgba(216,191,127,.25)', b: { haupt: 1, neben: 0.85, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'mokka', name: 'Mokka', desc: 'Cremige Linien auf warmem Mokkabraun – gemütlich wie ein Café am Nachmittag.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#efe6da', schrift: '#6b4c3b',
+		id: 'mokka', gruppe: 'natur', name: 'Mokka', desc: 'Cremige Linien auf warmem Mokkabraun – gemütlich wie ein Café am Nachmittag.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#efe6da', schrift: '#6b4c3b',
 		farben: { bg: '#8b6a56', gruen: '#86654f', wasser: '#5c4334', fluss: '#5c4334', haus: '#84624f', hausRand: '#7a5a47', haupt: '#f6ecdf', mittel: '#ecdccb', neben: '#cdb6a2', weg: '#a68671', bahn: '#b39684', grenze: '#b39684', hoehe: 'rgba(246,236,223,.3)', b: { haupt: 1.05, neben: 0.9, weg: 1.1, haus: 0.5 } }
 	},
 	{
-		id: 'ozean', name: 'Ozean', desc: 'Feine Linien auf Weiß, die von Türkis über Petrol bis Indigo verlaufen – wie Wasser in der Tiefe.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#1f4a6e', verlauf: ['#2fb3b0', '#1f7f9c', '#24508f', '#2d2a7a'],
+		id: 'ozean', gruppe: 'effekte', name: 'Ozean', desc: 'Feine Linien auf Weiß, die von Türkis über Petrol bis Indigo verlaufen – wie Wasser in der Tiefe.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#1f4a6e', verlauf: ['#2fb3b0', '#1f7f9c', '#24508f', '#2d2a7a'],
 		farben: { bg: '#ffffff', gruen: '#ffffff', wasser: '#ffffff', wasserRand: '#000000', fluss: '#000000', haus: '#3a3a3a', hausRand: '#3a3a3a', haupt: '#000000', mittel: '#000000', neben: '#1a1a1a', weg: '#6a6a6a', bahn: '#2a2a2a', grenze: '#555555', hoehe: 'rgba(0,0,0,.35)', b: { haupt: 0.8, mittel: 0.75, neben: 0.7, weg: 0.9, haus: 0.5 } }
 	},
 	{
-		id: 'nebel', name: 'Nebel', desc: 'Zarte graue Linien, die zum Rand hin sanft ins Weiß verblassen – leise und elegant.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbfaf8', schrift: '#3a3d42', vignette: '#fbfaf8',
+		id: 'nebel', gruppe: 'hell', name: 'Nebel', desc: 'Zarte graue Linien, die zum Rand hin sanft ins Weiß verblassen – leise und elegant.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#fbfaf8', schrift: '#3a3d42', vignette: '#fbfaf8',
 		farben: { bg: '#fbfaf8', gruen: '#f1f2ee', wasser: '#e3e7ea', fluss: '#cfd6db', haus: '#eeeeec', hausRand: '#dcdcd8', haupt: '#3a3d42', mittel: '#55595f', neben: '#868a90', weg: '#b8bbbf', bahn: '#a9adb2', grenze: '#b8bbbf', hoehe: 'rgba(58,61,66,.25)', b: { haupt: 0.95, neben: 0.85, weg: 1, haus: 0.5 } }
 	},
 	{
-		id: 'kupfer', name: 'Kupfer', desc: 'Glühendes Kupfer auf tiefem Petrol – warmes Metall trifft kühles Wasserblau.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0f2c30', schrift: '#e2a473',
+		id: 'kupfer', gruppe: 'nacht', name: 'Kupfer', desc: 'Glühendes Kupfer auf tiefem Petrol – warmes Metall trifft kühles Wasserblau.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0f2c30', schrift: '#e2a473',
 		farben: { bg: '#0f2c30', gruen: '#123236', wasser: '#0a2226', fluss: '#1d454a', haus: null, hausRand: '#21474b', haupt: '#f0b17e', mittel: '#d98f5c', neben: '#a8673f', weg: '#5a4232', bahn: '#5a4232', grenze: '#3a5a5c', hoehe: 'rgba(226,164,115,.3)', glut: '#e0884a', b: { haupt: 0.9, mittel: 0.9, neben: 0.95, weg: 1.1, haus: 0.6 } }
 	},
 	{
-		id: 'mosaik', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
+		id: 'mosaik', gruppe: 'farbig', name: 'Mosaik', desc: 'Kräftige schwarze Straßen auf Papier, einzelne Häuser bunt eingefärbt – fröhlich wie ein Siebdruck.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f1e8d8', schrift: '#1c1c1c',
 		farben: { bg: '#f1e8d8', gruen: '#1fa56b', gruenKlassen: ['grass'], wasser: '#f1e8d8', wasserRand: '#1c1c1c', fluss: '#1c1c1c', flaechen: { commercial: '#e7317a', retail: '#e7317a', industrial: '#f6b13d', railway: '#f6b13d', school: '#18a7b5', university: '#18a7b5', college: '#18a7b5', kindergarten: '#18a7b5', hospital: '#e7317a', cemetery: '#1fa56b', stadium: '#f6b13d', pitch: '#1fa56b', playground: '#f6b13d', garages: '#18a7b5' }, haus: null, hausRand: '#1c1c1c', haupt: '#1c1c1c', mittel: '#1c1c1c', neben: '#1c1c1c', weg: '#1c1c1c', bahn: '#1c1c1c', grenze: '#1c1c1c', hoehe: 'rgba(28,28,28,.3)', b: { haupt: 1.8, neben: 1.6, weg: 1.1, haus: 0.5 } }
 	},
 	{
-		id: 'bordeaux', name: 'Bordeaux', desc: 'Weinrotes Land, Straßen und Wasser in Weiß – ruhig, grafisch und edel.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#111111',
+		id: 'bordeaux', gruppe: 'farbig', name: 'Bordeaux', desc: 'Weinrotes Land, Straßen und Wasser in Weiß – ruhig, grafisch und edel.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#111111',
 		farben: { bg: '#7b3a48', gruen: null, wasser: '#ffffff', wasserRand: null, fluss: '#ffffff', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f7eef0', weg: '#e9d6da', bahn: '#e3cdd2', grenze: '#e9d6da', hoehe: 'rgba(255,255,255,.3)', b: { haupt: 1.1, mittel: 1, neben: 1.15, weg: 1.1 } }
 	},
 	{
-		id: 'kontrast', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
+		id: 'kontrast', gruppe: 'nacht', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
 		farben: { bg: '#121212', gruen: null, wasser: '#262626', wasserRand: '#5a5a5a', fluss: '#5a5a5a', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f2f2f2', weg: '#bdbdbd', bahn: '#8a8a8a', grenze: '#6a6a6a', hoehe: 'rgba(255,255,255,.25)', b: { haupt: 1.8, neben: 1.9, weg: 1.3 } }
 	},
 	{
-		id: 'limette', name: 'Limette', desc: 'Kräftiges Limettengrün, feine Straßen in dunklerem Grün, Hauptstraßen schwarz – frisch und sportlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#a8cf3e', schrift: '#ffffff',
+		id: 'limette', gruppe: 'farbig', name: 'Limette', desc: 'Kräftiges Limettengrün, feine Straßen in dunklerem Grün, Hauptstraßen schwarz – frisch und sportlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#a8cf3e', schrift: '#ffffff',
 		farben: { bg: '#a8cf3e', gruen: '#9bc434', wasser: '#92ba2f', wasserRand: '#7ea42a', fluss: '#7ea42a', haus: null, hausRand: null, haupt: '#121a08', mittel: '#121a08', neben: '#6f9626', weg: '#86ad2d', bahn: '#5d8220', grenze: '#5d8220', hoehe: 'rgba(40,60,15,.3)', b: { haupt: 1.7, mittel: 1.9, neben: 0.9, weg: 1.1 } }
 	},
 	{
-		id: 'abendblau', name: 'Abendblau', desc: 'Hellblaue Straßen auf Nachtblau, Flüsse in leuchtender Koralle, Parks in Altrosa – modern und edel.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: '', papier: '#2b3954', schrift: '#a9cff3',
+		id: 'abendblau', gruppe: 'farbig', name: 'Abendblau', desc: 'Hellblaue Straßen auf Nachtblau, Flüsse in leuchtender Koralle, Parks in Altrosa – modern und edel.', art: 'gezeichnet', vorlage: 'goldnacht', archiv: '', papier: '#2b3954', schrift: '#a9cff3',
 		farben: { bg: '#2b3954', gruen: '#6b5671', wasser: '#f2685c', fluss: '#f2685c', haus: null, hausRand: null, haupt: '#bcdcfb', mittel: '#a9cff3', neben: '#93bde6', weg: '#5f7ea6', bahn: '#7a9bc4', grenze: '#5f7ea6', hoehe: 'rgba(169,207,243,.25)', b: { haupt: 1.05, neben: 1.1, weg: 1.2 } }
 	},
 	{
-		id: 'kueste', name: 'Küste', desc: 'Zartes Pfirsich-Land, Meer und Seen in sanftem Türkis, Straßen in Koralle, Grenzen strichpunktiert – leicht und sommerlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#2c5d55',
+		id: 'kueste', gruppe: 'farbig', name: 'Küste', desc: 'Zartes Pfirsich-Land, Meer und Seen in sanftem Türkis, Straßen in Koralle, Grenzen strichpunktiert – leicht und sommerlich.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#2c5d55',
 		farben: { bg: '#fcefe5', gruen: null, wasser: '#a5cfbf', wasserRand: '#6ea893', fluss: '#8cc3ae', parkRand: '#4d5b56', haus: null, hausRand: '#efc4b2', haupt: '#e07f68', mittel: '#e8988a', neben: '#eeb3a3', weg: '#f2c8ba', bahn: '#cfa797', grenze: '#4d5352', grenzeStrich: [6, 2.2, 0.6, 2.2], hoehe: 'rgba(100,150,130,.45)', b: { haupt: 0.85, mittel: 0.9, neben: 0.85, weg: 1, haus: 0.8 } }
 	},
 	{
-		id: 'mint', name: 'Mint', desc: 'Weißes Land, Wasser in zartem Mint, feine graue Straßen und gestrichelte Grenzen – leise, luftig und nordisch.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#36444a',
+		id: 'mint', gruppe: 'hell', name: 'Mint', desc: 'Weißes Land, Wasser in zartem Mint, feine graue Straßen und gestrichelte Grenzen – leise, luftig und nordisch.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#36444a',
 		farben: { bg: '#ffffff', gruen: null, wasser: '#bfe3dc', wasserRand: null, fluss: '#9fd1c7', haus: null, hausRand: '#d5dadc', haupt: '#d98577', mittel: '#8a9398', neben: '#a9b1b5', weg: '#d2d7d9', bahn: '#c3c9cc', grenze: '#3e4447', grenzeStrich: [4, 2.5], gemeinden: '#7a8287', hoehe: 'rgba(120,150,145,.4)', b: { haupt: 0.7, mittel: 0.75, neben: 0.8, weg: 0.9, haus: 0.7 } }
+	},
+	{
+		id: 'zeitung', gruppe: 'hell', name: 'Zeitung', desc: 'Schwarze Linien auf grauem Zeitungspapier mit feinem Rahmen – wie ein Stadtplan aus einer alten Tageszeitung.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ece8de', schrift: '#141414', kartenRahmen: '#141414',
+		farben: { bg: '#ece8de', gruen: '#e3dfd3', wasser: '#cfcabd', wasserRand: '#8a857a', fluss: '#8a857a', haus: '#dcd7ca', hausRand: '#b9b3a5', haupt: '#141414', mittel: '#1e1e1e', neben: '#3a3a3a', weg: '#8a857a', bahn: '#141414', grenze: '#6a665d', hoehe: 'rgba(20,20,20,.3)', b: { haupt: 1.1, neben: 0.9, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'polarlicht', gruppe: 'nacht', name: 'Polarlicht', desc: 'Straßen leuchten mintgrün wie Nordlichter, Wasser in Violettblau – auf tiefem Nachthimmel, nach außen verglühend.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#061219', schrift: '#8ff7d0', vignette: '#061219',
+		farben: { bg: '#061219', gruen: '#08161d', wasser: '#121a3a', fluss: '#5b6fd6', haus: null, hausRand: '#123038', haupt: '#a8fbdc', mittel: '#6fe8c6', neben: '#2f9e9a', weg: '#1d4f5a', bahn: '#1d4f5a', grenze: '#1d4f5a', hoehe: 'rgba(143,247,208,.3)', glut: '#2fe0b0', b: { haupt: 0.85, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'rosegold', gruppe: 'nacht', name: 'Roségold', desc: 'Schimmerndes Roségold auf fast schwarzem Grund – elegant wie Schmuck, ideal als Hochzeitsgeschenk.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#1a1416', schrift: '#f0c2b0', vignette: '#1a1416',
+		farben: { bg: '#1a1416', gruen: '#1e171a', wasser: '#231b1e', fluss: '#3d2f31', haus: '#201a1c', hausRand: '#3d2f31', haupt: '#f6cdbd', mittel: '#e3a894', neben: '#a8776b', weg: '#5a4440', bahn: '#5a4440', grenze: '#5a4440', hoehe: 'rgba(240,194,176,.25)', glut: '#e8a890', b: { haupt: 0.85, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'ocker', gruppe: 'natur', name: 'Ocker', desc: 'Senfgelbes Ocker mit dunkelbraunen Straßen und petrolfarbenem Wasser – warm, kräftig, im Stil der 70er.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f4ead6', schrift: '#7a5418',
+		farben: { bg: '#d9a441', gruen: '#cf9b3c', wasser: '#2f4a48', fluss: '#2f4a48', haus: '#cf9a3a', hausRand: '#c18c31', haupt: '#3a2a18', mittel: '#4a3720', neben: '#6e5430', weg: '#a57d3a', bahn: '#6e5430', grenze: '#6e5430', hoehe: 'rgba(58,42,24,.3)', b: { haupt: 1.05, neben: 0.9, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'lavendel', gruppe: 'farbig', name: 'Lavendel', desc: 'Zartes Lavendel mit tiefvioletten Straßen und hellem Wasser – verträumt und frisch.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3f0f9', schrift: '#3e2f6b',
+		farben: { bg: '#cfc4e6', gruen: '#c5b9e0', wasser: '#f4f1fa', fluss: '#f4f1fa', haus: '#c6badf', hausRand: '#b5a7d4', haupt: '#2a1f4f', mittel: '#3e2f6b', neben: '#5d4d8c', weg: '#9a8cc2', bahn: '#7d6eab', grenze: '#7d6eab', hoehe: 'rgba(62,47,107,.3)', b: { haupt: 1, neben: 0.85, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'morgenrot', gruppe: 'effekte', name: 'Morgenrot', desc: 'Feine Linien auf Weiß, die von Sonnengelb über Rosa bis Violett verlaufen – wie ein Sonnenaufgang.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#b0476a', verlauf: ['#f3b13f', '#ef7a6a', '#d9558f', '#8a3fa0'],
+		farben: { bg: '#ffffff', gruen: '#ffffff', wasser: '#ffffff', wasserRand: '#000000', fluss: '#000000', haus: '#3a3a3a', hausRand: '#3a3a3a', haupt: '#000000', mittel: '#000000', neben: '#1a1a1a', weg: '#6a6a6a', bahn: '#2a2a2a', grenze: '#555555', hoehe: 'rgba(0,0,0,.35)', b: { haupt: 0.8, mittel: 0.75, neben: 0.7, weg: 0.9, haus: 0.5 } }
+	},
+	{
+		id: 'kreide', gruppe: 'effekte', name: 'Kreide', desc: 'Kreideweiße Linien auf Tafelgrün mit weichem Schimmer – wie von Hand an die Schultafel gezeichnet.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2b3732', schrift: '#f1f0ea', vignette: '#222c28',
+		farben: { bg: '#2e3a35', gruen: '#313e38', wasser: '#28332f', wasserRand: '#b9c2bc', fluss: '#b9c2bc', haus: null, hausRand: '#4a5751', haupt: '#f4f3ed', mittel: '#e4e4dc', neben: '#aeb6b0', weg: '#6a7670', bahn: '#8a948e', grenze: '#8a948e', hoehe: 'rgba(241,240,234,.3)', glut: '#dfe5e0', b: { haupt: 0.9, mittel: 0.9, neben: 0.95, weg: 1.1, haus: 0.6 } }
 	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
-		id: 'topoNacht', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
+		id: 'topoNacht', gruppe: 'topo', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
 		farben: { bg: '#0d0f12', gruen: null, wasser: '#14171c', wasserRand: '#2c323b', fluss: '#2c323b', haus: null, hausRand: null, haupt: '#b8862b', mittel: '#3a3e45', neben: '#25282e', weg: '#1d2025', bahn: '#25282e', grenze: '#3a3e45', hoehe: 'rgba(220,220,220,.5)', b: { haupt: 0.75, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(215,215,215,.30)', mittel: 'rgba(225,225,225,.55)', haupt: 'rgba(240,240,240,.78)', b: 1 } }
 	},
 	{
-		id: 'topoGrau', name: 'Topografie Grau', desc: 'Weiße Höhenlinien auf Schiefergrau, feine Linien gestrichelt – klar wie eine Wanderkarte.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4a4b4e', schrift: '#ffffff',
+		id: 'topoGrau', gruppe: 'topo', name: 'Topografie Grau', desc: 'Weiße Höhenlinien auf Schiefergrau, feine Linien gestrichelt – klar wie eine Wanderkarte.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#4a4b4e', schrift: '#ffffff',
 		farben: { bg: '#4a4b4e', gruen: null, wasser: '#424346', wasserRand: 'rgba(255,255,255,.35)', fluss: 'rgba(255,255,255,.35)', haus: null, hausRand: null, haupt: 'rgba(255,255,255,.4)', mittel: 'rgba(255,255,255,.22)', neben: 'rgba(255,255,255,.13)', weg: 'rgba(255,255,255,.08)', bahn: 'rgba(255,255,255,.13)', grenze: 'rgba(255,255,255,.3)', hoehe: 'rgba(255,255,255,.6)', b: { haupt: 0.8, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(255,255,255,.55)', mittel: 'rgba(255,255,255,.8)', haupt: '#ffffff', b: 1.1, strich: true } }
+	},
+	{
+		id: 'topoSand', gruppe: 'topo', name: 'Topografie Sand', desc: 'Braune Höhenlinien auf hellem Sand, Straßen nur angedeutet – wie eine alte Wanderkarte.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#efe4cf', schrift: '#5e4128',
+		farben: { bg: '#e9dcc2', gruen: null, wasser: '#cfd8d2', wasserRand: '#8fa39b', fluss: '#8fa39b', haus: null, hausRand: null, haupt: 'rgba(94,65,40,.55)', mittel: 'rgba(94,65,40,.32)', neben: 'rgba(94,65,40,.2)', weg: 'rgba(94,65,40,.12)', bahn: 'rgba(94,65,40,.2)', grenze: 'rgba(94,65,40,.35)', hoehe: 'rgba(122,82,48,.6)', b: { haupt: 0.8, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(140,96,58,.35)', mittel: 'rgba(122,82,48,.6)', haupt: 'rgba(94,62,34,.85)', b: 1 } }
+	},
+	{
+		id: 'gletscher', gruppe: 'topo', name: 'Gletscher', desc: 'Eisblaue Höhenlinien auf Weiß – klar und kühl, wie Schnee und Fels im Hochgebirge.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f6f9fb', schrift: '#2f5878',
+		farben: { bg: '#f6f9fb', gruen: null, wasser: '#dbe9f3', wasserRand: '#8fb3cf', fluss: '#8fb3cf', haus: null, hausRand: null, haupt: 'rgba(47,88,120,.5)', mittel: 'rgba(47,88,120,.3)', neben: 'rgba(47,88,120,.18)', weg: 'rgba(47,88,120,.1)', bahn: 'rgba(47,88,120,.18)', grenze: 'rgba(47,88,120,.3)', hoehe: 'rgba(80,130,170,.6)', b: { haupt: 0.8, neben: 0.8, weg: 1 }, topo: { fein: 'rgba(110,160,200,.38)', mittel: 'rgba(80,130,175,.62)', haupt: 'rgba(47,95,140,.85)', b: 1 } }
 	},
 	// ---------- Landkarte ----------
 	{ id: 'strassenkarte', name: 'Straßenkarte', desc: 'Wie eine gedruckte Straßenkarte: Gebäude, Parks, Wasser in natürlichen Farben.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'liberty', url: 'liberty', hoehe: 'rgba(140,110,70,.45)' },
