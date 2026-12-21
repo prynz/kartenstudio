@@ -356,33 +356,40 @@ body.av-an .poster-mass {
 	--w: min(46cqw, calc(62cqh * var(--ar, 0.75)));
 }
 .av-kamera {
+	/* Die Ebene ist 2,5× so groß wie die Bühne und wird in Ruhe auf 0,4 verkleinert. So ist die nahe
+	   Kamerafahrt (×2,5) die natürliche Größe: Der Browser rastert dort scharf, statt ein kleines Bild
+	   hochzuziehen (mit Perspektive kennt er die größte Stufe nicht und rastert sonst bei Größe 1). */
 	position: absolute;
-	inset: 0;
+	left: -75%;
+	top: -67.5%;
+	width: 250%;
+	height: 250%;
+	container-type: size;
 	transform-origin: 50% 45%;
+	transform: perspective(120cqw) rotateX(0deg) rotateZ(0deg) scale(1) translateY(0%) scale(0.4);
 	animation: av-film 16s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-	/* kein will-change: Es friert die Rasterung bei Größe 1 ein → beim Heranfahren (×2,5) pixelig.
-	   Ohne rastert Chrome die Ebene in der größten Stufe der Animation = scharf. */
 }
 .av-angehalten .av-kamera,
 .av-angehalten .av-glanz {
 	animation-play-state: paused;
 }
 @keyframes av-film {
+	/* translateY in % der 2,5× großen Ebene: 3,6 % = früher 9 %, −6,8 % = früher −17 % */
 	0%,
 	10% {
-		transform: none;
+		transform: perspective(120cqw) rotateX(0deg) rotateZ(0deg) scale(1) translateY(0%) scale(0.4);
 	}
 	38%,
 	46% {
-		transform: perspective(120cqw) rotateX(10deg) rotateZ(-6deg) scale(2.5) translateY(9%);
+		transform: perspective(120cqw) rotateX(10deg) rotateZ(-6deg) scale(2.5) translateY(3.6%) scale(0.4);
 	}
 	68%,
 	74% {
-		transform: perspective(120cqw) rotateX(6deg) rotateZ(4deg) scale(2.2) translateY(-17%);
+		transform: perspective(120cqw) rotateX(6deg) rotateZ(4deg) scale(2.2) translateY(-6.8%) scale(0.4);
 	}
 	92%,
 	100% {
-		transform: none;
+		transform: perspective(120cqw) rotateX(0deg) rotateZ(0deg) scale(1) translateY(0%) scale(0.4);
 	}
 }
 
