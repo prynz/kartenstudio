@@ -78,7 +78,7 @@ function schluessel() {
 const KLEIN = 1000;
 const GROSS_MAX = 4200;
 /** Wie breit das Poster in der großen Ansicht ist – Anteil an der Bühnenbreite */
-const ANTEIL = { film: 1.2, rahmen: 0.5, nah: 0.95, detail: 1.65, ecke: 1.5, raum: 0.45, leinwand: 0.6 };
+const ANTEIL = { film: 1.3, rahmen: 0.5, nah: 0.95, detail: 1.65, ecke: 1.5, raum: 0.45, leinwand: 0.6 };
 let gross = '',
 	grossKey = '',
 	grossPx = 0,
@@ -199,13 +199,18 @@ function rahmenStil() {
 		gerahmt,
 		mat: gerahmt && !!P.mat,
 		folie: !!folieVon(P),
+		typ: P.type,
 		stil: `--ar:${(g.W / g.H).toFixed(4)};--frame:${fr};--paper:${papier};`
 	};
 }
 
 /** Poster-Objekt (gerahmt oder ohne Rahmen), Bild + Glanz */
 function poster(R, extra = '') {
-	return `<div class="av-p${R.gerahmt ? ' av-gerahmt' : ''}${R.mat ? ' av-mat' : ''}${extra}"><div class="av-papier"><img class="av-img" alt="" draggable="false"${url ? ` src="${url}"` : ''}><i class="av-glanz${R.folie ? ' av-folie' : ''}"></i></div></div>`;
+	// Glanz nur, wo das Material glänzt: Glas im Rahmen (über Papier + Passepartout), Acrylglas, Alu.
+	// Mattes Papier, Leinwand und Download glänzen nicht – außer die Glanzfolie selbst.
+	const art = R.gerahmt ? 'glas' : R.typ === 'acryl' ? 'acryl' : R.typ === 'alu' ? 'alu' : '';
+	const imPapier = (art === 'acryl' || art === 'alu' ? `<i class="av-glanz av-${art}"></i>` : '') + (R.folie ? '<i class="av-glanz av-folie"></i>' : '');
+	return `<div class="av-p${R.gerahmt ? ' av-gerahmt' : ''}${R.mat ? ' av-mat' : ''}${extra}"><div class="av-papier"><img class="av-img" alt="" draggable="false"${url ? ` src="${url}"` : ''}>${imPapier}</div>${art === 'glas' ? '<i class="av-glanz av-glas"></i>' : ''}</div>`;
 }
 
 /** Szene als HTML (dieselbe Szene in groß und als Bildchen) */

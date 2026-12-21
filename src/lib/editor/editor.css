@@ -450,7 +450,7 @@ aside.nodata .wiz{opacity:.45;pointer-events:none}
 ::view-transition-group(poster){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 ::view-transition-old(poster),::view-transition-new(poster){animation-duration:.32s;height:100%;object-fit:contain}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
-.mk-on #poster{view-transition-name:none}
+.mk-on #poster,.av-an #poster{view-transition-name:none}
 /* Poster liegt unter dem Mockup – nicht mitzeichnen (bei Städten zehntausende Linien) */
 .mk-on #poster{visibility:hidden}
 @media(max-width:900px){

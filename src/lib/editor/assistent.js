@@ -840,7 +840,8 @@ export function pickDesign(S, k) {
  */
 export function smooth(fn) {
 	const d = /** @type {any} */ (document);
-	if (reducedMotion()) return fn();
+	// Offene Ansicht (Film, Rahmen …): Die Überblendung würde das Poster kurz ÜBER die Ansicht legen
+	if (reducedMotion() || document.body.classList.contains('av-an')) return fn();
 	// Große Karten (Städte): Die Überblendung müsste das ganze Poster zweimal als Bild erfassen →
 	// stattdessen nur sanft einblenden (läuft ohne Neumalen)
 	if (d.startViewTransition && !karteSchwer()) {

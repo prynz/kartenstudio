@@ -189,9 +189,9 @@ body.av-an .poster-mass {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: linear-gradient(115deg, transparent 0 22%, color-mix(in srgb, var(--c-surface) 26%, transparent) 22% 34%, transparent 34% 39%, color-mix(in srgb, var(--c-surface) 20%, transparent) 39% 50%, transparent 50%);
+	/* weiches Raumlicht von oben links – keine Glanzstreifen über die ganze Fläche (Glanz nur auf dem Poster) */
+	background: radial-gradient(120% 90% at 18% 0%, color-mix(in srgb, var(--c-surface) 30%, transparent), transparent 62%);
 	mix-blend-mode: soft-light;
-	z-index: 2;
 }
 .av-fenster {
 	position: absolute;
@@ -276,6 +276,21 @@ body.av-an .poster-mass {
 	mix-blend-mode: color-dodge;
 	opacity: 0.75;
 }
+/* Glas im Rahmen: liegt über Papier und Passepartout, aber innerhalb der Rahmenleiste */
+.av-glanz.av-glas {
+	inset: calc(var(--w) * 0.035);
+	opacity: 0.5;
+}
+/* Acrylglas: kräftiger, glatter Reflex */
+.av-glanz.av-acryl {
+	opacity: 0.8;
+}
+/* Alu-Dibond: seidenmatter, breiter und ruhiger Schimmer */
+.av-glanz.av-alu {
+	background-image: linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--c-surface) 55%, transparent) 50%, transparent 70%);
+	opacity: 0.35;
+	animation-duration: 10s;
+}
 @keyframes av-glanz {
 	0% {
 		background-position: 120% 0;
@@ -345,7 +360,8 @@ body.av-an .poster-mass {
 	inset: 0;
 	transform-origin: 50% 45%;
 	animation: av-film 16s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-	will-change: transform;
+	/* kein will-change: Es friert die Rasterung bei Größe 1 ein → beim Heranfahren (×2,5) pixelig.
+	   Ohne rastert Chrome die Ebene in der größten Stufe der Animation = scharf. */
 }
 .av-angehalten .av-kamera,
 .av-angehalten .av-glanz {
