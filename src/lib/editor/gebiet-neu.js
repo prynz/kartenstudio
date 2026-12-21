@@ -373,6 +373,14 @@ export function initGebietNeu() {
 			if (poly) nehmen({ id: g.id, name: g.name, art: g.art, poly });
 			return;
 		}
+		// auf-/zugeklappte Bereiche sofort merken (das „toggle“-Ereignis kommt erst später –
+		// wird der Kasten dazwischen neu aufgebaut, klappte der Bereich sonst wieder zu)
+		if ((x = el('details[data-gb-klapp] > summary'))) {
+			const d = /** @type {HTMLDetailsElement} */ (x.parentElement);
+			if (d.dataset.gbKlapp === 'aussehen') UM.aussehen = !d.open;
+			if (d.dataset.gbKlapp === 'suche') UM.suche = !d.open;
+			return;
+		}
 		if ((x = el('[data-gb-auf]'))) {
 			UM.ansicht = String(x.dataset.gbAuf);
 			UM.filter = '';
@@ -429,16 +437,6 @@ export function initGebietNeu() {
 		t.blur();
 		gebietSync();
 	});
-	// auf-/zugeklappte Bereiche merken (sonst klappen sie beim Neuaufbau wieder zu)
-	box.addEventListener(
-		'toggle',
-		(e) => {
-			const d = /** @type {HTMLDetailsElement} */ (e.target);
-			if (d.dataset.gbKlapp === 'aussehen') UM.aussehen = d.open;
-			if (d.dataset.gbKlapp === 'suche') UM.suche = d.open;
-		},
-		true
-	);
 	box.addEventListener('keydown', (e) => {
 		// Esc in der Suche leert die Trefferliste
 		if (e.key === 'Escape' && SUCHE.treffer.length) {
