@@ -2,37 +2,51 @@
 """Grenzen-Dateien für „Gebiet hervorheben“ bauen (läuft einmal, Ergebnis liegt in static/grenzen/).
 
 Quellen:
-  * Amtliche Verwaltungsgrenzen VG250 (© BKG, dl-de/by-2-0): Länder, Regierungsbezirke, Kreise, Gemeinden
-    – Datei DE_VG250.gpkg aus daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/ (…utm32s.gpkg.ebenen.zip)
-  * Stadtteile aus OpenStreetMap (ODbL): .osm.pbf-Ausschnitte (admin_level 9–11)
+  Deutschland  Amtliche Verwaltungsgrenzen VG250 (© BKG, dl-de/by-2-0): Land, Länder, Regierungsbezirke, Kreise, Gemeinden
+               – DE_VG250.gpkg aus daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/ (…utm32s.gpkg.ebenen.zip)
+               Stadtteile aus OpenStreetMap (ODbL), admin_level 9–11
+  Österreich   alles aus OpenStreetMap (ODbL): admin_level 2 (Staat), 4 (Bundesland), 6 (Bezirk), 8 (Gemeinde), 9–11 (Stadtteile)
 
-Aufruf:  python3 tools/grenzen/bauen.py <DE_VG250.gpkg> <ausgabe-ordner> --land 09 [--osm datei.osm.pbf …]
+Vorbereitung (osmium-tool): nur die Grenz-Relationen herausziehen, das macht alles Weitere schnell
+  osmium tags-filter germany-latest.osm.pbf r/boundary=administrative -o de-grenzen.pbf
+  osmium tags-filter austria-latest.osm.pbf r/boundary=administrative -o at-grenzen.pbf
+
+Aufruf:  python3 tools/grenzen/bauen.py --vg DE_VG250.gpkg --de-osm de-grenzen.pbf --at-osm at-grenzen.pbf static/grenzen
 Pakete:  pip install geopandas pyogrio pyproj shapely osmium
 
 Aufbau der Ausgabe (alles klein, wird erst bei Bedarf geladen):
-  de.json               alle Länder (grob, nur zum Finden)
-  de/<land>.json        Regierungsbezirke + Kreise eines Landes
-  de/<land>/<kreis>.json Gemeinden + Stadtteile eines Kreises
+  <land>.json                Staat + Bundesländer (grob, zum Finden)            land = de | at
+  <land>/<bl>.json           Regierungsbezirke (nur DE) + Kreise/Bezirke eines Bundeslands
+  <land>/<bl>/<kreis>.json   Gemeinden + Stadtteile eines Kreises/Bezirks
+Je Gebiet {i: Kennung, n: Name, a: Art, b: [w,s,o,n], p: Ringe}; Stadtteile zusätzlich s (OSM-Ebene), g (Gemeinde).
 Umrisse: je Ring Ganzzahlen (Grad × 1e5), erster Punkt absolut, danach Differenzen.
 """
-import argparse, json, os, sys
-import pyogrio
-from shapely.geometry import shape, mapping, MultiPolygon, Polygon
-from shapely.ops import transform  # noqa
+import argparse, json, os, re, sys
+from shapely.geometry import MultiPolygon, Polygon
+from shapely.ops import transform
+from shapely import wkb, STRtree
 from pyproj import Transformer
 
 ap = argparse.ArgumentParser()
-ap.add_argument('gpkg'); ap.add_argument('aus')
-ap.add_argument('--land', action='append', default=[])
-ap.add_argument('--osm', action='append', default=[])
+ap.add_argument('aus')
+ap.add_argument('--vg')
+ap.add_argument('--de-osm')
+ap.add_argument('--at-osm')
 A = ap.parse_args()
 
-zu_wgs = Transformer.from_crs('EPSG:25832', 'EPSG:4326', always_xy=True).transform
-zu_utm = Transformer.from_crs('EPSG:4326', 'EPSG:25832', always_xy=True).transform
+# gemeinsame metrische Projektion für beide Länder (ETRS89-LAEA Europa)
+zu_wgs = Transformer.from_crs('EPSG:3035', 'EPSG:4326', always_xy=True).transform
+von_wgs = Transformer.from_crs('EPSG:4326', 'EPSG:3035', always_xy=True).transform
+OSM_Q = '© OpenStreetMap-Mitwirkende (ODbL)'
+VG_Q = '© BKG 2026 dl-de/by-2-0'
 
-def kodieren(geom_utm, tol):
-    """UTM-Fläche vereinfachen, nach WGS84, als Differenzen-Ganzzahlen"""
-    g = geom_utm.simplify(tol, preserve_topology=True)
+# Vereinfachung in Metern je Ebene
+TOL = {'staat': 900, 'bl': 450, 'rbz': 90, 'kreis': 70, 'gem': 12, 'teil': 8}
+
+
+def kodieren(g, tol):
+    """metrische Fläche vereinfachen, nach WGS84, als Differenzen-Ganzzahlen"""
+    g = g.simplify(tol, preserve_topology=True)
     if g.is_empty: return None
     polys = list(g.geoms) if isinstance(g, MultiPolygon) else [g] if isinstance(g, Polygon) else [p for p in getattr(g, 'geoms', []) if isinstance(p, Polygon)]
     groesste = max((p.area for p in polys), default=0)
@@ -41,11 +55,11 @@ def kodieren(geom_utm, tol):
         if p.area < groesste * 0.0005 or p.area < tol * tol * 4: continue
         ringe = []
         for r in [p.exterior, *p.interiors]:
-            if r.length < tol * 6 and r is not p.exterior: continue
-            pts = [zu_wgs(x, y) for x, y in r.coords]
+            if r is not p.exterior and r.length < tol * 6: continue
             flach, px, py = [], 0, 0
-            for i, (x, y) in enumerate(pts):
-                ix, iy = round(x * 1e5), round(y * 1e5)
+            for i, (x, y) in enumerate(r.coords):
+                lon, lat = zu_wgs(x, y)
+                ix, iy = round(lon * 1e5), round(lat * 1e5)
                 if i and ix == px and iy == py: continue
                 flach += [ix - px, iy - py] if i else [ix, iy]
                 px, py = ix, iy
@@ -53,73 +67,150 @@ def kodieren(geom_utm, tol):
         if ringe: out.append(ringe)
     return out or None
 
-def huelle(geom_utm):
-    w, s, o, n = transform(zu_wgs, geom_utm).bounds
+
+def huelle(g):
+    w, s, o, n = transform(zu_wgs, g).bounds
     return [round(w, 4), round(s, 4), round(o, 4), round(n, 4)]
 
+
+def eintrag(e, tol):
+    p = kodieren(e['g'], tol)
+    if not p: return None
+    d = {'i': e['i'], 'n': e['n'], 'a': e['a'], 'b': huelle(e['g']), 'p': p}
+    if 's' in e: d['s'] = e['s']
+    if 'gem' in e: d['g'] = e['gem']
+    return d
+
+
+def liste(L, tol):
+    return [x for x in (eintrag(e, tol) for e in L) if x]
+
+
+GROESSE = [0, 0]
 def schreiben(pfad, daten):
     os.makedirs(os.path.dirname(pfad), exist_ok=True)
     with open(pfad, 'w', encoding='utf-8') as f: json.dump(daten, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'{pfad}: {os.path.getsize(pfad) / 1024:.0f} KB', file=sys.stderr)
+    GROESSE[0] += 1; GROESSE[1] += os.path.getsize(pfad)
+    if os.path.getsize(pfad) > 400_000: print(f'  groß: {pfad}: {os.path.getsize(pfad) / 1024:.0f} KB', file=sys.stderr)
 
-def lesen(lay):
-    df = pyogrio.read_dataframe(A.gpkg, layer=lay)
-    return df[df['GF'] == 4]   # 4 = Landfläche (ohne Gewässerflächen wie Bodensee)
 
-QUELLE_VG = '© BKG ' + '2026' + ' dl-de/by-2-0'
-lan, rbz, krs, gem = lesen('vg250_lan'), lesen('vg250_rbz'), lesen('vg250_krs'), lesen('vg250_gem')
+def innen(gross, klein):
+    """klein (Liste) → je Element von gross (Liste) die Elemente, deren Mittelpunkt darin liegt"""
+    baum = STRtree([g['g'] for g in gross])
+    zu = [[] for _ in gross]
+    for k in klein:
+        pt = k['g'].representative_point()
+        for j in baum.query(pt):
+            if gross[j]['g'].contains(pt):
+                zu[j].append(k); break
+    return zu
 
-def eintrag(row, tol, art=None):
-    g = row.geometry
-    return {'i': row['ARS'], 'n': row['GEN'], 'a': art or row['BEZ'], 'b': huelle(g), 'p': kodieren(g, tol)}
 
-# Länder (grob) – nur zum Finden, in welchem Land ein Punkt liegt; Bundesland-Umriss für die Hervorhebung
-sta = lesen('vg250_sta')
-schreiben(os.path.join(A.aus, 'de.json'), {'q': QUELLE_VG, 'd': [eintrag(r, 900, 'Land') for _, r in sta.iterrows()][0], 'l': [eintrag(r, 500, 'Bundesland') for _, r in lan.iterrows()]})
-
-# Stadtteile aus OpenStreetMap (admin_level 9–11) sammeln
-teile = []
-if A.osm:
+def osm_lesen(datei, stufen):
+    """Flächen der Grenz-Relationen mit admin_level in stufen"""
     import osmium
-    STUFE = {'9': 'Stadtbezirk', '10': 'Stadtteil', '11': 'Stadtviertel'}
+    out = []
     class H(osmium.SimpleHandler):
         def __init__(self):
             super().__init__(); self.fab = osmium.geom.WKBFactory()
         def area(self, a):
             t = a.tags
-            if a.from_way() or t.get('boundary') != 'administrative' or t.get('admin_level') not in STUFE or not t.get('name'): return
+            lv = t.get('admin_level')
+            if a.from_way() or t.get('boundary') != 'administrative' or lv not in stufen or not t.get('name'): return
             try:
-                from shapely import wkb
-                g = wkb.loads(self.fab.create_multipolygon(a), hex=True)
+                g = transform(von_wgs, wkb.loads(self.fab.create_multipolygon(a), hex=True))
             except Exception:
                 return
-            teile.append({'n': t.get('name'), 'a': STUFE[t.get('admin_level')], 'stufe': int(t.get('admin_level')), 'osm': a.orig_id(), 'g': transform(zu_utm, g)})
-    for f in A.osm:
-        H().apply_file(f, locations=True, idx='flex_mem')
-    print(f'Stadtteile aus OSM: {len(teile)}', file=sys.stderr)
+            if not g.is_valid: g = g.buffer(0)
+            if g.is_empty: return
+            out.append({'osm': a.orig_id(), 'lv': int(lv), 'n': t.get('name'), 'gkz': t.get('ref:at:gkz') or '', 'g': g})
+    H().apply_file(datei, locations=True, idx='flex_mem')
+    return out
 
-for land in A.land:
-    R = rbz[rbz['ARS'].str.startswith(land)]
-    K = krs[krs['ARS'].str.startswith(land)]
-    schreiben(os.path.join(A.aus, 'de', f'{land}.json'), {
-        'q': QUELLE_VG,
-        'r': [eintrag(r, 90) for _, r in R.iterrows()],
-        'k': [eintrag(r, 70) for _, r in K.iterrows()],
-    })
-    G = gem[gem['ARS'].str.startswith(land)]
-    G = G[~G['BEZ'].str.contains('gemeindefrei', case=False)]
-    for _, k in K.iterrows():
-        GK = G[G['ARS'].str.startswith(k['ARS'])]
-        gl = [eintrag(r, 10) for _, r in GK.iterrows()]
-        tl = []
-        for t in teile:
-            pt = t['g'].representative_point()
-            for _, gr in GK.iterrows():
-                if gr.geometry.contains(pt):
-                    p = kodieren(t['g'], 8)
-                    if p: tl.append({'i': f"osm{t['osm']}", 'n': t['n'], 'a': t['a'], 's': t['stufe'], 'g': gr['ARS'], 'b': huelle(t['g']), 'p': p})
-                    break
-        tl.sort(key=lambda x: (x['s'], x['n']))
-        d = {'q': QUELLE_VG, 'g': gl}
-        if tl: d['t'] = tl; d['qt'] = '© OpenStreetMap-Mitwirkende (ODbL)'
-        schreiben(os.path.join(A.aus, 'de', land, f"{k['ARS']}.json"), d)
+
+TEIL_ART = {9: 'Stadtbezirk', 10: 'Stadtteil', 11: 'Viertel'}
+def teile_zu(gemeinden, teile):
+    """Stadtteile ihrer Gemeinde zuordnen; Teile, die (fast) die ganze Gemeinde sind, fallen weg"""
+    zu = innen(gemeinden, teile)
+    for gm, T in zip(gemeinden, zu):
+        gm['teile'] = [{'i': f"osm{t['osm']}", 'n': t['n'], 'a': TEIL_ART[t['lv']], 's': t['lv'], 'gem': gm['i'], 'g': t['g']}
+                       for t in T if t['g'].area < gm['g'].area * 0.92]
+
+
+def kreis_dateien(land, bl, kreise_gem, q):
+    for k, G in kreise_gem:
+        T = [t for gm in G for t in gm.get('teile', [])]
+        T.sort(key=lambda x: (x['s'], x['n']))
+        d = {'q': q, 'g': liste(G, TOL['gem'])}
+        t = liste(T, TOL['teil'])
+        if t: d['t'] = t; d['qt'] = OSM_Q
+        schreiben(os.path.join(A.aus, land, bl, f"{k['i']}.json"), d)
+
+
+# ---------- Deutschland ----------
+if A.vg:
+    import pyogrio
+    def vg(lay):
+        df = pyogrio.read_dataframe(A.vg, layer=lay)
+        df = df[df['GF'] == 4].to_crs('EPSG:3035')  # 4 = Landfläche (ohne Bodensee usw.)
+        return [{'i': r['ARS'], 'n': r['GEN'], 'a': r['BEZ'], 'g': r.geometry if r.geometry.is_valid else r.geometry.buffer(0)} for _, r in df.iterrows()]
+    sta, lan, rbz, krs, gem = vg('vg250_sta'), vg('vg250_lan'), vg('vg250_rbz'), vg('vg250_krs'), vg('vg250_gem')
+    gem = [g for g in gem if 'gemeindefrei' not in g['a'].lower()]
+    print(f'DE: {len(lan)} Länder, {len(rbz)} Bezirke, {len(krs)} Kreise, {len(gem)} Gemeinden', file=sys.stderr)
+    sta[0]['a'] = 'Land'; sta[0]['n'] = 'Deutschland'
+    for l in lan: l['a'] = 'Bundesland'
+    schreiben(os.path.join(A.aus, 'de.json'), {'q': VG_Q, 'd': eintrag(sta[0], TOL['staat']), 'l': liste(lan, TOL['bl'])})
+    if A.de_osm:
+        teile = osm_lesen(A.de_osm, {'9', '10', '11'})
+        print(f'DE: {len(teile)} Stadtteile aus OSM', file=sys.stderr)
+        teile_zu(gem, teile)
+    for l in lan:
+        R = [r for r in rbz if r['i'].startswith(l['i'])]
+        K = [k for k in krs if k['i'].startswith(l['i'])]
+        schreiben(os.path.join(A.aus, 'de', f"{l['i']}.json"), {'q': VG_Q, 'r': liste(R, TOL['rbz']), 'k': liste(K, TOL['kreis'])})
+        kreis_dateien('de', l['i'], [(k, [g for g in gem if g['i'].startswith(k['i'])]) for k in K], VG_Q)
+
+# ---------- Österreich ----------
+if A.at_osm:
+    alle = osm_lesen(A.at_osm, {'2', '4', '6', '8', '9', '10', '11'})
+    staat = [x for x in alle if x['lv'] == 2 and x['n'] in ('Österreich', 'Austria')]
+    if not staat: sys.exit('AT: Staatsgrenze fehlt')
+    staat = max(staat, key=lambda x: x['g'].area)
+    drin = lambda x: staat['g'].contains(x['g'].representative_point())
+    def stufe(lv): return [x for x in alle if x['lv'] == lv and drin(x)]
+    bl, bez, gemA, teileA = stufe(4), stufe(6), stufe(8), [x for x in alle if x['lv'] >= 9 and drin(x)]
+    print(f'AT: {len(bl)} Bundesländer, {len(bez)} Bezirke, {len(gemA)} Gemeinden, {len(teileA)} Stadtteile', file=sys.stderr)
+
+    def kennung(x, laenge):
+        g = re.sub(r'\D', '', x['gkz'])
+        return g if len(g) == laenge else f"osm{x['osm']}"
+    BL = {'Burgenland': '1', 'Kärnten': '2', 'Niederösterreich': '3', 'Oberösterreich': '4', 'Salzburg': '5', 'Steiermark': '6', 'Tirol': '7', 'Vorarlberg': '8', 'Wien': '9'}
+    for b in bl: b.update(i=BL.get(b['n']) or kennung(b, 1), a='Bundesland')
+    for t in teileA: t['n'] = re.sub(r'^Katastralgemeinde ', '', t['n'])
+    for b in bez:
+        b.update(i=kennung(b, 3), a='Statutarstadt' if re.search(r'\(Stadt\)|Stadt$', b['n']) else 'Bezirk')
+        b['n'] = re.sub(r'^Bezirk ', '', b['n'])
+    for g in gemA: g.update(i=kennung(g, 5), a='Gemeinde')
+    schreiben(os.path.join(A.aus, 'at.json'), {'q': OSM_Q, 'd': {**eintrag({**staat, 'i': 'at', 'a': 'Land'}, TOL['staat']), 'n': 'Österreich'}, 'l': liste(bl, TOL['bl'])})
+
+    # Bezirk ohne eigene Gemeinden (Statutarstadt) → die Stadt selbst ist die Gemeinde;
+    # Bundesland ohne Bezirke (Wien) → das Land ist Bezirk und Gemeinde
+    bez_je_bl = innen(bl, bez)
+    for b, B in zip(bl, bez_je_bl):
+        if not B: B.append({**b, 'a': 'Stadt'})
+    gem_je_bez = {id(x): G for B in bez_je_bl for x, G in zip(B, innen(B, gemA))}
+    for B in bez_je_bl:
+        for x in B:
+            G = gem_je_bez[id(x)]
+            if not G: G.append({**x, 'a': 'Stadt'})
+    for B in bez_je_bl:
+        for x in B:
+            G = gem_je_bez[id(x)]
+            if len(G) == 1 and G[0]['n'] == x['n']: x['a'] = G[0]['a'] = 'Stadt'
+    alle_gem = [g for B in bez_je_bl for x in B for g in gem_je_bez[id(x)]]
+    teile_zu(alle_gem, teileA)
+    for b, B in zip(bl, bez_je_bl):
+        schreiben(os.path.join(A.aus, 'at', f"{b['i']}.json"), {'q': OSM_Q, 'r': [], 'k': liste(B, TOL['kreis'])})
+        kreis_dateien('at', b['i'], [(x, gem_je_bez[id(x)]) for x in B], OSM_Q)
+
+print(f'{GROESSE[0]} Dateien, zusammen {GROESSE[1] / 1e6:.1f} MB', file=sys.stderr)

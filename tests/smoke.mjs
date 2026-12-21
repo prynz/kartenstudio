@@ -1627,6 +1627,26 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
 	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
 	await page.evaluate(() => /** @type {any} */ (window).__bereich('gebiet'));
+	// Gebiete rund um den Ort (eigene Grenzdateien): Leiter + Kacheln, Kachel öffnet Unterseite
+	await page.waitForSelector('#gbBox .gb-leiter', { state: 'visible', timeout: 15000 });
+	const leiter = await page.$$eval('#gbBox .gb-stufe b', (e) => e.map((x) => x.textContent));
+	ok(leiter.join(' › ').startsWith('Deutschland › Bayern › Oberfranken › Bamberg'), 'Liegt in: ' + leiter.join(' › '));
+	ok((await page.$$('#gbBox .gb-kachel')).length >= 2, 'Kacheln für Gemeinden/Nachbarn');
+	await page.click('#gbBox [data-gb-auf="gem"]');
+	await page.waitForSelector('#gbBox .gb-karte .gb-teil', { timeout: 5000 });
+	ok((await page.$$('#gbBox .gb-eintrag')).length > 20, 'Unterseite zeigt alle Gemeinden des Landkreises');
+	await page.fill('#gbBox [data-gb-filter]', 'heiligen');
+	await page.waitForTimeout(200);
+	ok((await page.$$eval('#gbBox .gb-eintrag b', (e) => e.map((x) => x.textContent))).join() === 'Heiligenstadt i.OFr.', 'Filter grenzt die Liste ein');
+	await page.click('#gbBox .gb-eintrag');
+	await page.waitForTimeout(1200);
+	ok((await page.$eval('#ebListe [data-id="gebiet"] .eb-name small', (e) => e.textContent)) === 'Heiligenstadt i.OFr.', 'Gemeinde aus der Liste hervorgehoben');
+	ok((await page.$$('#gbBox .gb-karte .gb-teil.on')).length === 1, 'Gewählte Fläche ist in der Karte markiert');
+	await page.click('#gbBox [data-gb-weg]');
+	await page.waitForTimeout(300);
+	await page.click('#gbBox [data-gb-zu]');
+	await page.waitForSelector('#gbBox .gb-leiter', { timeout: 5000 });
+	await page.click('#gbBox [data-gb-klapp="suche"] > summary');
 	await page.waitForSelector('#gbBox [data-gb-q]', { state: 'visible', timeout: 10000 });
 	ok((await page.$eval('#ebListe [data-id="gebiet"] .eb-name small', (e) => e.textContent)) === 'aus', 'Zeile „Gebiet hervorheben“ zeigt „aus“');
 	await page.fill('#gbBox [data-gb-q]', 'Siegritz');
@@ -1645,6 +1665,7 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	ok((await page.$eval('#ebListe [data-id="gebiet"] .eb-name small', (e) => e.textContent)) === 'Siegritz', 'Gebiet gewählt (Kopf der Zeile)');
 	const eb = async () => /** @type {string[]} */ ((await page.evaluate(() => /** @type {any} */ (window).__liveDebug())).gebiet);
 	let ids = await eb();
+	await page.click('#gbBox [data-gb-klapp="aussehen"] > summary');
 	ok(ids.includes('gebiet-daempfen') && ids.includes('gebiet-rand'), 'Live-Karte hat Dämpfen + Umriss: ' + ids.join(', '));
 	await page.click('#gbBox [data-gb-fuell="#3f8f5f"]');
 	await page.click('#gbBox [data-gb-daempfen="0"]');

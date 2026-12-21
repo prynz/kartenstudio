@@ -126,84 +126,360 @@
 	color: var(--c-soft);
 }
 
-/* Gebiete rund um den Ort (grenzen.js) */
-.gb-um {
-	margin: 2px 0 12px;
+/* Gebiete rund um den Ort (grenzen.js): Leiter „Liegt in“, Kacheln je Gruppe, Unterseite mit Karte + Liste */
+.gb-abschnitt {
+	margin: 4px 0 16px;
 }
-.gb-um-kopf {
-	margin: 12px 0 6px;
+.gb-h {
+	margin: 0 0 8px;
 	font: 600 11.5px/1.3 var(--f-ui);
-	letter-spacing: 0.04em;
+	letter-spacing: 0.05em;
 	text-transform: uppercase;
-	color: var(--c-ink-2, var(--c-soft));
-}
-.gb-um-kopf small {
-	margin-left: 4px;
-	font-weight: 500;
 	color: var(--c-soft);
 }
-.gb-um-lade {
-	margin: 6px 0 10px;
-	font: 400 12.5px/1.4 var(--f-ui);
-	color: var(--c-soft);
+.gb-mini {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border-radius: var(--r-sm);
+	background: var(--c-bg);
 }
-.gb-kette,
-.gb-chips {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px;
+.gb-mini .gb-svg {
+	max-width: 34px;
+	max-height: 34px;
 }
-.gb-pfeil {
-	color: var(--c-soft);
-	font-size: 14px;
+.gb-svg {
+	display: block;
+	width: 100%;
+	height: auto;
 }
-.gb-chip {
-	display: inline-flex;
-	flex-direction: column;
-	align-items: flex-start;
+.gb-svg .gb-teil {
+	fill: color-mix(in srgb, var(--c-primary) 14%, var(--c-surface));
+	stroke: var(--c-primary);
+	stroke-width: 0.8;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.gb-svg .gb-teil.hier {
+	fill: color-mix(in srgb, var(--c-accent) 30%, var(--c-surface));
+}
+.gb-svg .gb-teil.on {
+	fill: var(--c-primary);
+}
+.gb-svg .gb-bezug {
+	fill: var(--c-surface);
+	stroke: var(--c-line-2);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+.gb-svg .gb-punkt {
+	fill: var(--c-accent);
+	stroke: var(--c-surface);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+.gb-name {
+	display: grid;
 	gap: 1px;
-	padding: 6px 11px;
-	border: 1px solid var(--c-line);
-	border-radius: var(--r-md);
-	background: var(--c-surface);
+	min-width: 0;
+	flex: 1;
+	text-align: left;
+}
+.gb-name b {
+	font: 600 13.5px/1.25 var(--f-ui);
 	color: var(--c-ink);
-	font: 500 13px/1.25 var(--f-ui);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.gb-name small {
+	font: 400 11.5px/1.2 var(--f-ui);
+	color: var(--c-soft);
+}
+.gb-ok {
+	flex: none;
+	color: var(--c-primary);
+}
+.gb-pf {
+	flex: none;
+	color: var(--c-soft);
+	transition: transform var(--t-1) var(--ease);
+}
+
+/* Leiter: Ebenen untereinander, mit Verbindungslinie */
+.gb-leiter {
+	position: relative;
+	display: grid;
+	gap: 4px;
+}
+.gb-leiter::before {
+	content: '';
+	position: absolute;
+	left: 26px;
+	top: 26px;
+	bottom: 26px;
+	border-left: 1.5px dashed var(--c-line-2);
+}
+.gb-stufe,
+.gb-eintrag {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 6px 10px 6px 6px;
+	border: 1px solid transparent;
+	border-radius: var(--r-md);
+	background: none;
+	cursor: pointer;
+	transition:
+		background var(--t-1) var(--ease),
+		border-color var(--t-1) var(--ease);
+}
+.gb-stufe .gb-mini {
+	position: relative;
+	background: var(--c-surface);
+	border: 1px solid var(--c-line);
+}
+.gb-stufe:hover,
+.gb-eintrag:hover {
+	background: var(--c-surface);
+	border-color: var(--c-line);
+}
+.gb-stufe.on,
+.gb-eintrag.on {
+	background: color-mix(in srgb, var(--c-primary) 8%, var(--c-surface));
+	border-color: var(--c-primary);
+}
+
+/* Kacheln je Gruppe */
+.gb-kacheln {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+.gb-kachel {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 6px 4px;
+	padding: 8px 8px 10px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-lg);
+	background: var(--c-surface);
 	cursor: pointer;
 	text-align: left;
 	transition:
 		border-color var(--t-1) var(--ease),
-		background var(--t-1) var(--ease),
-		color var(--t-1) var(--ease);
+		box-shadow var(--t-1) var(--ease),
+		transform var(--t-1) var(--ease);
 }
-.gb-chip small {
-	font: 400 11px/1.2 var(--f-ui);
+.gb-k-bild {
+	grid-column: 1 / -1;
+	display: grid;
+	place-items: center;
+	height: 92px;
+	padding: 6px;
+	border-radius: var(--r-md);
+	background: var(--c-bg);
+	overflow: hidden;
+}
+.gb-k-bild .gb-svg {
+	max-height: 80px;
+	width: auto;
+	max-width: 100%;
+}
+.gb-k-text {
+	display: grid;
+	gap: 1px;
+	min-width: 0;
+	padding-left: 2px;
+}
+.gb-k-text b {
+	font: 600 13.5px/1.25 var(--f-ui);
+	color: var(--c-ink);
+}
+.gb-k-text small {
+	font: 400 11.5px/1.2 var(--f-ui);
 	color: var(--c-soft);
 }
-.gb-chip:hover {
+.gb-kachel.hat {
 	border-color: var(--c-primary);
 }
-.gb-chip.on {
+@media (hover: hover) {
+	.gb-kachel:hover {
+		border-color: var(--c-primary);
+		box-shadow: var(--sh-1);
+		transform: translateY(-1px);
+	}
+	.gb-kachel:hover .gb-pf {
+		transform: translateX(2px);
+		color: var(--c-primary);
+	}
+}
+
+/* Unterseite einer Gruppe */
+.gb-zurueck-zeile {
+	margin: 0 0 6px;
+}
+.gb-zurueck {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 10px 6px 6px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-pill);
+	background: var(--c-surface);
+	color: var(--c-ink);
+	font: 500 12.5px/1 var(--f-ui);
+	cursor: pointer;
+}
+.gb-zurueck:hover {
 	border-color: var(--c-primary);
-	background: var(--c-primary);
-	color: var(--c-surface);
 }
-.gb-chip.on small {
-	color: color-mix(in srgb, var(--c-surface) 75%, transparent);
+.gb-titel {
+	margin: 10px 0 8px;
+	font: 600 15px/1.3 var(--f-ui);
+	color: var(--c-ink);
 }
-.gb-chip:focus-visible,
-.gb-mehr:focus-visible {
+.gb-titel small {
+	margin-left: 4px;
+	font-weight: 500;
+	color: var(--c-soft);
+}
+.gb-karte {
+	padding: 10px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-lg);
+	background: var(--c-bg);
+}
+.gb-karte .gb-svg {
+	max-height: 300px;
+	margin: 0 auto;
+	width: auto;
+	max-width: 100%;
+}
+.gb-karte .gb-teil {
+	cursor: pointer;
+	transition: fill var(--t-1) var(--ease);
+}
+.gb-karte .gb-teil:hover {
+	fill: color-mix(in srgb, var(--c-accent) 45%, var(--c-surface));
+}
+.gb-karte .gb-teil.on:hover {
+	fill: var(--c-primary);
+}
+.gb-tipp,
+.gb-leer {
+	margin: 8px 0 10px;
+	font: 400 12.5px/1.4 var(--f-ui);
+	color: var(--c-soft);
+}
+.gb-filter {
+	width: 100%;
+	margin: 0 0 8px;
+}
+.gb-liste {
+	display: grid;
+	gap: 2px;
+}
+.gb-eintrag .gb-mini {
+	width: 32px;
+	height: 32px;
+}
+.gb-eintrag .gb-mini .gb-svg {
+	max-width: 26px;
+	max-height: 26px;
+}
+.gb-abc {
+	margin: 10px 0 2px 6px;
+	font: 600 11.5px/1 var(--f-ui);
+	color: var(--c-accent-ink);
+}
+
+/* hervorgehobenes Gebiet + Klappbereiche */
+.gb-aktiv .gb-mini {
+	width: 44px;
+	height: 44px;
+	background: var(--c-surface);
+}
+.gb-aktiv small {
+	display: block;
+	font: 600 10.5px/1.2 var(--f-ui);
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--c-accent-ink);
+}
+.gb-klapp {
+	margin: 0 0 14px;
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-md);
+	background: var(--c-surface);
+}
+.gb-klapp > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 10px 12px;
+	font: 500 13px/1.2 var(--f-ui);
+	color: var(--c-ink);
+	cursor: pointer;
+	list-style: none;
+}
+.gb-klapp > summary::-webkit-details-marker {
+	display: none;
+}
+.gb-klapp > summary::after {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-right: 1.6px solid var(--c-soft);
+	border-bottom: 1.6px solid var(--c-soft);
+	transform: rotate(45deg) translate(-2px, -2px);
+	transition: transform var(--t-1) var(--ease);
+}
+.gb-klapp[open] > summary::after {
+	transform: rotate(225deg) translate(-2px, -2px);
+}
+.gb-klapp-in {
+	padding: 0 12px 12px;
+}
+.gb-lade {
+	display: flex;
+	gap: 6px;
+	padding: 18px 0;
+	justify-content: center;
+}
+.gb-lade span {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--c-line-2);
+	animation: gb-lade 1s var(--ease) infinite alternate;
+}
+.gb-lade span:nth-child(2) {
+	animation-delay: 0.2s;
+}
+.gb-lade span:nth-child(3) {
+	animation-delay: 0.4s;
+}
+@keyframes gb-lade {
+	to {
+		background: var(--c-primary);
+	}
+}
+.gb-stufe:focus-visible,
+.gb-eintrag:focus-visible,
+.gb-kachel:focus-visible,
+.gb-zurueck:focus-visible,
+.gb-klapp > summary:focus-visible {
 	outline: 2px solid var(--c-accent);
 	outline-offset: 2px;
 }
-.gb-mehr {
-	margin-top: 8px;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--c-accent-ink);
-	font: 500 12.5px/1.3 var(--f-ui);
-	cursor: pointer;
-	text-decoration: underline;
-	text-underline-offset: 3px;
+@media (prefers-reduced-motion: reduce) {
+	.gb-lade span {
+		animation: none;
+	}
 }

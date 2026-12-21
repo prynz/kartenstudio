@@ -8,8 +8,8 @@ import { asset } from '$app/paths';
 /** @typedef {{i: string, n: string, a: string, b: number[], p: number[][][], s?: number, g?: string}} Roh */
 /** @typedef {{id: string, name: string, art: string, huelle: number[], roh: number[][][]}} Grenze */
 
-/** Länder, für die es feinere Dateien gibt (Probe: Bayern) */
-const LAENDER_FEIN = new Set(['09']);
+/** Länder mit eigenen Grenzdateien */
+const STAATEN = ['de', 'at'];
 
 /** @type {Map<string, Promise<any>>} */
 const CACHE = new Map();
@@ -80,66 +80,105 @@ function enthaelt(e, lon, lat) {
 /** @param {Roh} e @param {string} [art] @returns {Grenze} */
 const grenze = (e, art) => ({ id: e.i, name: e.n, art: art || e.a, huelle: e.b, roh: e.p });
 
-/** Lesbarere Art (Bezeichnungen aus dem amtlichen Verzeichnis) @param {string} a */
-function artName(a) {
-	if (/^Freistaat|^Land$/.test(a)) return a === 'Land' ? 'Land' : 'Bundesland';
+/** Kurzform der Art für Schildchen @param {string} a */
+export function kurzArt(a) {
+	if (/^Kreisfreie Stadt|^Stadtkreis|^Statutarstadt/.test(a)) return 'Stadt';
+	if (/^Landkreis|^Kreis$/.test(a)) return 'Landkreis';
 	return a;
 }
 
+/** Abstand zweier Hüllen (0 = berühren/überlappen), in Grad @param {number[]} a @param {number[]} b */
+function hAbstand(a, b) {
+	const dx = Math.max(0, a[0] - b[2], b[0] - a[2]),
+		dy = Math.max(0, a[1] - b[3], b[1] - a[3]);
+	return Math.hypot(dx * Math.cos((((a[1] + a[3]) / 2) * Math.PI) / 180), dy);
+}
+
 /**
- * Gebiete rund um einen Punkt.
+ * @typedef {{id: string, titel: string, satz: string, liste: Grenze[], bezug?: Grenze, hier?: string}} Gruppe
+ * @typedef {{kette: Grenze[], gruppen: Gruppe[], ort: string, quelle: string[]}} Umgebung
+ */
+
+/**
+ * Gebiete rund um einen Punkt (Deutschland und Österreich).
  * @param {number} lon @param {number} lat
- * @returns {Promise<{kette: Grenze[], nachbarn: Grenze[], gemeinden: Grenze[], teile: Grenze[], viertel: Grenze[], ort: string, fein: boolean, quelle: string[]} | null>}
+ * @returns {Promise<Umgebung | null>}
  */
 export async function gebieteUm(lon, lat) {
-	const de = await laden('de.json');
-	if (!de) return null;
-	/** @type {Grenze[]} */
-	const kette = [];
-	const quelle = ['Grenzen: © BKG ' + new Date().getFullYear() + ' dl-de/by-2-0'];
-	if (!enthaelt(de.d, lon, lat)) return { kette, nachbarn: [], gemeinden: [], teile: [], viertel: [], ort: '', fein: false, quelle };
-	kette.push({ ...grenze(de.d, 'Land'), id: 'de' });
-	const land = /** @type {Roh|undefined} */ (de.l.find((/** @type {Roh} */ l) => enthaelt(l, lon, lat)));
-	if (!land) return { kette, nachbarn: [], gemeinden: [], teile: [], viertel: [], ort: '', fein: false, quelle };
-	kette.push(grenze(land, 'Bundesland'));
-	const leer = { nachbarn: [], gemeinden: [], teile: [], viertel: [] };
-	if (!LAENDER_FEIN.has(land.i)) return { kette, ...leer, ort: land.n, fein: false, quelle };
-	const L = await laden(`de/${land.i}.json`);
-	if (!L) return { kette, ...leer, ort: land.n, fein: false, quelle };
-	const rb = /** @type {Roh|undefined} */ (L.r.find((/** @type {Roh} */ r) => enthaelt(r, lon, lat)));
-	if (rb) kette.push(grenze(rb));
-	const kr = /** @type {Roh|undefined} */ (L.k.find((/** @type {Roh} */ k) => enthaelt(k, lon, lat)));
-	if (!kr) return { kette, ...leer, ort: rb ? rb.n : land.n, fein: true, quelle };
-	kette.push(grenze(kr));
-	// Nachbarn: Kreise im selben Regierungsbezirk (Schlüssel beginnt gleich), sonst die nächsten
-	const vorne = kr.i.slice(0, 3);
-	const nachbarn = L.k.filter((/** @type {Roh} */ k) => k.i !== kr.i && k.i.startsWith(vorne)).map((/** @type {Roh} */ k) => grenze(k));
-	// kreisfreie Städte zuerst, dann Landkreise – jeweils nach Name
-	nachbarn.sort((/** @type {Grenze} */ a, /** @type {Grenze} */ b) => +/^Landkreis|^Kreis/.test(a.art) - +/^Landkreis|^Kreis/.test(b.art) || a.name.localeCompare(b.name, 'de'));
-	const K = await laden(`de/${land.i}/${kr.i}.json`);
-	/** @type {Grenze[]} */
-	let gemeinden = [],
-		teile = [],
-		viertel = [];
-	let ort = kr.n;
-	if (K) {
-		const gem = /** @type {Roh|undefined} */ ((K.g || []).find((/** @type {Roh} */ g) => enthaelt(g, lon, lat)));
-		const kreisfrei = (K.g || []).length === 1;
-		if (gem) {
-			ort = gem.n;
-			// Gemeinde nur dann eigens aufführen, wenn sie nicht gleich dem Kreis ist (kreisfreie Stadt)
-			if (!kreisfrei) kette.push(grenze(gem));
-			if (!kreisfrei) gemeinden = K.g.filter((/** @type {Roh} */ g) => g.i !== gem.i).map((/** @type {Roh} */ g) => grenze(g)).sort((/** @type {Grenze} */ a, /** @type {Grenze} */ b) => a.name.localeCompare(b.name, 'de'));
-			const T = (K.t || []).filter((/** @type {Roh} */ t) => t.g === gem.i);
-			// zwei Ebenen: grobe Stadtteile und feine Viertel (je nach Stadt unterschiedlich viele)
-			const stufen = [...new Set(T.map((/** @type {Roh} */ t) => t.s))].sort();
-			teile = T.filter((/** @type {Roh} */ t) => t.s === stufen[0]).map((/** @type {Roh} */ t) => grenze(t));
-			viertel = stufen.length > 1 ? T.filter((/** @type {Roh} */ t) => t.s === stufen[1]).map((/** @type {Roh} */ t) => grenze(t)) : [];
-			if (T.length && K.qt) quelle.push('Stadtteile: ' + K.qt);
+	/** @type {any} */
+	let top = null,
+		staat = '';
+	for (const c of STAATEN) {
+		const t = await laden(`${c}.json`);
+		if (t && enthaelt(t.d, lon, lat)) {
+			top = t;
+			staat = c;
+			break;
 		}
 	}
-	for (const g of kette) g.art = artName(g.art);
-	return { kette, nachbarn, gemeinden, teile, viertel, ort, fein: true, quelle };
+	/** @type {Umgebung} */
+	const leer = { kette: [], gruppen: [], ort: '', quelle: [] };
+	if (!top) return leer;
+	const Q = new Set([top.q]);
+	const kette = [{ ...grenze(top.d, 'Land'), id: staat }];
+	const land = /** @type {Roh|undefined} */ (top.l.find((/** @type {Roh} */ l) => enthaelt(l, lon, lat)));
+	const fertig = (/** @type {Gruppe[]} */ gruppen, /** @type {string} */ ort) => ({ kette, gruppen, ort, quelle: [...Q] });
+	if (!land) return fertig([], kette[0].name);
+	kette.push(grenze(land, 'Bundesland'));
+	const L = await laden(`${staat}/${land.i}.json`);
+	if (!L) return fertig([], land.n);
+	const rb = /** @type {Roh|undefined} */ ((L.r || []).find((/** @type {Roh} */ r) => enthaelt(r, lon, lat)));
+	if (rb) kette.push(grenze(rb));
+	const kr = /** @type {Roh|undefined} */ (L.k.find((/** @type {Roh} */ k) => enthaelt(k, lon, lat)));
+	if (!kr) return fertig([], (rb || land).n);
+	const kreisG = grenze(kr);
+	// eine Wien/Berlin/Hamburg-Lage: Bundesland = Kreis → nicht doppelt zeigen
+	if (!(L.k.length === 1 && kr.n === land.n)) kette.push(kreisG);
+	/** @type {Gruppe[]} */
+	const gruppen = [];
+	const at = staat === 'at';
+	let ort = kr.n;
+	const K = await laden(`${staat}/${land.i}/${kr.i}.json`);
+	if (K) {
+		Q.add(K.q);
+		const G = K.g || [];
+		const gem = /** @type {Roh|undefined} */ (G.find((/** @type {Roh} */ g) => enthaelt(g, lon, lat)));
+		const kreisfrei = G.length === 1;
+		if (gem) {
+			ort = gem.n;
+			const gemG = grenze(gem);
+			if (!kreisfrei) kette.push(gemG);
+			const T = (K.t || []).filter((/** @type {Roh} */ t) => t.g === gem.i);
+			if (T.length && K.qt) Q.add(K.qt);
+			const stadt = kreisfrei || /stadt/i.test(gem.a);
+			for (const s of [...new Set(T.map((/** @type {Roh} */ t) => /** @type {number} */ (t.s)))].sort((a, b) => a - b)) {
+				const liste = T.filter((/** @type {Roh} */ t) => t.s === s).map((/** @type {Roh} */ t) => grenze(t));
+				if (liste.length < 2) continue;
+				const titel = s === 9 ? 'Stadtbezirke' : s === 10 ? (stadt ? 'Stadtteile' : 'Ortsteile') : 'Viertel';
+				gruppen.push({ id: 't' + s, titel, satz: `${titel} von ${gem.n}`, liste: liste.sort((/** @type {Grenze} */ a, /** @type {Grenze} */ b) => a.name.localeCompare(b.name, 'de')), bezug: gemG });
+			}
+			if (!kreisfrei) {
+				const liste = G.map((/** @type {Roh} */ g) => grenze(g)).sort((/** @type {Grenze} */ a, /** @type {Grenze} */ b) => a.name.localeCompare(b.name, 'de'));
+				gruppen.push({ id: 'gem', titel: 'Gemeinden', satz: `Alle Gemeinden ${at ? 'im Bezirk' : 'im Kreis'} ${kr.n}`, liste, bezug: kreisG, hier: gem.i });
+			}
+		}
+	}
+	// Nachbarn: Kreise/Bezirke, die an den eigenen grenzen (Hülle mit etwas Spielraum), nach Abstand
+	const rand = Math.max(kr.b[2] - kr.b[0], kr.b[3] - kr.b[1]) * 0.15;
+	/** @type {Roh[]} */
+	let kandidaten = L.k;
+	// auch über die Landesgrenze (Berlin → Brandenburg, Grenzorte)
+	for (const l of top.l)
+		if (l.i !== land.i && hAbstand(l.b, kr.b) <= rand) {
+			const N = await laden(`${staat}/${l.i}.json`);
+			if (N) kandidaten = kandidaten.concat(N.k);
+		}
+	const nah = kandidaten
+		.filter((/** @type {Roh} */ k) => k.i !== kr.i && hAbstand(k.b, kr.b) <= rand)
+		.map((/** @type {Roh} */ k) => grenze(k))
+		.sort((/** @type {Grenze} */ a, /** @type {Grenze} */ b) => a.name.localeCompare(b.name, 'de'));
+	if (nah.length) gruppen.push({ id: 'nah', titel: 'In der Nähe', satz: at ? 'Bezirke rundherum' : 'Kreise und Städte rundherum', liste: [kreisG, ...nah], hier: kr.i });
+	return fertig(gruppen, ort);
 }
 
 /** Umriss einer Grenze als MultiPolygon (für S.gebiet) @param {Grenze} g */

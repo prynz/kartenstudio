@@ -8,7 +8,7 @@ import { render } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { MW } from './basis.js';
 import { gebietVon, gebietSuchen, gebietHuelle, flaecheAus, GEBIET_LINIEN, DAEMPFEN } from './gebiet.js';
-import { gebieteUm, grenzeFlaeche } from './grenzen.js';
+import { gebieteUm, grenzeFlaeche, kurzArt } from './grenzen.js';
 import { kartenXY } from './neu.js';
 
 /** @type {any} */
@@ -22,10 +22,13 @@ const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => /** @type {any} */ 
 /** Suchzustand (nicht im Entwurf) */
 const SUCHE = { q: '', laeuft: false, fehler: '', treffer: /** @type {any[]} */ ([]) };
 
-/** Gebiete rund um den Ort (aus static/grenzen) – nicht im Entwurf */
-const UM = { key: '', laeuft: false, daten: /** @type {any} */ (null), alleViertel: false };
+/** Gebiete rund um den Ort (aus static/grenzen) – nicht im Entwurf.
+ * ansicht: '' = Übersicht, sonst id der geöffneten Gruppe (Stadtteile, Viertel …) */
+const UM = { key: '', laeuft: false, daten: /** @type {import('./grenzen.js').Umgebung|null} */ (null), ansicht: '', filter: '', aussehen: false, suche: false };
 /** Listen, auf die die Knöpfe verweisen @type {Record<string, any[]>} */
 let LISTEN = {};
+/** fertige Umriss-Bildchen @type {Map<string, string>} */
+const BILD = new Map();
 
 /** Gebiete rund um die Ortsmitte holen (einmal je Ort) */
 function umgebungPruefen() {
@@ -33,14 +36,11 @@ function umgebungPruefen() {
 	if (!c) return;
 	const key = c[0].toFixed(4) + ',' + c[1].toFixed(4);
 	if (key === UM.key) return;
-	UM.key = key;
-	UM.laeuft = true;
-	UM.daten = null;
-	UM.alleViertel = false;
+	Object.assign(UM, { key, laeuft: true, daten: null, ansicht: '', filter: '' });
+	BILD.clear();
 	gebieteUm(c[0], c[1])
 		.then((d) => {
-			if (UM.key !== key) return;
-			UM.daten = d;
+			if (UM.key === key) UM.daten = d;
 		})
 		.catch(() => {})
 		.finally(() => {
@@ -50,37 +50,139 @@ function umgebungPruefen() {
 		});
 }
 
-/** Knopfreihe für eine Liste von Grenzen @param {string} liste @param {any[]} L @param {string} aktiv @param {boolean} [mitArt] */
-function knoepfe(liste, L, aktiv, mitArt = false) {
-	LISTEN[liste] = L;
-	return `<div class="gb-chips">${L.map(
-		(g, i) => `<button type="button" class="gb-chip${g.id === aktiv ? ' on' : ''}" data-gb-g="${liste}:${i}" aria-pressed="${g.id === aktiv}" title="${esc(g.art)}">${esc(g.name)}${mitArt ? `<small>${esc(kurzArt(g.art))}</small>` : ''}</button>`
-	).join('')}</div>`;
-}
-/** @param {string} a */
-const kurzArt = (a) => (/^Kreisfreie Stadt/.test(a) ? 'Stadt' : /^Landkreis/.test(a) ? 'Landkreis' : a);
+// ---------- Umrisse als kleine SVG-Bildchen ----------
+/** @param {any} g Grenze → MultiPolygon (einmal entpackt) */
+const flaeche = (g) => g._f || (g._f = grenzeFlaeche(g));
 
-/** Abschnitt „Gebiete hier“ */
-function umgebungHTML(/** @type {string} */ aktiv) {
-	LISTEN = {};
-	if (UM.laeuft) return '<p class="gb-um-lade">Suche Gebiete rund um den Ort …</p>';
-	const D = UM.daten;
-	if (!D || !D.kette.length) return '';
-	const ort = esc(D.ort || '');
-	let h = `<div class="gb-um"><div class="gb-um-kopf">Liegt in</div><div class="gb-kette">${D.kette
-		.map((g, i) => `${i ? '<span class="gb-pfeil" aria-hidden="true">›</span>' : ''}<button type="button" class="gb-chip${g.id === aktiv ? ' on' : ''}" data-gb-g="kette:${i}" aria-pressed="${g.id === aktiv}"><span>${esc(g.name)}</span><small>${esc(kurzArt(g.art))}</small></button>`)
-		.join('')}</div>`;
-	LISTEN.kette = D.kette;
-	if (D.teile.length) h += `<div class="gb-um-kopf">Stadtteile von ${ort}</div>${knoepfe('teile', D.teile, aktiv)}`;
-	if (D.viertel.length) {
-		h += `<div class="gb-um-kopf">Viertel von ${ort} <small>${D.viertel.length}</small></div>`;
-		h += UM.alleViertel ? knoepfe('viertel', D.viertel, aktiv) : `${knoepfe('viertel', D.viertel.slice(0, 12), aktiv)}<button type="button" class="gb-mehr" data-gb-alle>Alle ${D.viertel.length} Viertel zeigen</button>`;
-		if (!UM.alleViertel) LISTEN.viertel = D.viertel;
+/** Rahmen + Umrechnung Länge/Breite → Bildpunkte @param {number[]} b [w,s,o,n] @param {number} W */
+function abbildung(b, W) {
+	const kx = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);
+	const bw = Math.max(1e-6, (b[2] - b[0]) * kx),
+		bh = Math.max(1e-6, b[3] - b[1]);
+	const H = Math.round(Math.min(W * 1.4, Math.max(W * 0.55, (W * bh) / bw)));
+	const k = Math.min((W - 4) / bw, (H - 4) / bh);
+	const ox = (W - bw * k) / 2,
+		oy = (H - bh * k) / 2;
+	return { W, H, xy: (/** @type {number} */ lon, /** @type {number} */ lat) => [ox + (lon - b[0]) * kx * k, oy + (b[3] - lat) * k] };
+}
+/** SVG-Pfad einer Fläche, Punkte näher als „min“ fallen weg @param {number[][][][]} mp @param {any} A @param {number} min */
+function pfad(mp, A, min) {
+	let d = '';
+	for (const poly of mp)
+		for (const ring of poly) {
+			let lx = 1e9,
+				ly = 1e9,
+				n = 0,
+				teil = '';
+			for (const [lon, lat] of ring) {
+				const [x, y] = A.xy(lon, lat);
+				if (Math.abs(x - lx) + Math.abs(y - ly) < min) continue;
+				teil += (n++ ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+				lx = x;
+				ly = y;
+			}
+			if (n > 2) d += teil + 'Z';
+		}
+	return d;
+}
+/** Hülle mehrerer Grenzen @param {any[]} L */
+const huelleVon = (L) => L.reduce((h, g) => [Math.min(h[0], g.huelle[0]), Math.min(h[1], g.huelle[1]), Math.max(h[2], g.huelle[2]), Math.max(h[3], g.huelle[3])], [180, 90, -180, -90]);
+
+/**
+ * Bildchen: eine oder mehrere Flächen.
+ * @param {string} key @param {any[]} L @param {{W?: number, bezug?: any, hier?: string, aktiv?: string, punkt?: boolean, klick?: string, cls?: string}} o
+ */
+function umriss(key, L, o = {}) {
+	const k = key + '|' + (o.aktiv || '');
+	const fertig = BILD.get(k);
+	if (fertig) return fertig;
+	const W = o.W || 64;
+	const A = abbildung(huelleVon(o.bezug ? [o.bezug, ...L] : L), W);
+	const min = W > 120 ? 0.7 : 1.1;
+	let svg = `<svg class="gb-svg ${o.cls || ''}" viewBox="0 0 ${W} ${A.H}" aria-hidden="${o.klick ? 'false' : 'true'}"${o.klick ? ' role="group" aria-label="Karte der Gebiete"' : ''}>`;
+	if (o.bezug) svg += `<path class="gb-bezug" d="${pfad(flaeche(o.bezug), A, min)}"/>`;
+	L.forEach((g, i) => {
+		const c = g.id === o.aktiv ? ' on' : g.id === o.hier ? ' hier' : '';
+		svg += o.klick
+			? `<path class="gb-teil${c}" d="${pfad(flaeche(g), A, min)}" data-gb-g="${o.klick}:${i}"><title>${esc(g.name)}</title></path>`
+			: `<path class="gb-teil${c}" d="${pfad(flaeche(g), A, min)}"/>`;
+	});
+	const c = app.DATA && app.DATA.center;
+	if (o.punkt && c) {
+		const [x, y] = A.xy(c[0], c[1]);
+		svg += `<circle class="gb-punkt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(W / 22).toFixed(1)}"/>`;
 	}
-	if (D.gemeinden.length) h += `<div class="gb-um-kopf">Weitere Gemeinden im Landkreis</div>${knoepfe('gemeinden', D.gemeinden, aktiv)}`;
-	if (D.nachbarn.length) h += `<div class="gb-um-kopf">In der Nähe</div>${knoepfe('nachbarn', D.nachbarn, aktiv, true)}`;
-	if (!D.fein) h += '<p class="gb-um-lade">Feinere Grenzen (Landkreise, Stadtteile) gibt es in dieser Probe nur für Bayern.</p>';
-	return h + '</div>';
+	svg += '</svg>';
+	BILD.set(k, svg);
+	return svg;
+}
+
+const PFEIL = '<svg class="gb-pf" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const HAKEN = '<svg class="gb-ok" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/** Übersicht: Leiter „Liegt in“ + Kacheln der Gruppen @param {string} aktiv */
+function uebersichtHTML(aktiv) {
+	const D = /** @type {import('./grenzen.js').Umgebung} */ (UM.daten);
+	LISTEN.kette = D.kette;
+	const leiter = D.kette
+		.map(
+			(g, i) => `<button type="button" class="gb-stufe${g.id === aktiv ? ' on' : ''}" data-gb-g="kette:${i}" aria-pressed="${g.id === aktiv}" style="--t:${i}">
+<span class="gb-mini">${umriss('k' + g.id, [g], { W: 40, punkt: true })}</span><span class="gb-name"><b>${esc(g.name)}</b><small>${esc(kurzArt(g.art))}</small></span>${g.id === aktiv ? HAKEN : ''}</button>`
+		)
+		.join('');
+	const kacheln = D.gruppen
+		.map((gr) => {
+			LISTEN[gr.id] = gr.liste;
+			const an = gr.liste.some((g) => g.id === aktiv);
+			return `<button type="button" class="gb-kachel${an ? ' hat' : ''}" data-gb-auf="${gr.id}">
+<span class="gb-k-bild">${umriss('g' + gr.id, gr.liste, { W: 120, bezug: gr.bezug, hier: gr.hier, aktiv })}</span>
+<span class="gb-k-text"><b>${esc(gr.titel)}</b><small>${gr.liste.length} ${gr.liste.length === 1 ? 'Gebiet' : 'Gebiete'}</small></span>${PFEIL}</button>`;
+		})
+		.join('');
+	return `<section class="gb-abschnitt"><h4 class="gb-h">Liegt in</h4><div class="gb-leiter">${leiter}</div></section>
+${kacheln ? `<section class="gb-abschnitt"><h4 class="gb-h">Darin &amp; rundherum</h4><div class="gb-kacheln">${kacheln}</div></section>` : ''}`;
+}
+
+/** Liste einer Gruppe (gefiltert, bei langen Listen nach Anfangsbuchstaben) @param {any} gr @param {string} aktiv */
+function listeHTML(gr, aktiv) {
+	const f = UM.filter.trim().toLocaleLowerCase('de');
+	const L = gr.liste.map((/** @type {any} */ g, /** @type {number} */ i) => ({ g, i })).filter((/** @type {any} */ x) => !f || x.g.name.toLocaleLowerCase('de').includes(f));
+	if (!L.length) return `<p class="gb-leer">Nichts gefunden für „${esc(UM.filter)}“.</p>`;
+	const abc = L.length > 24 && !f;
+	let h = '',
+		zuletzt = '';
+	for (const { g, i } of L) {
+		const b = g.name.charAt(0).toLocaleUpperCase('de');
+		if (abc && b !== zuletzt) {
+			h += `<div class="gb-abc">${esc(b)}</div>`;
+			zuletzt = b;
+		}
+		h += `<button type="button" class="gb-eintrag${g.id === aktiv ? ' on' : ''}${g.id === gr.hier ? ' hier' : ''}" data-gb-g="${gr.id}:${i}" aria-pressed="${g.id === aktiv}">
+<span class="gb-mini">${umriss('e' + g.id, [g], { W: 32 })}</span><span class="gb-name"><b>${esc(g.name)}</b>${gr.id === 'nah' || g.id === gr.hier ? `<small>${g.id === gr.hier ? 'Hier' : esc(kurzArt(g.art))}</small>` : ''}</span>${g.id === aktiv ? HAKEN : ''}</button>`;
+	}
+	return h;
+}
+
+/** geöffnete Gruppe: Karte zum Antippen + Filter + Liste @param {string} aktiv */
+function gruppeHTML(aktiv) {
+	const D = /** @type {import('./grenzen.js').Umgebung} */ (UM.daten);
+	const gr = D.gruppen.find((x) => x.id === UM.ansicht);
+	if (!gr) return uebersichtHTML(aktiv);
+	LISTEN[gr.id] = gr.liste;
+	return `<div class="gb-zurueck-zeile"><button type="button" class="gb-zurueck" data-gb-zu><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Alle Gebiete</button></div>
+<h4 class="gb-titel">${esc(gr.satz)} <small>${gr.liste.length}</small></h4>
+<div class="gb-karte">${umriss('G' + gr.id, gr.liste, { W: 300, bezug: gr.bezug, hier: gr.hier, aktiv, klick: gr.id })}</div>
+<p class="gb-tipp">Tippe auf eine Fläche oder wähle unten aus der Liste.</p>
+${gr.liste.length > 10 ? `<input class="inp gb-filter" type="search" data-gb-filter placeholder="${esc(gr.titel)} filtern …" value="${esc(UM.filter)}" aria-label="${esc(gr.titel)} filtern" autocomplete="off">` : ''}
+<div class="gb-liste" data-gb-liste>${listeHTML(gr, aktiv)}</div>`;
+}
+
+/** Bereich „Gebiete rund um den Ort“ @param {string} aktiv */
+function umgebungHTML(aktiv) {
+	LISTEN = {};
+	if (UM.laeuft) return '<div class="gb-lade"><span></span><span></span><span></span></div>';
+	if (!UM.daten || !UM.daten.kette.length) return '<p class="gb-tipp">Für diesen Ort gibt es keine fertigen Grenzen (nur Deutschland und Österreich). Suche unten nach einem Gebiet.</p>';
+	return UM.ansicht ? gruppeHTML(aktiv) : uebersichtHTML(aktiv);
 }
 
 /** Kurzinfo für den Kopf der Zeile */
@@ -109,37 +211,34 @@ export function gebietSync(immer = false) {
 		: '';
 	umgebungPruefen();
 	gebietRaumSetzen();
-	const html = `<p class="ns-satz">Hebe eine Stadt, einen Stadtteil oder eine Gemeinde hervor – der Rest der Karte tritt sanft zurück.</p>
-${umgebungHTML(G.id)}
-<div class="gb-um-kopf">Anderes Gebiet suchen</div>
-<form class="gb-suche" data-gb-form>
-<input class="inp" type="search" data-gb-q placeholder="Stadt, Gemeinde oder Stadtbezirk" value="${esc(SUCHE.q)}" aria-label="Gebiet suchen" autocomplete="off">
-<button type="submit" class="chip on" ${SUCHE.laeuft ? 'disabled' : ''}>${SUCHE.laeuft ? 'Sucht …' : 'Suchen'}</button>
-</form>
-${ort && !G.an && !SUCHE.treffer.length ? `<button type="button" class="chip gb-schnell" data-gb-ort>Umriss von „${esc(ort)}“ suchen</button>` : ''}
-${SUCHE.fehler ? `<p class="gb-fehler">${esc(SUCHE.fehler)}</p>` : ''}
-${treffer}
-${
-	G.an
-		? `<div class="gb-aktiv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l5-2 5 3 4-2v13l-4 2-5-3-5 2z" stroke-dasharray="3 2"/></svg><div><b>${esc(G.name)}</b><span>${esc(G.art)}</span></div>
+	const sucheAuf = UM.suche || !!(SUCHE.treffer.length || SUCHE.fehler || SUCHE.laeuft);
+	const aktivKarte = G.an
+		? `<div class="gb-aktiv"><span class="gb-mini">${umriss('a' + G.id + G.name, [{ id: '', huelle: gebietHuelle(G.poly), _f: G.poly }], { W: 44 })}</span><div><small>Hervorgehoben</small><b>${esc(G.name)}</b><span>${esc(kurzArt(G.art))}</span></div>
 <button type="button" class="chip" data-gb-passen title="Karte so verschieben, dass das ganze Gebiet zu sehen ist">Einpassen</button>
 <button type="button" class="ft-weg" data-gb-weg aria-label="Hervorhebung entfernen" title="Hervorhebung entfernen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>
+<details class="gb-klapp" data-gb-klapp="aussehen"${UM.aussehen ? ' open' : ''}><summary>Aussehen anpassen</summary><div class="gb-klapp-in">
 <div class="lab">Rest der Karte dämpfen</div>
 <div class="zr-chips">${DAEMPFEN.map((d) => `<button type="button" class="chip${Math.abs(G.daempfen - d.id) < 0.03 ? ' on' : ''}" data-gb-daempfen="${d.id}">${d.name}</button>`).join('')}</div>
 <label class="zr-regler"><span>Stärke</span><input type="range" min="0" max="0.9" step="0.01" value="${G.daempfen}" data-gb-staerke aria-label="Stärke des Dämpfens"></label>
 <div class="lab">Umriss</div>
 <div class="zr-chips">${GEBIET_LINIEN.map((l) => `<button type="button" class="chip${G.linie === l.id ? ' on' : ''}" data-gb-linie="${l.id}">${l.name}</button>`).join('')}</div>
-${
-	G.linie !== 'keine'
-		? `<label class="zr-regler"><span>Linie</span><input type="range" min="0.5" max="6" step="0.1" value="${G.breite}" data-gb-breite aria-label="Stärke der Umrisslinie"></label>${farbReihe('gb-rand', G.rand, 'Auto')}`
-		: ''
-}
+${G.linie !== 'keine' ? `<label class="zr-regler"><span>Linie</span><input type="range" min="0.5" max="6" step="0.1" value="${G.breite}" data-gb-breite aria-label="Stärke der Umrisslinie"></label>${farbReihe('gb-rand', G.rand, 'Auto')}` : ''}
 <div class="lab">Fläche einfärben</div>
 ${farbReihe('gb-fuell', G.fuell, 'Keine')}
-${G.fuell ? `<label class="zr-regler"><span>Deckkraft</span><input type="range" min="0.03" max="0.5" step="0.01" value="${G.deck}" data-gb-deck aria-label="Deckkraft der Fläche"></label>` : ''}`
-		: ''
-}
-<p class="gb-quelle">${esc(UM.daten && UM.daten.quelle ? UM.daten.quelle.join(' · ') + ' · Suche: © OpenStreetMap-Mitwirkende' : 'Grenzen © OpenStreetMap-Mitwirkende')}</p>`;
+${G.fuell ? `<label class="zr-regler"><span>Deckkraft</span><input type="range" min="0.03" max="0.5" step="0.01" value="${G.deck}" data-gb-deck aria-label="Deckkraft der Fläche"></label>` : ''}
+</div></details>`
+		: '';
+	const html = `${aktivKarte || '<p class="ns-satz">Wähle ein Gebiet – es wird entlang seiner Grenze eingezeichnet, der Rest der Karte tritt sanft zurück.</p>'}
+${umgebungHTML(G.id)}
+<details class="gb-klapp gb-andere" data-gb-klapp="suche"${sucheAuf ? ' open' : ''}><summary>Anderes Gebiet suchen</summary><div class="gb-klapp-in">
+<form class="gb-suche" data-gb-form>
+<input class="inp" type="search" data-gb-q placeholder="Stadt, Gemeinde oder Stadtbezirk" value="${esc(SUCHE.q)}" aria-label="Gebiet suchen" autocomplete="off">
+<button type="submit" class="chip on" ${SUCHE.laeuft ? 'disabled' : ''}>${SUCHE.laeuft ? 'Sucht …' : 'Suchen'}</button>
+</form>
+${ort && !SUCHE.treffer.length ? `<button type="button" class="chip gb-schnell" data-gb-ort>Umriss von „${esc(ort)}“ suchen</button>` : ''}
+${SUCHE.fehler ? `<p class="gb-fehler">${esc(SUCHE.fehler)}</p>` : ''}
+${treffer}</div></details>
+<p class="gb-quelle">${esc(UM.daten && UM.daten.quelle.length ? 'Grenzen: ' + UM.daten.quelle.join(' · ') : 'Grenzen © OpenStreetMap-Mitwirkende')}</p>`;
 	if (box.dataset.html !== html) {
 		box.dataset.html = html;
 		box.innerHTML = html;
@@ -224,6 +323,16 @@ function nehmen(t) {
 	msg(`„${t.name}“ ist hervorgehoben`, 'ok');
 }
 
+/** Beim Wechsel Übersicht ↔ Gruppe an den Anfang des Kastens scrollen (nur die Seitenleiste) @param {HTMLElement} box */
+function nachOben(box) {
+	const sc = /** @type {HTMLElement|null} */ (box.closest('.wz-panes'));
+	if (!sc) return;
+	const oben = box.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+	if (oben < 0) sc.scrollTop += oben - 60;
+	const z = /** @type {HTMLElement|null} */ (box.querySelector('[data-gb-zu], [data-gb-auf]'));
+	if (z) z.focus({ preventScroll: true });
+}
+
 /** Einmal beim Start: Kasten anlegen (zieht in die Zeile „Gebiet hervorheben“) */
 export function initGebietNeu() {
 	const nach = document.getElementById('fbBox') || document.getElementById('nsBox');
@@ -264,9 +373,17 @@ export function initGebietNeu() {
 			if (poly) nehmen({ id: g.id, name: g.name, art: g.art, poly });
 			return;
 		}
-		if (el('[data-gb-alle]')) {
-			UM.alleViertel = true;
-			return gebietSync(true);
+		if ((x = el('[data-gb-auf]'))) {
+			UM.ansicht = String(x.dataset.gbAuf);
+			UM.filter = '';
+			gebietSync(true);
+			return nachOben(box);
+		}
+		if (el('[data-gb-zu]')) {
+			UM.ansicht = '';
+			UM.filter = '';
+			gebietSync(true);
+			return nachOben(box);
 		}
 		if ((x = el('[data-gb-nimm]'))) return nehmen(SUCHE.treffer[+(/** @type {string} */ (x.dataset.gbNimm))]);
 		if (el('[data-gb-passen]')) return einpassen();
@@ -292,6 +409,14 @@ export function initGebietNeu() {
 		else if (t.matches('[data-gb-rand-in]')) teil = { rand: t.value };
 		else if (t.matches('[data-gb-fuell-in]')) teil = { fuell: t.value };
 		else if (t.matches('[data-gb-q]')) SUCHE.q = t.value;
+		else if (t.matches('[data-gb-filter]')) {
+			// nur die Liste neu, damit das Feld den Fokus behält
+			UM.filter = t.value;
+			const gr = UM.daten && UM.daten.gruppen.find((x) => x.id === UM.ansicht);
+			const ziel = box.querySelector('[data-gb-liste]');
+			if (gr && ziel) ziel.innerHTML = listeHTML(gr, gebietVon(app.S).id);
+			box.dataset.html = '';
+		}
 		if (!teil) return;
 		begin();
 		setzen(teil);
@@ -299,11 +424,21 @@ export function initGebietNeu() {
 	});
 	box.addEventListener('change', (e) => {
 		const t = /** @type {HTMLInputElement} */ (e.target);
-		if (t.matches('[data-gb-q]')) return;
+		if (t.matches('[data-gb-q], [data-gb-filter]')) return;
 		commit();
 		t.blur();
 		gebietSync();
 	});
+	// auf-/zugeklappte Bereiche merken (sonst klappen sie beim Neuaufbau wieder zu)
+	box.addEventListener(
+		'toggle',
+		(e) => {
+			const d = /** @type {HTMLDetailsElement} */ (e.target);
+			if (d.dataset.gbKlapp === 'aussehen') UM.aussehen = d.open;
+			if (d.dataset.gbKlapp === 'suche') UM.suche = d.open;
+		},
+		true
+	);
 	box.addEventListener('keydown', (e) => {
 		// Esc in der Suche leert die Trefferliste
 		if (e.key === 'Escape' && SUCHE.treffer.length) {
