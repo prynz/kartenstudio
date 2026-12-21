@@ -143,11 +143,18 @@ export function freiBereich(D = app.DATA) {
   const e = D.ext;
   // Live-Karte: Verschieben bis 40 km bzw. 6 × die gesuchte Fläche (ganzes Land …), höchstens die Welt
   if (D.src === 'live') {
-    if (D._frei && D._frei.e === e) return D._frei.r;
+    // hervorgehobenes Gebiet (z. B. ein ganzer Regierungsbezirk) darf immer ganz ins Bild
+    const g = app.gebietRaum && app.gebietRaum.D === D ? app.gebietRaum : null;
+    if (D._frei && D._frei.e === e && D._frei.g === g) return D._frei.r;
     const L = Math.max(40000 / meterJeEinheit(D), MW * 6) / 2, w = D.welt;
     const cx = MW / 2, cy = D.MH0 / 2;
     const r = { x0: Math.max(w.x0, cx - L), y0: Math.max(w.y0, cy - L), x1: Math.min(w.x1, cx + L), y1: Math.min(w.y1, cy + L) };
-    D._frei = { e, r };
+    if (g) {
+      const gw = (g.x1 - g.x0) * 0.6, gh = (g.y1 - g.y0) * 0.6;
+      r.x0 = Math.max(w.x0, Math.min(r.x0, g.x0 - gw)); r.x1 = Math.min(w.x1, Math.max(r.x1, g.x1 + gw));
+      r.y0 = Math.max(w.y0, Math.min(r.y0, g.y0 - gh)); r.y1 = Math.min(w.y1, Math.max(r.y1, g.y1 + gh));
+    }
+    D._frei = { e, r, g };
     return r;
   }
   if (!nachladbar(D)) return e;
@@ -223,7 +230,9 @@ export function vLimits(v) {
     const f = freiBereich();
     // Herauszoomen bis 15 km bzw. 3 × die gesuchte Fläche (bei einem Land also weit genug für Nachbarländer)
     const live = app.DATA.src === 'live';
-    zmin = Math.max(MW / Math.max(15000 / m, live ? MW * 3 : 0), MW / (f.x1 - f.x0), MH / (f.y1 - f.y0)) * 1.0001;
+    const g = live && app.gebietRaum && app.gebietRaum.D === app.DATA ? app.gebietRaum : null;
+    const gW = g ? Math.max((g.x1 - g.x0) * 1.3, ((g.y1 - g.y0) * 1.3 * MW) / MH) : 0;
+    zmin = Math.max(MW / Math.max(15000 / m, live ? MW * 3 : 0, gW), MW / (f.x1 - f.x0), MH / (f.y1 - f.y0)) * 1.0001;
     return { zmin, zmax: Math.max(8, MW / (250 / m)), MH };
   }
   return {

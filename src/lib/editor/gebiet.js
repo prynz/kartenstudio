@@ -3,7 +3,7 @@
 // Zustand S.gebiet; gezeichnet als Ebenen im Kartenstil (mitMarken in neu.js) → gilt für Live-Karte und Druck.
 import { KONFIG } from '../konfig.js';
 
-/** @typedef {{an: boolean, name: string, art: string, poly: number[][][][], daempfen: number, fuell: string, deck: number, rand: string, breite: number, linie: string}} Gebiet */
+/** @typedef {{an: boolean, id: string, name: string, art: string, poly: number[][][][], daempfen: number, fuell: string, deck: number, rand: string, breite: number, linie: string}} Gebiet */
 
 export const GEBIET_LINIEN = [
 	{ id: 'voll', name: 'Durchgehend' },
@@ -28,6 +28,7 @@ export function gebietVon(S) {
 	const poly = Array.isArray(g.poly) ? g.poly : [];
 	return {
 		an: !!g.an && poly.length > 0,
+		id: typeof g.id === 'string' && /^[a-z0-9]{1,24}$/i.test(g.id) ? g.id : '',
 		name: typeof g.name === 'string' ? g.name.slice(0, 80) : '',
 		art: typeof g.art === 'string' ? g.art.slice(0, 40) : '',
 		poly,

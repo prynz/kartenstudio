@@ -7,7 +7,8 @@ import { begin, commit, change, clampView } from './zustand.js';
 import { render } from './zeichnen.js';
 import { msg } from './ansicht.js';
 import { MW } from './basis.js';
-import { gebietVon, gebietSuchen, gebietHuelle, GEBIET_LINIEN, DAEMPFEN } from './gebiet.js';
+import { gebietVon, gebietSuchen, gebietHuelle, flaecheAus, GEBIET_LINIEN, DAEMPFEN } from './gebiet.js';
+import { gebieteUm, grenzeFlaeche } from './grenzen.js';
 import { kartenXY } from './neu.js';
 
 /** @type {any} */
@@ -21,8 +22,70 @@ const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => /** @type {any} */ 
 /** Suchzustand (nicht im Entwurf) */
 const SUCHE = { q: '', laeuft: false, fehler: '', treffer: /** @type {any[]} */ ([]) };
 
+/** Gebiete rund um den Ort (aus static/grenzen) – nicht im Entwurf */
+const UM = { key: '', laeuft: false, daten: /** @type {any} */ (null), alleViertel: false };
+/** Listen, auf die die Knöpfe verweisen @type {Record<string, any[]>} */
+let LISTEN = {};
+
+/** Gebiete rund um die Ortsmitte holen (einmal je Ort) */
+function umgebungPruefen() {
+	const c = app.DATA && app.DATA.center;
+	if (!c) return;
+	const key = c[0].toFixed(4) + ',' + c[1].toFixed(4);
+	if (key === UM.key) return;
+	UM.key = key;
+	UM.laeuft = true;
+	UM.daten = null;
+	UM.alleViertel = false;
+	gebieteUm(c[0], c[1])
+		.then((d) => {
+			if (UM.key !== key) return;
+			UM.daten = d;
+		})
+		.catch(() => {})
+		.finally(() => {
+			if (UM.key !== key) return;
+			UM.laeuft = false;
+			gebietSync(true);
+		});
+}
+
+/** Knopfreihe für eine Liste von Grenzen @param {string} liste @param {any[]} L @param {string} aktiv @param {boolean} [mitArt] */
+function knoepfe(liste, L, aktiv, mitArt = false) {
+	LISTEN[liste] = L;
+	return `<div class="gb-chips">${L.map(
+		(g, i) => `<button type="button" class="gb-chip${g.id === aktiv ? ' on' : ''}" data-gb-g="${liste}:${i}" aria-pressed="${g.id === aktiv}" title="${esc(g.art)}">${esc(g.name)}${mitArt ? `<small>${esc(kurzArt(g.art))}</small>` : ''}</button>`
+	).join('')}</div>`;
+}
+/** @param {string} a */
+const kurzArt = (a) => (/^Kreisfreie Stadt/.test(a) ? 'Stadt' : /^Landkreis/.test(a) ? 'Landkreis' : a);
+
+/** Abschnitt „Gebiete hier“ */
+function umgebungHTML(/** @type {string} */ aktiv) {
+	LISTEN = {};
+	if (UM.laeuft) return '<p class="gb-um-lade">Suche Gebiete rund um den Ort …</p>';
+	const D = UM.daten;
+	if (!D || !D.kette.length) return '';
+	const ort = esc(D.ort || '');
+	let h = `<div class="gb-um"><div class="gb-um-kopf">Liegt in</div><div class="gb-kette">${D.kette
+		.map((g, i) => `${i ? '<span class="gb-pfeil" aria-hidden="true">›</span>' : ''}<button type="button" class="gb-chip${g.id === aktiv ? ' on' : ''}" data-gb-g="kette:${i}" aria-pressed="${g.id === aktiv}"><span>${esc(g.name)}</span><small>${esc(kurzArt(g.art))}</small></button>`)
+		.join('')}</div>`;
+	LISTEN.kette = D.kette;
+	if (D.teile.length) h += `<div class="gb-um-kopf">Stadtteile von ${ort}</div>${knoepfe('teile', D.teile, aktiv)}`;
+	if (D.viertel.length) {
+		h += `<div class="gb-um-kopf">Viertel von ${ort} <small>${D.viertel.length}</small></div>`;
+		h += UM.alleViertel ? knoepfe('viertel', D.viertel, aktiv) : `${knoepfe('viertel', D.viertel.slice(0, 12), aktiv)}<button type="button" class="gb-mehr" data-gb-alle>Alle ${D.viertel.length} Viertel zeigen</button>`;
+		if (!UM.alleViertel) LISTEN.viertel = D.viertel;
+	}
+	if (D.gemeinden.length) h += `<div class="gb-um-kopf">Weitere Gemeinden im Landkreis</div>${knoepfe('gemeinden', D.gemeinden, aktiv)}`;
+	if (D.nachbarn.length) h += `<div class="gb-um-kopf">In der Nähe</div>${knoepfe('nachbarn', D.nachbarn, aktiv, true)}`;
+	if (!D.fein) h += '<p class="gb-um-lade">Feinere Grenzen (Landkreise, Stadtteile) gibt es in dieser Probe nur für Bayern.</p>';
+	return h + '</div>';
+}
+
 /** Kurzinfo für den Kopf der Zeile */
 export function gebietInfo() {
+	gebietRaumSetzen();
 	const G = gebietVon(app.S);
 	return G.an ? G.name : 'aus';
 }
@@ -44,7 +107,11 @@ export function gebietSync(immer = false) {
 	const treffer = SUCHE.treffer.length
 		? `<div class="gb-treffer" role="list">${SUCHE.treffer.map((t, i) => `<button type="button" role="listitem" data-gb-nimm="${i}"><b>${esc(t.name)}</b><span>${esc(t.art)}${t.voll ? ' · ' + esc(t.voll) : ''}</span></button>`).join('')}</div>`
 		: '';
+	umgebungPruefen();
+	gebietRaumSetzen();
 	const html = `<p class="ns-satz">Hebe eine Stadt, einen Stadtteil oder eine Gemeinde hervor – der Rest der Karte tritt sanft zurück.</p>
+${umgebungHTML(G.id)}
+<div class="gb-um-kopf">Anderes Gebiet suchen</div>
 <form class="gb-suche" data-gb-form>
 <input class="inp" type="search" data-gb-q placeholder="Stadt, Gemeinde oder Stadtbezirk" value="${esc(SUCHE.q)}" aria-label="Gebiet suchen" autocomplete="off">
 <button type="submit" class="chip on" ${SUCHE.laeuft ? 'disabled' : ''}>${SUCHE.laeuft ? 'Sucht …' : 'Suchen'}</button>
@@ -72,7 +139,7 @@ ${farbReihe('gb-fuell', G.fuell, 'Keine')}
 ${G.fuell ? `<label class="zr-regler"><span>Deckkraft</span><input type="range" min="0.03" max="0.5" step="0.01" value="${G.deck}" data-gb-deck aria-label="Deckkraft der Fläche"></label>` : ''}`
 		: ''
 }
-<p class="gb-quelle">Grenzen © OpenStreetMap-Mitwirkende</p>`;
+<p class="gb-quelle">${esc(UM.daten && UM.daten.quelle ? UM.daten.quelle.join(' · ') + ' · Suche: © OpenStreetMap-Mitwirkende' : 'Grenzen © OpenStreetMap-Mitwirkende')}</p>`;
 	if (box.dataset.html !== html) {
 		box.dataset.html = html;
 		box.innerHTML = html;
@@ -86,6 +153,18 @@ function setzen(teil) {
 }
 
 /** Karte auf das Gebiet einpassen (rückgängig machbar) */
+/** Großes Gebiet (Regierungsbezirk …) darf ganz ins Bild – Grenzen für Zoom/Verschieben erweitern */
+function gebietRaumSetzen() {
+	const G = app.S ? gebietVon(app.S) : null;
+	if (!G || !G.an || !G.poly.length || !app.DATA) return void (app.gebietRaum = null);
+	const R = app.gebietRaum;
+	if (R && R.D === app.DATA && R.poly === G.poly) return;
+	const [w, s, o, n] = gebietHuelle(G.poly);
+	const a = kartenXY(w, n),
+		b = kartenXY(o, s);
+	app.gebietRaum = { D: app.DATA, poly: G.poly, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+}
+
 function einpassen() {
 	const S = app.S;
 	const G = gebietVon(S);
@@ -96,6 +175,7 @@ function einpassen() {
 	const bw = Math.abs(b.x - a.x),
 		bh = Math.abs(b.y - a.y);
 	if (!(bw > 0 && bh > 0)) return;
+	gebietRaumSetzen();
 	change(() => {
 		const v = S.view;
 		const MH = MW * v.a;
@@ -136,7 +216,7 @@ async function suchen(q) {
 
 /** Treffer übernehmen @param {any} t */
 function nehmen(t) {
-	change(() => setzen({ an: true, name: t.name, art: t.art, poly: t.poly }));
+	change(() => setzen({ an: true, id: t.id || '', name: t.name, art: t.art, poly: t.poly }));
 	SUCHE.treffer = [];
 	gebietSync();
 	// liegt das Gebiet nicht im Bild, Karte hinschieben
@@ -172,10 +252,26 @@ export function initGebietNeu() {
 			if (q) q.value = ort;
 			return void suchen(ort);
 		}
+		if ((x = el('[data-gb-g]'))) {
+			const [liste, i] = String(x.dataset.gbG).split(':');
+			const g = (LISTEN[liste] || [])[+i];
+			if (!g) return;
+			if (gebietVon(S).an && gebietVon(S).id === g.id) {
+				change(() => setzen({ an: false, id: '', poly: [], name: '', art: '' }));
+				return gebietSync();
+			}
+			const poly = flaecheAus({ type: 'MultiPolygon', coordinates: grenzeFlaeche(g) });
+			if (poly) nehmen({ id: g.id, name: g.name, art: g.art, poly });
+			return;
+		}
+		if (el('[data-gb-alle]')) {
+			UM.alleViertel = true;
+			return gebietSync(true);
+		}
 		if ((x = el('[data-gb-nimm]'))) return nehmen(SUCHE.treffer[+(/** @type {string} */ (x.dataset.gbNimm))]);
 		if (el('[data-gb-passen]')) return einpassen();
 		if (el('[data-gb-weg]')) {
-			change(() => setzen({ an: false, poly: [], name: '', art: '' }));
+			change(() => setzen({ an: false, id: '', poly: [], name: '', art: '' }));
 			return gebietSync();
 		}
 		if ((x = el('[data-gb-daempfen]'))) change(() => setzen({ daempfen: +(/** @type {string} */ (x.dataset.gbDaempfen)) }));
