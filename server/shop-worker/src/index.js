@@ -9,6 +9,9 @@
 //   4. Gelato   → POST /api/gelato       Versandstatus/Sendungsnummer
 //   Website     → GET  /api/bestellung/<id>?t=<schlüssel>   Status für die Danke-Seite (inkl. Gutschein-Codes)
 //   Website     → POST /api/gutschein    {code} → Restguthaben (zum Einlösen im Warenkorb)
+//   Website     → POST /api/hinweis      Kunden-Feedback (Fehler, Idee, Wunsch, Frage) inkl. Stelle + Technik
+//   Intern      → GET  /api/hinweise     Liste (Kopfzeile x-token = HINWEIS_TOKEN bzw. INTERN_TOKEN)
+//               → POST /api/hinweise/<id> {status: neu|gelesen|erledigt, notiz}
 //   Nach der Zahlung: Bestätigungs-E-Mail (mail.js, nur mit MAIL_KEY) mit Codes und Link zur Statusseite
 //
 // Gutscheine: Ein gekaufter Gutschein bekommt NACH der Zahlung einen Code (KV „g:<code>“ mit Wert und
@@ -70,6 +73,40 @@ export function pruefeKorb(posten, land) {
 	return { zeilen, versand, summe: r(summe + versand), einloesbar: r(summe - gutscheinWert + versand), physisch };
 }
 
+/** Kunden-Hinweis prüfen und auf erlaubte, gekürzte Felder bringen @param {any} d */
+export function hinweisPruefen(d) {
+	if (!d || typeof d !== 'object') return null;
+	const t = (/** @type {any} */ v, /** @type {number} */ n) => (typeof v === 'string' ? v.slice(0, n) : '');
+	const text = t(d.text, 2000).trim();
+	if (text.length < 3) return null;
+	const art = ['fehler', 'idee', 'fehlt', 'frage', 'sonstiges'].includes(d.art) ? d.art : 'sonstiges';
+	const email = /^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i.test(t(d.email, 170)) ? t(d.email, 170) : '';
+	const st = d.stelle && typeof d.stelle === 'object' ? d.stelle : null;
+	const stelle = st
+		? {
+				titel: t(st.titel, 160),
+				text: t(st.text, 80),
+				bereiche: Array.isArray(st.bereiche) ? st.bereiche.slice(0, 3).map((/** @type {any} */ b) => t(b, 80)) : [],
+				pfad: t(st.pfad, 300),
+				poster: st.poster && Number.isFinite(+st.poster.x) ? { x: Math.round(+st.poster.x), y: Math.round(+st.poster.y) } : null,
+				x: Math.round(+st.x || 0),
+				y: Math.round(+st.y || 0)
+			}
+		: null;
+	// technische Angaben: nur flache, kurze Werte (keine Entwürfe, keine langen Texte)
+	/** @type {Record<string, any>} */
+	const technik = {};
+	const tk = d.technik && typeof d.technik === 'object' ? d.technik : {};
+	for (const k of ['seite', 'ansicht', 'geraet', 'browser', 'sprache']) if (tk[k] != null) technik[k] = t(String(tk[k]), 240);
+	if (typeof tk.touch === 'boolean') technik.touch = tk.touch;
+	if (Array.isArray(tk.fehler)) technik.fehler = tk.fehler.slice(0, 5).map((/** @type {any} */ f) => t(f, 200));
+	if (tk.editor && typeof tk.editor === 'object') {
+		technik.editor = {};
+		for (const [k, v] of Object.entries(tk.editor).slice(0, 12)) if (/^\w{1,16}$/.test(k)) technik.editor[k] = t(String(v ?? ''), 80);
+	}
+	return { art, text, email, stelle, technik, zeitKunde: t(d.zeit, 30) };
+}
+
 /** Gutschein-Code erzeugen: KS-XXXX-XXXX (32 Zeichen ohne 0/O/1/I → ≈ 10¹² Möglichkeiten) */
 function gutscheinCode() {
 	const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -129,7 +166,7 @@ async function nachZahlung(best, db, env, f, warte) {
 function cors(req, env) {
 	const o = req.headers.get('origin') || '';
 	const ok = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).includes(o);
-	return ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' } : {};
+	return ok ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type, x-token', vary: 'origin' } : {};
 }
 
 /**
@@ -261,6 +298,46 @@ export async function handle(req, env, hilfe = {}) {
 			return json({ code: g.code, rest: g.rest, wert: g.wert, gueltigBis: g.gueltigBis }, 200, h);
 		}
 		// Status für die Danke-Seite (nur mit Schlüssel)
+		// Kunden-Hinweise
+		if (req.method === 'POST' && url.pathname === '/api/hinweis') {
+			const roh = await req.text();
+			if (roh.length > 20000) return json({ fehler: 'Zu groß' }, 413, h);
+			const ip = req.headers.get('cf-connecting-ip') || 'lokal';
+			const rl = `rl:hw:${ip}:${new Date().toISOString().slice(0, 13)}`;
+			const n = +((await db.roh(rl)) || 0);
+			if (n >= 20) return json({ fehler: 'Zu viele Hinweise – bitte später nochmal' }, 429, h);
+			await db.rohSetzen(rl, String(n + 1), 3700);
+			const hw = hinweisPruefen(JSON.parse(roh));
+			if (!hw) return json({ fehler: 'Hinweis unvollständig' }, 400, h);
+			const id = `${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${zufall(3)}`;
+			await db.rohSetzen('h:' + id, JSON.stringify({ id, ...hw, status: 'neu', eingang: new Date().toISOString() }));
+			return json({ ok: true, id }, 200, h);
+		}
+		if (url.pathname === '/api/hinweise' || url.pathname.startsWith('/api/hinweise/')) {
+			const tok = req.headers.get('x-token') || '';
+			const soll = env.HINWEIS_TOKEN || env.INTERN_TOKEN;
+			if (!soll || tok !== soll) return json({ fehler: 'Nicht erlaubt' }, 401, h);
+			if (req.method === 'GET' && url.pathname === '/api/hinweise') {
+				const keys = await db.liste('h:', 300);
+				const liste = [];
+				for (const k of keys) {
+					const v = await db.roh(k);
+					if (v) liste.push(JSON.parse(v));
+				}
+				return json({ hinweise: liste }, 200, h);
+			}
+			const mh = url.pathname.match(/^\/api\/hinweise\/([\w-]+)$/);
+			if (req.method === 'POST' && mh) {
+				const v = await db.roh('h:' + mh[1]);
+				if (!v) return json({ fehler: 'Nicht gefunden' }, 404, h);
+				const d = await req.json();
+				const alt = JSON.parse(v);
+				if (['neu', 'gelesen', 'erledigt'].includes(d.status)) alt.status = d.status;
+				if (typeof d.notiz === 'string') alt.notiz = d.notiz.slice(0, 1000);
+				await db.rohSetzen('h:' + mh[1], JSON.stringify(alt));
+				return json({ ok: true }, 200, h);
+			}
+		}
 		const m = url.pathname.match(/^\/api\/bestellung\/([\w-]+)$/);
 		if (req.method === 'GET' && m) {
 			const best = await db.hole(m[1]);

@@ -33,6 +33,9 @@
 	<h2>7a. Bestätigungs-E-Mail</h2>
 	<p>Nach der Bestellung schicken wir dir eine Bestätigung mit Bestellnummer, Posten, ggf. Gutschein-Codes und einem Link zum Bestellstatus. Der Versand läuft über <span class="ph">[Brevo (Sendinblue SAS, Frankreich – EU)]</span>; dafür werden deine E-Mail-Adresse und der Inhalt der Bestätigung übermittelt. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
 
+	<h2>7b. Feedback und Hinweise</h2>
+	<p>Über „Feedback“ kannst du uns freiwillig Fehler, Ideen, Wünsche oder Fragen schicken. Wir speichern deinen Text, die gewählte Art und – wenn du „Stelle zeigen“ nutzt – eine Beschreibung der angetippten Stelle (Name des Knopfs/Bereichs bzw. Lage im Poster). Ist „Technische Angaben mitsenden“ aktiv, kommen Seite, Bereich des Editors, Ort/Stil/Format deines Posters, Bildschirmgröße, Browser, Sprache und die letzten Fehlermeldungen der Seite dazu; die Häkchen-Box kannst du abwählen. Eine E-Mail-Adresse ist freiwillig und dient nur Rückfragen. Deine IP-Adresse wird nur kurzzeitig (höchstens eine Stunde) zum Schutz vor massenhaften Einsendungen verwendet und nicht mit dem Hinweis gespeichert. Gespeichert wird bei <span class="ph">[Cloudflare (Workers KV)]</span>. Kann der Hinweis gerade nicht gesendet werden, bleibt er im Speicher deines Browsers und wird beim nächsten Besuch nachgeschickt. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO (Einwilligung durch Absenden) bzw. lit. f (Verbesserung des Angebots). Hinweise löschen wir, sobald sie erledigt sind, spätestens nach <span class="ph">[12 Monaten]</span>.</p>
+
 	<h2>8. Speicherdauer</h2>
 	<p>Bestell- und Rechnungsdaten bewahren wir so lange auf, wie es gesetzlich vorgeschrieben ist (handels- und steuerrechtlich bis zu 10 Jahre). Druckdateien löschen wir <span class="ph">[90 Tage]</span> nach der Lieferung.</p>
 

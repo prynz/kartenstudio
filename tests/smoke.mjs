@@ -2135,6 +2135,36 @@ await run('Neuer Editor: Markierung ausrichten (Hilfslinien)', { viewport: { wid
 	ok((await page.$$('#poster [data-pin]')).length === 1, 'Entf (leeres Feld) löscht die gewählte Markierung');
 });
 
+await run('Neuer Editor: Feedback mit Stelle (Hinweis)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('.hw-tab', { state: 'visible', timeout: 15000 });
+	await page.click('.hw-tab');
+	await page.waitForSelector('.hw-fenster.auf', { timeout: 5000 });
+	ok(await page.isDisabled('[data-hw-senden]'), 'Absenden erst mit Text');
+	await page.click('[data-hw-art="fehler"]');
+	await page.fill('[data-hw-text]', 'Testhinweis aus dem Rauchtest');
+	await page.click('[data-hw-zeigen]');
+	await page.waitForSelector('.hw-band', { state: 'visible' });
+	const pb = await page.locator('.poster-huelle').boundingBox();
+	const vorher = await page.evaluate(() => JSON.stringify(window.__ksKontext()));
+	await page.mouse.click(pb.x + pb.width * 0.5, pb.y + pb.height * 0.3);
+	await page.waitForTimeout(400);
+	ok(((await page.textContent('.hw-stelle-gew b')) || '').includes('Im Poster'), 'Stelle im Poster erkannt');
+	ok((await page.evaluate(() => JSON.stringify(window.__ksKontext()))) === vorher, 'Antippen beim Zeigen ändert nichts am Poster');
+	await page.click('[data-hw-senden]');
+	await page.waitForSelector('.hw-danke', { timeout: 8000 });
+	const gespeichert = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.hinweise.v1') || '[]'));
+	ok(gespeichert.length === 1 && gespeichert[0].art === 'fehler' && gespeichert[0].stelle && gespeichert[0].technik.editor, 'ohne Server: Hinweis mit Stelle + Technik im Browser gemerkt');
+	ok(!JSON.stringify(gespeichert).includes('#e='), 'keine Entwurfsdaten im Hinweis');
+	await page.click('.hw-danke [data-hw-zu]');
+	await page.evaluate(() => window.__hinweisFrage());
+	await page.waitForSelector('.hw-frage.auf', { timeout: 3000 });
+	await page.click('[data-hw-frage="gut"]');
+	await page.waitForTimeout(300);
+	ok(await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.hinweis-frage.v1') || '{}').naechste > Date.now() + 86400000 * 30), '„Alles gut“ = lange Ruhe');
+});
+
 await run('Neuer Editor: Format am Poster wählen', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });

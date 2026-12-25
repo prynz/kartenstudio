@@ -44,6 +44,8 @@ export const KONFIG = {
 				return '';
 			}
 		})(),
+	/** Kunden-Hinweise (Feedback): Server mit POST /api/hinweis. Leer = Shop-Server (shopApi); ohne beides bleiben Hinweise im Browser und werden später nachgeschickt. */
+	hinweisApi: env.VITE_HINWEIS_API || '',
 	/** Cloudflare Web Analytics (anonym, ohne Cookies). Leer = keine Messung. */
 	cfAnalytics: env.VITE_CF_ANALYTICS || '',
 	/** KI-Hilfe-Chat: Adresse des Chat-Servers (server/chat-worker). Leer = eingebauter Antwort-Bot ohne KI. */

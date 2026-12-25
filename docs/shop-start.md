@@ -61,6 +61,13 @@ braucht es eine Widerrufsbelehrung + Muster-Widerrufsformular.
 4. 🤖 **Eigene Kartendatei**: mit `tools/karten/bauen.sh` bauen und in R2 hochladen (`docs/eigene-infrastruktur.md`).
 5. 👤 Web Analytics einschalten (ohne Cookies), Token an mich. 🤖 Ich baue es mit `VITE_CF_ANALYTICS` ein.
 
+### Kunden-Hinweise (Feedback, kostenlos)
+Die Lasche „Feedback“ schickt Hinweise an denselben Worker (`POST /api/hinweis`, gespeichert in KV als `h:<id>`).
+1. `npx wrangler secret put HINWEIS_TOKEN` ← langes Zufallswort (ohne: es gilt `INTERN_TOKEN`).
+2. Website-Adresse in `ALLOWED_ORIGINS` eintragen (sonst blockt der Browser das Senden).
+3. Lesen: `<deine Seite>/intern/hinweise` → Server-Adresse + Schlüssel eingeben (bleibt nur in deinem Browser).
+Eigener Server nur für Hinweise: `VITE_HINWEIS_API` beim Bauen setzen. Solange kein Server läuft, bleiben Hinweise im Browser der Kunden und werden nachgeschickt.
+
 ## E. Kleiner Server (≈ 7 €/Monat)
 1. 👤 Server mieten (z. B. Hetzner CX32, Standort Deutschland).
 2. 🤖 Darauf einrichten:

@@ -755,6 +755,8 @@
 	 */
 	onMount(() => {
 		updateHinweis();
+		// Kunden-Feedback (Lasche am Rand, „Stelle zeigen“, seltene Nachfrage) – klein, unabhängig vom Editor
+		import('#lib/hinweis/hinweis.js').then((m) => m.initHinweis());
 		const s0 = saisonFinden();
 		try {
 			if (s0 && localStorage.getItem(SAISON_KEY) !== saisonSchluessel(s0)) saison = s0;
@@ -1389,6 +1391,7 @@
 <button type="button" onclick={() => navTu(() => zuAbschnitt('.lp-faq'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01"/></svg><span><b>Häufige Fragen</b><small>Dateien, Konto, Bestellung</small></span></button>
 <button type="button" onclick={() => navTu(() => zuAbschnitt('#lpProdukte'))}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg><span><b>Produkte &amp; Preise</b><small>Material, Größen und Endpreise</small></span></button>
 <button type="button" onclick={() => navTu(() => document.getElementById('chatBtn')?.click())}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg><span><b>Hilfe-Chat</b><small>Fragen direkt beantwortet</small></span></button>
+<button type="button" data-hinweis onclick={() => navTu(() => {})}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg><span><b>Feedback geben</b><small>Fehler, Ideen, Wünsche</small></span></button>
 </div>
 </div>
 </div>
@@ -1622,7 +1625,7 @@
 <nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('sterne')}>Sternenhimmel</button><button type="button" data-nur-neu onclick={() => zuAbschnitt('#lpSterne')}>Sternzeichen</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><a href={resolve('/wandgeschichten')}>Wandgeschichten</a><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
 <nav aria-label="Anlässe" data-nur-neu><h3>Anlässe</h3>{#each ANL_LISTE.slice(0, 6) as a (a.k)}<button type="button" onclick={() => anlass(a.k)}>{a.name}</button>{/each}</nav>
 <nav aria-label="Beliebte Orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ›</a></nav>
-<nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>
+<nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-hinweis>Feedback &amp; Ideen</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>
 </div>
 <div class="lp-foot-unten"><small>© {new Date().getFullYear()} Kartenstudio</small><small>Kartendaten © OpenStreetMap-Mitwirkende</small></div>
 </footer>

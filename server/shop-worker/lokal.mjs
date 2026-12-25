@@ -11,6 +11,7 @@ const env = {
 	SELBST_URL: process.env.SELBST_URL || `http://localhost:${PORT}`,
 	DRUCK_DIENST_URL: process.env.DRUCK_DIENST_URL || '',
 	INTERN_TOKEN: process.env.INTERN_TOKEN || 'lokal-geheim',
+	HINWEIS_TOKEN: process.env.HINWEIS_TOKEN || "",
 	GELATO_API: process.env.GELATO_API || '',
 	GELATO_API_KEY: process.env.GELATO_API_KEY || '',
 	GELATO_WEBHOOK_TOKEN: process.env.GELATO_WEBHOOK_TOKEN || 'lokal',

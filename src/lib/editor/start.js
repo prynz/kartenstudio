@@ -63,6 +63,21 @@ export function start() {
   initFolie();
   initLeinwand();
   initStartseiteZurueck();
+  // Für Kunden-Hinweise (hinweis/hinweis.js): kurzer, harmloser Überblick über den Editor-Zustand
+  window.__ksKontext = () => {
+    const S = app.S;
+    if (!S || !app.DATA) return null;
+    return {
+      ort: String(app.DATA.place || '').slice(0, 80),
+      bereich: app.wizStep || '',
+      motiv: S.motif || 'karte',
+      stil: (S.karte && S.karte.stil) || S.preset || '',
+      layout: S.textLayout || S.design || '',
+      druck: S.print ? S.print.k + (S.print.q ? ' quer' : '') : 'frei',
+      produkt: (S.product && S.product.type) || '',
+      gebiet: S.gebiet && S.gebiet.an ? String(S.gebiet.name || '').slice(0, 60) : ''
+    };
+  };
   // Zurück auf der Startseite: Entwurf sichern, „Weiter mit …“ öffnet das offene Poster wieder (ohne Neuladen)
   document.addEventListener('ks-startseite', () => {
     if (!app.DATA) return;
