@@ -181,7 +181,7 @@ ${gr.liste.length > 10 ? `<input class="inp gb-filter" type="search" data-gb-fil
 function umgebungHTML(aktiv) {
 	LISTEN = {};
 	if (UM.laeuft) return '<div class="gb-lade"><span></span><span></span><span></span></div>';
-	if (!UM.daten || !UM.daten.kette.length) return '<p class="gb-tipp">Für diesen Ort gibt es keine fertigen Grenzen (nur Deutschland und Österreich). Suche unten nach einem Gebiet.</p>';
+	if (!UM.daten || !UM.daten.kette.length) return '<p class="gb-tipp">Für diesen Punkt gibt es keine fertigen Grenzen (z. B. auf dem Meer). Suche unten nach einem Gebiet.</p>';
 	return UM.ansicht ? gruppeHTML(aktiv) : uebersichtHTML(aktiv);
 }
 

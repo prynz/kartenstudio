@@ -32,6 +32,7 @@ ap.add_argument('aus')
 ap.add_argument('--vg')
 ap.add_argument('--de-osm')
 ap.add_argument('--at-osm')
+ap.add_argument('--ch-osm')
 A = ap.parse_args()
 
 # gemeinsame metrische Projektion für beide Länder (ETRS89-LAEA Europa)
@@ -123,7 +124,7 @@ def osm_lesen(datei, stufen):
                 return
             if not g.is_valid: g = g.buffer(0)
             if g.is_empty: return
-            out.append({'osm': a.orig_id(), 'lv': int(lv), 'n': t.get('name'), 'gkz': t.get('ref:at:gkz') or '', 'g': g})
+            out.append({'osm': a.orig_id(), 'lv': int(lv), 'n': t.get('name:de') or t.get('name'), 'gkz': t.get('ref:at:gkz') or '', 'ref': t.get('ref') or '', 'g': g})
     H().apply_file(datei, locations=True, idx='flex_mem')
     return out
 
@@ -170,47 +171,52 @@ if A.vg:
         schreiben(os.path.join(A.aus, 'de', f"{l['i']}.json"), {'q': VG_Q, 'r': liste(R, TOL['rbz']), 'k': liste(K, TOL['kreis'])})
         kreis_dateien('de', l['i'], [(k, [g for g in gem if g['i'].startswith(k['i'])]) for k in K], VG_Q)
 
-# ---------- Österreich ----------
-if A.at_osm:
-    alle = osm_lesen(A.at_osm, {'2', '4', '6', '8', '9', '10', '11'})
-    staat = [x for x in alle if x['lv'] == 2 and x['n'] in ('Österreich', 'Austria')]
-    if not staat: sys.exit('AT: Staatsgrenze fehlt')
+# ---------- Österreich und Schweiz (alles aus OSM) ----------
+def osm_staat(datei, iso, namen, cfg):
+    """Staat (2) › Bundesland/Kanton (4) › Bezirk (6) › Gemeinde (8) › Stadtteile (9–11)"""
+    alle = osm_lesen(datei, {'2', '4', '6', '8', '9', '10', '11'})
+    staat = [x for x in alle if x['lv'] == 2 and x['n'] in namen]
+    if not staat: sys.exit(f'{iso}: Staatsgrenze fehlt')
     staat = max(staat, key=lambda x: x['g'].area)
     drin = lambda x: staat['g'].contains(x['g'].representative_point())
     def stufe(lv): return [x for x in alle if x['lv'] == lv and drin(x)]
     bl, bez, gemA, teileA = stufe(4), stufe(6), stufe(8), [x for x in alle if x['lv'] >= 9 and drin(x)]
-    print(f'AT: {len(bl)} Bundesländer, {len(bez)} Bezirke, {len(gemA)} Gemeinden, {len(teileA)} Stadtteile', file=sys.stderr)
-
-    def kennung(x, laenge):
-        g = re.sub(r'\D', '', x['gkz'])
-        return g if len(g) == laenge else f"osm{x['osm']}"
-    BL = {'Burgenland': '1', 'Kärnten': '2', 'Niederösterreich': '3', 'Oberösterreich': '4', 'Salzburg': '5', 'Steiermark': '6', 'Tirol': '7', 'Vorarlberg': '8', 'Wien': '9'}
-    for b in bl: b.update(i=BL.get(b['n']) or kennung(b, 1), a='Bundesland')
+    print(f'{iso}: {len(bl)} Länder, {len(bez)} Bezirke, {len(gemA)} Gemeinden, {len(teileA)} Stadtteile', file=sys.stderr)
+    for b in bl: b.update(i=cfg['bl_id'](b), a=cfg['bl_art'])
     for t in teileA: t['n'] = re.sub(r'^Katastralgemeinde ', '', t['n'])
     for b in bez:
-        b.update(i=kennung(b, 3), a='Statutarstadt' if re.search(r'\(Stadt\)|Stadt$', b['n']) else 'Bezirk')
-        b['n'] = re.sub(r'^Bezirk ', '', b['n'])
-    for g in gemA: g.update(i=kennung(g, 5), a='Gemeinde')
-    schreiben(os.path.join(A.aus, 'at.json'), {'q': OSM_Q, 'd': {**eintrag({**staat, 'i': 'at', 'a': 'Land'}, TOL['staat']), 'n': 'Österreich'}, 'l': liste(bl, TOL['bl'])})
-
+        b.update(i=cfg['bez_id'](b), a='Bezirk')
+        b['n'] = re.sub(r'^(Bezirk|Verwaltungskreis|Wahlkreis|District d[eu]s? |District de la |Distretto d[ie] |Regiun )\s*', '', b['n'])
+    for g in gemA: g.update(i=cfg['gem_id'](g), a='Gemeinde')
+    schreiben(os.path.join(A.aus, f'{iso}.json'), {'q': OSM_Q, 'd': {**eintrag({**staat, 'i': iso, 'a': 'Land'}, TOL['staat']), 'n': namen[0]}, 'l': liste(bl, TOL['bl'])})
     # Bezirk ohne eigene Gemeinden (Statutarstadt) → die Stadt selbst ist die Gemeinde;
-    # Bundesland ohne Bezirke (Wien) → das Land ist Bezirk und Gemeinde
+    # Land/Kanton ohne Bezirke (Wien, Basel-Stadt, Genf) → das Land ist Bezirk (und notfalls Gemeinde)
     bez_je_bl = innen(bl, bez)
     for b, B in zip(bl, bez_je_bl):
-        if not B: B.append({**b, 'a': 'Stadt'})
+        if not B: B.append({**b, 'a': cfg['bl_art']})
     gem_je_bez = {id(x): G for B in bez_je_bl for x, G in zip(B, innen(B, gemA))}
     for B in bez_je_bl:
         for x in B:
             G = gem_je_bez[id(x)]
             if not G: G.append({**x, 'a': 'Stadt'})
-    for B in bez_je_bl:
-        for x in B:
-            G = gem_je_bez[id(x)]
             if len(G) == 1 and G[0]['n'] == x['n']: x['a'] = G[0]['a'] = 'Stadt'
-    alle_gem = [g for B in bez_je_bl for x in B for g in gem_je_bez[id(x)]]
-    teile_zu(alle_gem, teileA)
+    teile_zu([g for B in bez_je_bl for x in B for g in gem_je_bez[id(x)]], teileA)
     for b, B in zip(bl, bez_je_bl):
-        schreiben(os.path.join(A.aus, 'at', f"{b['i']}.json"), {'q': OSM_Q, 'r': [], 'k': liste(B, TOL['kreis'])})
-        kreis_dateien('at', b['i'], [(x, gem_je_bez[id(x)]) for x in B], OSM_Q)
+        schreiben(os.path.join(A.aus, iso, f"{b['i']}.json"), {'q': OSM_Q, 'r': [], 'k': liste(B, TOL['kreis'])})
+        kreis_dateien(iso, b['i'], [(x, gem_je_bez[id(x)]) for x in B], OSM_Q)
+
+def ziffern(x, laenge):
+    g = re.sub(r'\D', '', x['gkz'])
+    return g if len(g) == laenge else f"osm{x['osm']}"
+
+if A.at_osm:
+    BL = {'Burgenland': '1', 'Kärnten': '2', 'Niederösterreich': '3', 'Oberösterreich': '4', 'Salzburg': '5', 'Steiermark': '6', 'Tirol': '7', 'Vorarlberg': '8', 'Wien': '9'}
+    osm_staat(A.at_osm, 'at', ['Österreich', 'Austria'], {'bl_art': 'Bundesland', 'bl_id': lambda b: BL.get(b['n']) or ziffern(b, 1), 'bez_id': lambda b: ziffern(b, 3), 'gem_id': lambda g: ziffern(g, 5)})
+
+if A.ch_osm:
+    osm_staat(A.ch_osm, 'ch', ['Schweiz', 'Switzerland', 'Suisse'], {
+        'bl_art': 'Kanton',
+        'bl_id': lambda b: b['ref'].lower() if re.fullmatch(r'[A-Za-z]{2}', b['ref']) else f"osm{b['osm']}",
+        'bez_id': lambda b: f"osm{b['osm']}", 'gem_id': lambda g: f"osm{g['osm']}"})
 
 print(f'{GROESSE[0]} Dateien, zusammen {GROESSE[1] / 1e6:.1f} MB', file=sys.stderr)
