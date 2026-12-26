@@ -1632,6 +1632,14 @@ await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewpo
 	const leiter = await page.$$eval('#gbBox .gb-stufe b', (e) => e.map((x) => x.textContent));
 	ok(leiter.join(' › ').startsWith('Deutschland › Bayern › Oberfranken › Bamberg'), 'Liegt in: ' + leiter.join(' › '));
 	ok((await page.$$('#gbBox .gb-kachel')).length >= 2, 'Kacheln für Gemeinden/Nachbarn');
+	ok(/^\d{5} /.test(leiter[leiter.length - 1] || ''), 'Postleitzahl in „Liegt in“: ' + leiter[leiter.length - 1]);
+	ok(!!(await page.$('#gbBox [data-gb-auf="plz"]')), 'Kachel Postleitzahlen');
+	ok(!!(await page.$('#gbBox [data-gb-auf="wald"], #gbBox [data-gb-auf="see"], #gbBox [data-gb-auf="park"], #gbBox [data-gb-auf="schutz"]')), 'Kachel für Natur (Wald/See/Park/Schutzgebiet)');
+	await page.click('#gbBox [data-gb-auf="plz"]');
+	await page.waitForSelector('#gbBox .gb-eintrag', { timeout: 5000 });
+	ok(/^\d{5}/.test((await page.textContent('#gbBox .gb-eintrag b')) || ''), 'Postleitzahlen-Liste');
+	await page.click('#gbBox [data-gb-zu]');
+	await page.waitForSelector('#gbBox [data-gb-auf="gem"]', { timeout: 5000 });
 	await page.click('#gbBox [data-gb-auf="gem"]');
 	await page.waitForSelector('#gbBox .gb-karte .gb-teil', { timeout: 5000 });
 	ok((await page.$$('#gbBox .gb-eintrag')).length > 20, 'Unterseite zeigt alle Gemeinden des Landkreises');
