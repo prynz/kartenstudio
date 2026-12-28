@@ -8,6 +8,7 @@
 	import '#lib/design/startseite-v2.css';
 	import { SORTIMENT, GUTSCHEIN, euro } from '#lib/shop/katalog.js';
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
+	import { streifenHTML } from '#lib/beispiele/streifen.js';
 	import { LIVE_STILE } from '#lib/karte/live-stile.js';
 	import { TOP_ORTE, ANZAHL_ORTE } from '#lib/seo/top-orte.js';
 	import { ANLAESSE } from '#lib/themen/anlaesse.js';
@@ -411,6 +412,13 @@
 		}
 	}
 	const SCHAU_SIZES = '(max-width: 860px) 58vw, 30vw';
+	// Startseiten-Bilder in zwei Größen: der Browser nimmt je nach Platz die kleine (≈ 80 KB) oder große Fassung (≈ 300 KB)
+	const zweiGr = (p: string) => {
+		const w = p.includes('poster-n-') ? 450 : 500;
+		return `${asset(p.replace('.webp', `-${w}.webp`) as any)} ${w}w, ${asset(p as any)} ${w * 2}w`;
+	};
+	const KLEIN = '(max-width: 960px) 40vw, 220px';
+	const MITTEL = '(max-width: 960px) 70vw, 32vw';
 	const schauSrcset = (nr: number) => `${asset(`startseite/schau-${nr}-700.webp` as any)} 700w, ${asset(`startseite/schau-${nr}-1200.webp` as any)} 1200w`;
 	/** Beispielbild vorladen und entschlüsseln, bevor es eingeblendet wird (sonst blendet ein leeres Bild über) */
 	async function schauBild(nr: number, ganz = false) {
@@ -809,13 +817,25 @@
 		let bereit = false;
 		let laedt: Promise<void> | null = null;
 		let warteKlick: HTMLElement | null = null;
-		const EREIGNISSE = ['pointerdown', 'keydown', 'focusin', 'touchstart'];
+		// Beispiel-Streifen sofort zeichnen – braucht keinen Editor-Code (alter Editor: macht das die Galerie)
+		const streifen = document.getElementById('bspStrip');
+		if (streifen && istNeu() && !streifen.childElementCount) streifen.innerHTML = streifenHTML();
+		// Editor erst laden, wenn jemand etwas will: Taste, Fokus (z. B. Suchfeld) oder Antippen eines Bedienelements.
+		// NICHT beim bloßen Scrollen/Wischen – das Laden blockiert das Handy sonst mitten im Scrollen.
+		const EREIGNISSE = ['keydown'];
+		const BEDIEN = 'button, a, input, select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])';
+		const zeiger = (e: Event) => {
+			const t = e.target as Element | null;
+			if (t && t !== document.body && t.closest && t.closest(BEDIEN)) los();
+		};
 		const los = () =>
 			(laedt ||= import('#lib/editor/start.js').then(({ start }) => {
 				start();
 				bereit = true;
 				(window as any).__ksBereit = true;
 				EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
+				removeEventListener('pointerdown', zeiger, true);
+				removeEventListener('focusin', zeiger, true);
 				removeEventListener('click', klick, true);
 				// schon getippt, bevor der Editor da war → Vorschläge jetzt zeigen
 				const q = document.getElementById('lq') as HTMLInputElement | null;
@@ -836,21 +856,24 @@
 		};
 		addEventListener('click', klick, true);
 		EREIGNISSE.forEach((e) => addEventListener(e, los, { capture: true, passive: true }));
+		addEventListener('pointerdown', zeiger, { capture: true, passive: true });
+		// Fokus nur auf Bedienelementen (die Seite setzt beim Start selbst den Fokus auf <body>)
+		addEventListener('focusin', zeiger, { capture: true, passive: true });
 		let entwurf = false;
 		try {
 			entwurf = !!localStorage.getItem('kartenstudio.entwurf.v1');
 		} catch (e) {}
 		if (location.hash.length > 1 || entwurf) los();
 		else {
-			// Beispiel-Streifen braucht den Editor-Code → laden, bevor er in Sicht kommt
-			const strip = document.getElementById('bspStrip');
-			if (strip && 'IntersectionObserver' in window) {
-				const io = new IntersectionObserver((x) => x.some((y) => y.isIntersecting) && (io.disconnect(), los()), { rootMargin: '600px 0px' });
-				io.observe(strip);
+			// Vorab laden nur, wo es nicht stört: am PC (Maus) im Leerlauf nach dem Laden; in automatischen Tests wie bisher.
+			// Am Handy/Tablet erst bei Bedarf – sonst blockiert das Auswerten des Editor-Codes das Scrollen.
+			const pc = matchMedia('(hover: hover) and (pointer: fine)').matches;
+			if (pc || navigator.webdriver) {
+				const leerlauf = (f: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 200));
+				const spaeter = () => setTimeout(() => leerlauf(los), navigator.webdriver ? 1500 : 2500);
+				if (document.readyState === 'complete') spaeter();
+				else addEventListener('load', spaeter, { once: true });
 			}
-			const spaeter = () => setTimeout(los, 1500);
-			if (document.readyState === 'complete') spaeter();
-			else addEventListener('load', spaeter, { once: true });
 		}
 		return () => {
 			bewegungAus();
@@ -860,6 +883,8 @@
 			beob?.disconnect();
 			schauPause();
 			EREIGNISSE.forEach((e) => removeEventListener(e, los, true));
+			removeEventListener('pointerdown', zeiger, true);
+			removeEventListener('focusin', zeiger, true);
 			removeEventListener('click', klick, true);
 		};
 	});
@@ -1352,10 +1377,10 @@
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'gestalten'} aria-controls="lpDd-gestalten" onclick={() => (navDd = navDd === 'gestalten' ? '' : 'gestalten')}>Gestalten<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div class="lp-dd-feld" id="lpDd-gestalten">
 <div class="lp-dd-karten">
-<button type="button" class="lp-dd-karte" onclick={() => navTu(zurSuche)}><span class="lp-dd-bild"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>Stadtkarte</b><small>Jeder Ort der Welt – Stadt, Dorf oder Adresse</small></button>
+<button type="button" class="lp-dd-karte" onclick={() => navTu(zurSuche)}><span class="lp-dd-bild"><img src={asset('startseite/stil-stadtplan.webp' as any)} srcset={zweiGr('startseite/stil-stadtplan.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /></span><b>Stadtkarte</b><small>Jeder Ort der Welt – Stadt, Dorf oder Adresse</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('sterne'))}><span class="lp-dd-bild lp-dd-ico lp-dd-nacht"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="var(--c-surface)" stroke-width=".5" opacity=".6"/><g fill="var(--c-surface)"><circle cx="13" cy="15" r="1.1"/><circle cx="22" cy="11" r=".8"/><circle cx="27" cy="19" r="1.3"/><circle cx="17" cy="25" r=".9"/><circle cx="25" cy="28" r="1"/><circle cx="11" cy="22" r=".5" opacity=".7"/><circle cx="20" cy="18" r=".5" opacity=".7"/></g><path d="M13 15l9-4 5 8M17 25l8 3" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></span><b>Sternenhimmel</b><small>Der Himmel über deinem Ort an deinem Tag</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => zuAbschnitt('#lpSterne'))}><span class="lp-dd-bild lp-dd-ico lp-dd-nacht"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><g fill="var(--c-surface)"><circle cx="9" cy="27" r="1.3"/><circle cx="16" cy="21" r="1"/><circle cx="23" cy="23" r="1.1"/><circle cx="31" cy="12" r="1.7"/><circle cx="12" cy="10" r=".6" opacity=".6"/><circle cx="28" cy="31" r=".6" opacity=".6"/><circle cx="34" cy="24" r=".5" opacity=".6"/></g><path d="M9 27l7-6 7 2 8-11" stroke="var(--c-surface)" stroke-width=".6" opacity=".7" fill="none"/></svg></span><b>Sternzeichen</b><small>Die 12 Tierkreiszeichen und bekannte Sternbilder</small></button>
-<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('himmel'))}><span class="lp-dd-bild lp-dd-zwei"><img src={asset('startseite/stil-navy.webp' as any)} alt="" loading="lazy" decoding="async" /><i><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="var(--c-primary)"/><g fill="var(--c-surface)"><circle cx="13" cy="14" r="1.2"/><circle cx="24" cy="10" r=".9"/><circle cx="29" cy="19" r="1.4"/><circle cx="18" cy="24" r="1"/><circle cx="11" cy="26" r=".8"/><circle cx="26" cy="29" r="1"/><circle cx="21" cy="17" r=".7"/></g><path d="M13 14l8 3 8 2M18 24l8 5" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></i></span><b>Karte + Sternenhimmel</b><small>Ort und Himmel eines Tages als Set</small></button>
+<button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('himmel'))}><span class="lp-dd-bild lp-dd-zwei"><img src={asset('startseite/stil-navy.webp' as any)} srcset={zweiGr('startseite/stil-navy.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /><i><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="var(--c-primary)"/><g fill="var(--c-surface)"><circle cx="13" cy="14" r="1.2"/><circle cx="24" cy="10" r=".9"/><circle cx="29" cy="19" r="1.4"/><circle cx="18" cy="24" r="1"/><circle cx="11" cy="26" r=".8"/><circle cx="26" cy="29" r="1"/><circle cx="21" cy="17" r=".7"/></g><path d="M13 14l8 3 8 2M18 24l8 5" stroke="var(--c-surface)" stroke-width=".5" opacity=".7" fill="none"/></svg></i></span><b>Karte + Sternenhimmel</b><small>Ort und Himmel eines Tages als Set</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gestaltenMit('wand'))}><span class="lp-dd-bild"><img src={asset('startseite/raum-frau-700.webp' as any)} alt="" loading="lazy" decoding="async" /></span><b>An deiner Wand</b><small>Poster in echter Größe auf deinem Wandfoto</small></button>
 <button type="button" class="lp-dd-karte" data-nur-neu onclick={() => navTu(() => gutschein())}><span class="lp-dd-bild lp-dd-ico"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="4" fill="var(--c-accent)"/><path d="M20 26c-4-2.6-7-5-7-8a3 3 0 0 1 7-1.4 3 3 0 0 1 7 1.4c0 3-3 5.4-7 8z" fill="var(--c-surface)"/></svg></span><b>Gutschein</b><small>Gestaltet wird später selbst</small></button>
 </div>
@@ -1487,7 +1512,7 @@
 <div class="lp-wand-bild" aria-hidden="true"><div class="lp-wand-handy"><div class="lp-wand-foto">
 <span class="lp-wand-tuer"></span>
 <span class="lp-wand-mass"><i></i><b>80 cm</b><i></i></span>
-<span class="lp-wand-poster"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" loading="lazy" decoding="async" /></span>
+<span class="lp-wand-poster"><img src={asset('startseite/stil-vintage.webp' as any)} srcset={zweiGr('startseite/stil-vintage.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /></span>
 <span class="lp-wand-kommode"></span>
 <span class="lp-wand-etikett">30 × 40 cm · echte Größe</span>
 </div><div class="lp-wand-leiste"><span>Holz Natur</span><span class="an">Schwarz</span><span>Weiß</span></div></div></div>
@@ -1500,7 +1525,7 @@
 
 <section class="lp-sec lp-leinwand" id="lpLeinwand">
 <div class="lp-lw-bild" aria-hidden="true">
-<div class="lp-lw-keil"><div class="lp-lw-front"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /></div><div class="lp-lw-seite"></div><div class="lp-lw-unten"></div></div>
+<div class="lp-lw-keil"><div class="lp-lw-front"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} srcset={zweiGr('startseite/poster-n-bamberg-stadtplan.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" /></div><div class="lp-lw-seite"></div><div class="lp-lw-unten"></div></div>
 </div>
 <div class="lp-lw-txt">
 <p class="lp-lw-neu">Neu im Sortiment</p>
@@ -1536,7 +1561,7 @@
 <button type="button" class="btn primary" onclick={zurSuche}>Poster in {grG[1]} gestalten</button>
 </div>
 <div class="lp-gr-wand" aria-hidden="true" style:--b={grG[2]} style:--h={grG[3]} style:--mb={MOEBEL[grMoebel].b} style:--mh={MOEBEL[grMoebel].h}>
-<span class="lp-gr-poster"><img src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /><small>{grG[1]}</small></span>
+<span class="lp-gr-poster"><img src={asset('startseite/stil-stadtplan.webp' as any)} srcset={zweiGr('startseite/stil-stadtplan.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /><small>{grG[1]}</small></span>
 <span class="lp-gr-m lp-gr-{grMoebel}"><i></i></span>
 <span class="lp-gr-pflanze"></span>
 <span class="lp-gr-boden"></span>
@@ -1565,16 +1590,16 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="lp-how-szene szene-{st.id}" aria-hidden="true" onclick={(e) => howAktiv === i && !szeneTipp(e, st.id) && st.los()} onpointerover={(e) => szeneWahl(e, st.id)} onpointerout={szeneFrei}>
 {#if st.id === 'suche'}
-<img class="sz-karte1" src={asset('startseite/stil-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" />
+<img class="sz-karte1" src={asset('startseite/stil-stadtplan.webp' as any)} srcset={zweiGr('startseite/stil-stadtplan.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" />
 <span class="sz-pin"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 22s-7.5-6.6-7.5-12a7.5 7.5 0 0 1 15 0c0 5.4-7.5 12-7.5 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.8" fill="#fff"/></svg></span><span class="sz-ortsname">Bamberg</span>
 <div class="sz-suchbox"><div class="sz-pille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sz-tipp" aria-label="Bamberg">{#each [...'Bamberg'] as c, n (n)}<span style:--n={n}>{c}</span>{/each}</span><i class="sz-cursor"></i></div>
 <ul class="sz-liste"><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberg</b><small>Oberfranken, Bayern</small></span></li><li><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Bamberger Dom</b><small>Domplatz, Bamberg</small></span></li></ul></div>
 {:else if st.id === 'stil'}
-{#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
+{#each STIL_RUNDE as st2, j (st2.id)}<div class="sz-ebene" style:--j={j} style:--papier={st2.papier} style:--tinte={st2.tinte}><img src={asset(`startseite/stil-${st2.id}.webp` as any)} srcset={zweiGr(`startseite/stil-${st2.id}.webp`)} sizes={MITTEL} alt="" loading="lazy" decoding="async" /><span class="sz-titel"><i>Stil · {st2.name}</i><b>BAMBERG</b><small>49°54′ N · 10°53′ O</small></span></div>{/each}
 <div class="sz-chips" data-gruppe>{#each STIL_RUNDE as st2, j (st2.id)}<span style:--j={j} data-wahl={j} title={st2.name}><img src={asset(`vorschau/live/${st2.id}.webp` as any)} alt="" loading="lazy" decoding="async" /></span>{/each}</div>
 {:else if st.id === 'wand'}
 <div class="sz-wand"><div class="sz-buehne"><div class="sz-rahmen3">
-<div class="sz-poster3">{#each WAND as w, j (w.id)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}<span class="sz-glanz-alu"></span><span class="sz-glanz-acryl"></span></div>
+<div class="sz-poster3">{#each WAND as w, j (w.id)}<div class="sz-ps" style:--j={j} style:--papier={w.papier} style:--tinte={w.tinte}><img src={asset(`startseite/stil-${w.stil}.webp` as any)} srcset={zweiGr(`startseite/stil-${w.stil}.webp`)} sizes={MITTEL} alt="" loading="lazy" decoding="async" /><b>BAMBERG</b><i></i></div>{/each}<span class="sz-glanz-alu"></span><span class="sz-glanz-acryl"></span></div>
 <span class="sz-call" style:--x="calc(100% + 3.5px)" style:--y="12%" style:--l="26px" style:--n={0}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c1[0]}</small><em>{w.c1[1]}</em></span>{/each}</span></span>
 <span class="sz-call" style:--x="95.5%" style:--y="72%" style:--l="40px" style:--n={1}><i></i><u></u><span class="sz-werte">{#each WAND as w, j (w.id)}<span class="sz-wb" style:--j={j}><small>{w.c2[0]}</small><em>{w.c2[1]}</em></span>{/each}</span></span>
 <span class="sz-masz"><span class="sz-werte">{#each WAND as w, j (w.id)}<em style:--j={j}>{w.b} × {w.h} cm · {w.preis}</em>{/each}</span></span>
@@ -1584,14 +1609,14 @@
 <div class="sz-kasse2">
 <div class="sz-weg"><span data-wahl="0">Druckdatei</span><span data-wahl="1">Wandbild</span><i></i></div>
 <div class="sz-phase sz-ph-dl">
-<div class="sz-dl-buehne"><div class="sz-dl-poster"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} alt="" loading="lazy" decoding="async" /><span class="sz-scan"></span><span class="sz-dl-tag">PDF · 300 dpi</span></div>
+<div class="sz-dl-buehne"><div class="sz-dl-poster"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} srcset={zweiGr('startseite/poster-n-bamberg-stadtplan.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" /><span class="sz-scan"></span><span class="sz-dl-tag">PDF · 300 dpi</span></div>
 <div class="sz-dl-datei"><svg viewBox="0 0 32 40" width="30" height="38"><path d="M3 2h18l8 8v28H3z" fill="var(--c-accent)"/><path d="M21 2v8h8" fill="var(--c-accent-ink)"/><text x="16" y="29" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Inter, sans-serif">PDF</text></svg><span><b>Bamberg_30x40.pdf</b><small>✓ Sofort auf deinem Gerät · {preisVon('download', '30x40')}</small></span></div></div>
 <div class="sz-dl-knopf"><span class="sz-dl-text"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Herunterladen</span><svg class="sz-dl-ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/></svg><svg class="sz-dl-pfeil" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v12M7 12l5 5 5-5"/></svg><svg class="sz-dl-haken" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
 </div>
 <div class="sz-phase sz-ph-wand">
-<div class="sz-dl-buehne sz-wb-buehne"><div class="sz-wb-poster"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /><span class="sz-wb-tag">Holzrahmen · 30 × 40</span></div>
+<div class="sz-dl-buehne sz-wb-buehne"><div class="sz-wb-poster"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} srcset={zweiGr('startseite/poster-n-forchheim-hochzeit.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" /><span class="sz-wb-tag">Holzrahmen · 30 × 40</span></div>
 <div class="sz-wb-arten">{#each ['poster', 'gerahmt', 'alu', 'acryl'] as k (k)}<span class="sz-wb-art-{k}"><svg viewBox="0 0 40 40" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">{@html PICON[k]}</svg></span>{/each}</div>
-<div class="sz-wb-karte"><span class="sz-wb-mini"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} alt="" loading="lazy" decoding="async" /></span><span><b>Holzrahmen · Natur</b><small>30 × 40 cm · {preisVon('gerahmt', '30x40')}</small></span></div></div>
+<div class="sz-wb-karte"><span class="sz-wb-mini"><img src={asset('startseite/poster-n-forchheim-hochzeit.webp' as any)} srcset={zweiGr('startseite/poster-n-forchheim-hochzeit.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /></span><span><b>Holzrahmen · Natur</b><small>30 × 40 cm · {preisVon('gerahmt', '30x40')}</small></span></div></div>
 <div class="sz-wb-knopf"><span class="sz-wb-t1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>In den Warenkorb</span><span class="sz-wb-t2"><b class="sz-korb"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 7h12l-1 12H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><u>1</u></b>Im Warenkorb</span></div>
 </div>
 </div>
@@ -1648,7 +1673,7 @@
 <div class="lp-aktion" role="dialog" aria-modal="true" aria-labelledby="aktionTitel" aria-describedby="aktionText" tabindex="-1" bind:this={aktionEl} onkeydown={aktionTaste}>
 <button type="button" class="lp-aktion-zu" data-sofort aria-label="Schließen" onclick={aktionZu}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div class="lp-aktion-bild" aria-hidden="true">
-<span class="lp-aktion-kreis"><img src={asset('startseite/stil-vintage.webp' as any)} alt="" width="500" height="625" loading="lazy" decoding="async" /><span class="lp-aktion-herz"><svg viewBox="-20 -20 40 38" width="22" height="22"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></span>
+<span class="lp-aktion-kreis"><img src={asset('startseite/stil-vintage.webp' as any)} srcset={zweiGr('startseite/stil-vintage.webp')} sizes={KLEIN} alt="" width="500" height="625" loading="lazy" decoding="async" /><span class="lp-aktion-herz"><svg viewBox="-20 -20 40 38" width="22" height="22"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span></span>
 <svg class="lp-aktion-ring" viewBox="0 0 200 200"><defs><path id="aktionKreis" d="M100 100m-86 0a86 86 0 1 1 172 0a86 86 0 1 1-172 0"/></defs><text><textPath href="#aktionKreis" textLength="538" lengthAdjust="spacing">Geschenkidee · Dein Lieblingsort · Geschenkidee · Dein Lieblingsort · </textPath></text></svg>
 <span class="lp-aktion-preis"><small>gerahmt</small><b>ab {abNeu('gerahmt')}</b></span>
 </div>

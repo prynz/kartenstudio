@@ -23,7 +23,7 @@
 			if (!rafId) rafId = requestAnimationFrame(pruefen);
 		};
 		b.addEventListener('scroll', lauschen, { passive: true });
-		pruefen();
+		lauschen(); // erst im nächsten Bild prüfen – sofortiges Lesen von scrollTop erzwingt das Vermessen der ganzen Seite mitten im Start
 		return () => {
 			b.removeEventListener('scroll', lauschen);
 			if (rafId) cancelAnimationFrame(rafId);

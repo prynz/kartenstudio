@@ -1,12 +1,10 @@
 // Beispiel-Galerie: auf der Startseite (öffnet das Beispiel mit Ort) und im Editor
 // (übernimmt nur den Look für den eigenen Ort).
 import { schriftenDa } from '../editor/basis.js';
-import { asset } from '$app/paths';
 import { app as appUntyped } from '../editor/app.js';
-import { BEISPIELE, BEISPIELE_NEU } from './liste.js';
+import { liste, streifenHTML } from './streifen.js';
 import { istNeu } from '../editor/modus.js';
 import { stilSetzen } from '../editor/neu.js';
-import { liveStil } from '../karte/live-stile.js';
 import { ORTE } from '../seo/orte.js';
 import { change, newState } from '../editor/zustand.js';
 import { alsBild, render, vorschauSVG } from '../editor/zeichnen.js';
@@ -20,17 +18,12 @@ import { PRESETS } from '../themen/vorlagen.js';
 import { goStep, pickDesign, smooth } from '../editor/assistent.js';
 import { msg } from '../editor/ansicht.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
-import { SORTIMENT, euro } from '../shop/katalog.js';
 
 /** @type {any} */
 const app = appUntyped;
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-/** @param {string} s */
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Beispiele passend zum Editor (neu: Live-Kartenstile) @returns {any[]} */
-const liste = () => (istNeu() ? BEISPIELE_NEU : BEISPIELE);
 
 /**
  * Neuer Editor: Look eines Beispiels übernehmen (Kartenstil, Höhenlinien; mit Ort auch Text und Markierung).
@@ -135,19 +128,6 @@ export function beispielNachLaden() {
 	return true;
 }
 
-/** Eine Karte der Galerie (alter oder neuer Editor) @param {any} B */
-function karte(B) {
-	const P = /** @type {Record<string, any>} */ (PRESETS)[B.preset];
-	const fb = B.stil ? liveStil(B.stil).farben : null;
-	const farbe = fb ? fb.bg : P && P.bg && P.bg !== 'none' ? P.bg : '#ffffff';
-	const bild = asset(/** @type {any} */ (`beispiele/${B.id}.webp`));
-	const ort = B.ort === 'demo' ? 'Siegritz' : (ORTE.find((o) => o.slug === B.ort) || { name: '' }).name;
-	// Stil und „ab“-Preis (nur auf der Startseite sichtbar, im Editor-Fenster ausgeblendet)
-	const stil = B.stil ? liveStil(B.stil).name : '';
-	const ab = euro(Math.min(.../** @type {number[]} */ (Object.values(SORTIMENT.poster.groessen))));
-	return `<button type="button" class="bsp" data-id="${B.id}" title="${esc(B.text)}"><span class="bsp-img" style="background:${farbe}"><img src="${bild}" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><b>${esc(B.titel)}</b><small>${esc(ort)}</small><span class="bsp-meta">${stil ? `<i>Stil ${esc(stil)}</i>` : '<i></i>'}<em>ab ${ab}</em></span></button>`;
-}
-
 function overlayAuf() {
 	const o = $('bspOverlay');
 	o.hidden = false;
@@ -160,13 +140,14 @@ function overlayZu() {
 
 export function initGalerie() {
 	// Startseite: Beispiel mit Ort öffnen
-	$('bspStrip').innerHTML = liste().map(karte).join('');
+	// Startseite hat den Streifen schon gezeichnet (ohne Editor) – nur der alte Editor braucht dessen Farbthemen
+	if (!istNeu() || !$('bspStrip').childElementCount) $('bspStrip').innerHTML = streifenHTML(PRESETS);
 	$('bspStrip').addEventListener('click', (e) => {
 		const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
 		if (b) beispielOeffnen(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.id));
 	});
 	// Editor: nur den Look übernehmen
-	$('bspGrid').innerHTML = liste().map(karte).join('');
+	$('bspGrid').innerHTML = streifenHTML(PRESETS);
 	$('bspGrid').addEventListener('click', (e) => {
 		const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
 		if (!b) return;

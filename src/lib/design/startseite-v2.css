@@ -6217,3 +6217,14 @@ body:not(.neu) .lp-foot-spalten [data-nur-neu] {
 		gap: var(--s-5);
 	}
 }
+
+/* Tempo (Runde „Paket A“): Abschnitte außerhalb des Bildschirms erst berechnen, wenn sie in die Nähe kommen.
+   Der erste Aufbau der langen Startseite blockierte das Handy sonst ≈ 0,6 s am Stück.
+   contain-intrinsic-size „auto“ merkt sich die echte Höhe, sobald ein Abschnitt einmal gezeichnet war.
+   gleiten() schaltet das vor Sprüngen ab (.cv-aus), damit das Ziel genau stimmt. */
+#landing:not(.cv-aus) > section.lp-sec,
+#landing:not(.cv-aus) > .lp-cta,
+#landing:not(.cv-aus) > footer.lp-foot {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 720px;
+}

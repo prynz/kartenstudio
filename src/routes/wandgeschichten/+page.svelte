@@ -22,8 +22,11 @@
 	let dialog = $state<HTMLDivElement>();
 
 	/** srcset 700w + 1400w für die hochaufgelösten Poster (tests/wandbilder.mjs) */
+	// Poster-Bildchen gibt es zusätzlich in 350 px (kleine Kacheln am Handy laden sonst 700-px-Dateien mit bis zu 190 KB)
 	const hoch = (pfad: string) =>
-		/-700\.webp$/.test(pfad) ? `${asset(pfad as any)} 700w, ${asset(pfad.replace(/-700\.webp$/, '-1400.webp') as any)} 1400w` : undefined;
+		/-700\.webp$/.test(pfad)
+			? `${pfad.includes('/poster/') ? `${asset(pfad.replace(/-700\.webp$/, '-350.webp') as any)} 350w, ` : ''}${asset(pfad as any)} 700w, ${asset(pfad.replace(/-700\.webp$/, '-1400.webp') as any)} 1400w`
+			: undefined;
 	const ortVon = (slug?: string): any => (slug ? ALLE_ORTE.find((o) => o.slug === slug) || FREIE_ORTE[slug] : undefined);
 	const themaName = (id: string) => THEMEN.find((t) => t.id === id)?.name || id;
 	const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');

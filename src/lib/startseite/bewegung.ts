@@ -13,6 +13,8 @@
 export function gleiten(ziel: number | HTMLElement, offset = 0) {
   const landing = document.getElementById("landing");
   if (!landing) return;
+  // Abschnitte ganz berechnen (content-visibility), sonst stimmt die Lage des Ziels nur ungefähr
+  if (typeof ziel !== "number") landing.classList.add("cv-aus");
   const top =
     typeof ziel === "number"
       ? ziel
