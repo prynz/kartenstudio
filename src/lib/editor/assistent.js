@@ -173,6 +173,8 @@ export function goStep(ziel, animate = true) {
 
 /** Kopf und Fußleiste im neuen Editor: „Dein Poster“ (Liste) bzw. „Fertig“ @param {boolean} fertig */
 function neuKopf(fertig) {
+	// Im Bereich „Fertig“ gibt es Reiter + großen Knopf zum Herunterladen → Kopf-Knopf dann ausblenden (CSS)
+	document.body.classList.toggle('im-fertig', fertig);
 	$('wzKopfNr').textContent = fertig ? 'Zum Schluss' : 'Gestalten';
 	$('wzKopfT').textContent = fertig ? 'Fertig' : 'Dein Poster';
 	$('wzKopfD').textContent = fertig ? SATZ.fertig : 'Tippe eine Ebene an, um sie zu bearbeiten. Das Auge blendet sie aus.';

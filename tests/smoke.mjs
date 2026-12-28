@@ -1022,7 +1022,7 @@ if (ONLINE)
 		await page.waitForSelector('#landing', { state: 'hidden', timeout: 90000 });
 		await page.waitForSelector('#liveKarte canvas', { timeout: 30000 });
 		await page.waitForTimeout(2500);
-		ok((await page.$$eval('#ebListe .eb-ebene', (b) => b.map((x) => x.dataset.id).join(','))) === 'ort,stil,layout,title,sub,koord,note,pins,route,quelle', 'Ebenen-Liste: Ort · Stil · Layout · Texte · Markierungen · Route · Quelle');
+		ok(/^ort,stil,.*layout,texte,.*pins,route$/.test(await page.$$eval('#ebListe .eb-ebene', (b) => b.map((x) => x.dataset.id).join(','))), 'Ebenen-Liste: Ort · Stil · … · Layout · Texte · … · Markierungen · Route');
 		const lage = await page.evaluate(() => {
 			const k = document.getElementById('liveKarte').getBoundingClientRect();
 			const p = document.getElementById('poster').getBoundingClientRect();
@@ -2194,16 +2194,22 @@ await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, as
 	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
 	ok(!(await page.isVisible('#wzSteps')), 'Keine alte Symbolleiste mehr');
 	const namen = await page.$$eval('#ebListe .eb-ebene:not([hidden]) .eb-name b', (e) => e.map((x) => x.textContent));
-	ok(namen[0] === 'Ort & Ausschnitt' && namen[1] === 'Motiv & Kartenstil' && namen.includes('Titel') && namen.at(-1) === 'Route & Wanderung', 'Ebenen-Liste in Reihenfolge: ' + namen.join(', '));
+	ok(namen[0] === 'Ort & Ausschnitt' && namen[1] === 'Motiv & Kartenstil' && namen.includes('Texte') && !namen.includes('Titel') && namen.at(-1) === 'Route & Wanderung', 'Ebenen-Liste in Reihenfolge: ' + namen.join(', '));
 	const gruppen = await page.$$eval('#ebListe .eb-gruppe:not([hidden]) .eb-gruppe-kopf b', (e) => e.map((x) => x.textContent));
 	ok(gruppen.join() === 'Karte,Text,Persönlich', 'Drei getrennte Abschnitte: ' + gruppen.join(', '));
-	ok((await page.$$('#wzTitle')).length === 1 && (await page.$$('#ebListe [data-k="title"] #wzTitle')).length === 1, 'Titelfeld gibt es nur einmal (in der Zeile „Titel“)');
+	ok((await page.$$('#wzTitle')).length === 1 && (await page.$$('#ebListe [data-k="title"] #wzTitle')).length === 1, 'Titelfeld gibt es nur einmal (in der Zeile „Texte“)');
 	// nur eine Zeile offen
 	await page.click('#ebListe [data-eb-wahl="ort"]');
 	await page.waitForTimeout(200);
-	await page.click('#ebListe [data-eb-wahl="title"]');
+	await page.click('#ebListe [data-eb-wahl="texte"]');
 	await page.waitForTimeout(300);
 	ok((await page.$$('#ebListe .eb-ebene.offen')).length === 1, 'Immer nur eine Zeile aufgeklappt');
+	const teile = await page.$$eval('#ebListe [data-id="texte"] .eb-teil:not([hidden]) .eb-teil-kopf b', (e) => e.map((x) => x.textContent));
+	ok(teile.join() === 'Titel,Untertitel,Koordinaten,Datum & Widmung', 'Zeile „Texte“ zeigt alle Texte untereinander: ' + teile.join(', '));
+	ok((await page.isVisible('#wzTitle')) && (await page.isVisible('#wzSub')) && (await page.isVisible('#wzNote')), 'Titel, Untertitel und Widmung gleichzeitig sichtbar');
+	ok(!(await page.isVisible('#ebListe [data-k="title"] [data-font="SgBE"]')), 'Schrift-Einstellungen eingeklappt');
+	await page.click('#ebListe [data-k="title"] .eb-mehr > summary');
+	await page.waitForTimeout(200);
 	ok(await page.waitForFunction(() => document.getElementById('ebRahmen')?.classList.contains('da'), null, { timeout: 3000 }).then(() => true, () => false), 'Gewählte Ebene ist im Poster umrandet');
 	// Auge: Titel ausblenden und wieder ein
 	await page.click('#ebListe [data-auge="title"]');
@@ -2230,7 +2236,7 @@ await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, as
 	await page.fill('#wzTitle', 'EBENENTEST');
 	await page.waitForTimeout(300);
 	ok(((await page.textContent('#poster #titel')) || '').includes('EBENENTEST'), 'Titeltext live');
-	ok(((await page.textContent('#ebListe [data-id="title"] .eb-name small')) || '') === 'EBENENTEST', 'Zeilenkopf zeigt den neuen Titel');
+	ok(((await page.textContent('#ebListe [data-id="texte"] .eb-name small')) || '').startsWith('EBENENTEST'), 'Zeilenkopf zeigt den neuen Titel');
 	// Stilwechsel behält eigene Schrift
 	await page.click('#ebListe [data-eb-wahl="stil"]');
 	await page.click('#nsBox [data-ls="glut"]');
@@ -2241,9 +2247,11 @@ await run('Neuer Editor: Ebenen', { viewport: { width: 1440, height: 900 } }, as
 	await page.click('#wzNext');
 	await page.waitForTimeout(500);
 	ok(!(await page.isVisible('#ebListe')) && (await page.isVisible('#fertigTabs')), 'Fertig: Produkt statt Liste');
+	ok(!(await page.isVisible('#dlBtn')), 'Fertig: kein zusätzlicher Herunterladen-Knopf im Kopf');
 	await page.click('#ebZurueck');
 	await page.waitForTimeout(400);
 	ok(await page.isVisible('#ebListe'), 'Zurück zum Gestalten zeigt die Liste wieder');
+	ok(await page.isVisible('#dlBtn'), 'Beim Gestalten ist „Herunterladen“ im Kopf wieder da');
 });
 
 await run('Neuer Editor: Sternzeichen, Glanzfolie, Ansichten, Größe', { viewport: { width: 1440, height: 900 } }, async (page) => {

@@ -70,7 +70,7 @@ const ico = (d, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" 
  * Feste Zeilen der Liste (Reihenfolge = Ablauf beim Gestalten).
  * schritt = alter Bereichsname (goStep), inhalt = vorhandene Elemente, die in die Zeile umziehen,
  * gen = eigene, hier erzeugte Einstellungen (Schrift, Größe …), el = Element im Poster (Umrandung).
- * @type {{id: string, name: string, icon: string, schritt: string, inhalt?: string[], gen?: boolean, el?: string, auge?: boolean, fest?: boolean, hinweis?: string}[]}
+ * @type {{id: string, name: string, icon: string, schritt: string, inhalt?: string[], gen?: boolean, el?: string, auge?: boolean, fest?: boolean, hinweis?: string, teile?: string[]}[]}
  */
 const ZEILEN = [
 	{ id: 'ort', name: 'Ort & Ausschnitt', icon: I.ort, schritt: 'ort', inhalt: ['.wz-pane[data-step="ort"]', '.wz-pane[data-step="ausschnitt"]'] },
@@ -79,19 +79,31 @@ const ZEILEN = [
 	{ id: 'gebiet', name: 'Gebiet hervorheben', icon: I.gebiet, schritt: 'stil', inhalt: ['#gbBox'] },
 	{ id: 'karte2', name: 'Zweite Karte', icon: I.karte2, schritt: 'stil', inhalt: ['#k2Box'] },
 	{ id: 'layout', name: 'Text-Layout', icon: I.layout, schritt: 'text', inhalt: ['#wzLayoutBox'] },
-	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
-	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
-	{ id: 'koord', name: 'Koordinaten', icon: I.koord, schritt: 'text', el: 'koordinaten', auge: true, hinweis: 'Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an. Mit dem Auge blendest du sie ein oder aus.' },
+	{ id: 'texte', name: 'Texte', icon: I.titel, schritt: 'text', teile: ['title', 'sub', 'koord', 'note'] },
 	{ id: 'zier', name: 'Zierde & Symbol', icon: I.zier, schritt: 'text', inhalt: ['#zrBox'] },
-	{ id: 'note', name: 'Datum & Widmung', icon: I.widmung, schritt: 'text', inhalt: ['#wzNote', '#wzNoteIdeen'], el: 'widmung', auge: true },
 	{ id: 'foto', name: 'Foto', icon: I.foto, schritt: 'extras', inhalt: ['#ftBox'], el: 'foto' },
 	{ id: 'pins', name: 'Markierungen', icon: I.pins, schritt: 'extras', inhalt: ['.wz-pane[data-step="extras"]'], el: 'pins', auge: true },
 	{ id: 'route', name: 'Route & Wanderung', icon: I.route, schritt: 'extras', inhalt: ['#rtFeat'], auge: true }
 ];
+/**
+ * Teile der Zeile „Texte“: alle Texte des Posters auf einen Blick, je mit Auge.
+ * Schrift/Größe/Farbe (gen) stehen eingeklappt unter „Schrift anpassen“.
+ * @type {{id: string, name: string, icon: string, schritt: string, inhalt?: string[], gen?: boolean, el?: string, auge?: boolean, hinweis?: string}[]}
+ */
+const TEILE = [
+	{ id: 'title', name: 'Titel', icon: I.titel, schritt: 'text', inhalt: ['#wzTitle'], gen: true, el: 'titel', auge: true },
+	{ id: 'sub', name: 'Untertitel', icon: I.sub, schritt: 'text', inhalt: ['#wzSub'], gen: true, el: 'untertitel', auge: true },
+	{ id: 'koord', name: 'Koordinaten', icon: I.koord, schritt: 'text', el: 'koordinaten', auge: true, hinweis: 'Breiten- und Längengrad der Kartenmitte – passt sich beim Verschieben an.' },
+	{ id: 'note', name: 'Datum & Widmung', icon: I.widmung, schritt: 'text', inhalt: ['#wzNote', '#wzNoteIdeen'], el: 'widmung', auge: true }
+];
+const TEIL_IDS = TEILE.map((t) => t.id);
+/** Zeile oder Teil zu einer Kennung @param {string} id */
+const eintrag = (id) => ZEILEN.find((z) => z.id === id) || TEILE.find((t) => t.id === id);
+
 /** Gruppen = sichtbare Abschnitte der Liste (je eine Karte mit Nummer) */
 const GRUPPEN = [
 	{ id: 'karte', name: 'Karte', satz: 'Ort und Aussehen', zeilen: ['ort', 'stil', 'farben', 'gebiet', 'karte2'] },
-	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'title', 'sub', 'zier', 'koord', 'note'] },
+	{ id: 'text', name: 'Text', satz: 'Was auf dem Poster steht', zeilen: ['layout', 'texte', 'zier'] },
 	{ id: 'extras', name: 'Persönlich', satz: 'Fotos, Orte markieren, Wege zeigen', zeilen: ['foto', 'pins', 'route'] }
 ];
 /** Bereichsname → Zeile, die goStep öffnet */
@@ -101,6 +113,8 @@ const ZEILE_FUER = /** @type {Record<string,string>} */ ({ farbe: 'farben', gebi
 let liste = null;
 /** gerade aufgeklappte Zeile */
 let offen = '';
+/** zuletzt bearbeiteter Teil der Zeile „Texte“ (wird im Poster umrandet) */
+let teilAktiv = '';
 /** Zeile, über der die Maus steht (nur Umrandung) */
 let ueber = '';
 
@@ -140,6 +154,9 @@ function zustand(id) {
 		const k = layoutFuer(S);
 		r.info = (TEXT_LAYOUTS.find((l) => l.k === k) || { name: 'Darunter' }).name;
 		r.sichtbar = karte;
+	} else if (id === 'texte') {
+		const t = [S.title.on !== false && S.title.text, S.sub.on !== false && S.sub.text].filter(Boolean).join(' · ');
+		r.info = t || 'Titel, Untertitel, Widmung';
 	} else if (id === 'title') Object.assign(r, { info: S.title.text || 'leer', an: S.title.on !== false });
 	else if (id === 'sub') Object.assign(r, { info: S.sub.text || 'leer', an: S.sub.on !== false });
 	else if (id === 'koord') Object.assign(r, { info: 'Lage des Ortes', an: !!(S.lay && S.lay.coords), sichtbar: karte });
@@ -174,6 +191,25 @@ function textTeil(k) {
 }
 
 /* ---------- Aufbau (einmalig) ---------- */
+/** Ein Teil der Zeile „Texte“: Kopf (Name + Auge), Eingabe, eingeklappt Schrift/Größe/Farbe
+ * @param {typeof TEILE[number]} T @param {HTMLElement} L */
+function teilBauen(T, L) {
+	const d = document.createElement('div');
+	d.className = 'eb-teil';
+	d.dataset.k = T.id;
+	d.dataset.teil = T.id;
+	d.innerHTML = `<div class="eb-teil-kopf"><span class="eb-teil-ico">${ico(T.icon, 15)}</span><b>${T.name}</b>${T.auge ? `<button type="button" class="eb-auge" data-auge="${T.id}">${ico(I.auge, 17)}</button>` : ''}</div>`;
+	for (const sel of T.inhalt || []) {
+		let el = /** @type {HTMLElement|null} */ (L.querySelector(sel) || document.querySelector(sel));
+		if (!el) continue;
+		if (el.matches('input')) el = /** @type {HTMLElement} */ (el.closest('label') || el);
+		d.appendChild(el);
+	}
+	if (T.hinweis) d.insertAdjacentHTML('beforeend', `<p class="eb-p">${T.hinweis}</p>`);
+	if (T.gen) d.insertAdjacentHTML('beforeend', '<details class="eb-mehr"><summary>Schrift anpassen</summary><div class="eb-gen"></div></details>');
+	return d;
+}
+
 function bauen() {
 	const panes = document.querySelector('.wz-panes');
 	if (!panes || liste) return;
@@ -208,6 +244,7 @@ function bauen() {
 			}
 			if (Z.hinweis) einst.insertAdjacentHTML('beforeend', `<p class="eb-p">${Z.hinweis}</p>`);
 			if (Z.gen) einst.insertAdjacentHTML('beforeend', '<div class="eb-gen"></div>');
+			for (const tid of Z.teile || []) einst.appendChild(teilBauen(/** @type {any} */ (TEILE.find((t) => t.id === tid)), L));
 			ul.appendChild(li);
 		}
 	});
@@ -237,18 +274,7 @@ function aktualisieren() {
 		li.querySelector('.eb-wahl')?.setAttribute('aria-expanded', String(auf));
 		const k = /** @type {HTMLElement} */ (li.querySelector('.eb-koerper'));
 		if (k.hidden === auf) k.hidden = !auf;
-		const a = /** @type {HTMLElement|null} */ (li.querySelector('.eb-auge'));
-		if (a) {
-			if (a.hidden === augeDa) a.hidden = !augeDa;
-			const an = r.an !== false;
-			if (a.dataset.an !== String(an)) {
-				a.dataset.an = String(an);
-				a.innerHTML = ico(an ? I.auge : I.zu, 17);
-				a.setAttribute('aria-pressed', String(!an));
-				a.setAttribute('aria-label', `${Z.name} ${an ? 'ausblenden' : 'einblenden'}`);
-				a.title = an ? 'Ausblenden' : 'Einblenden';
-			}
-		}
+		augeSetzen(li.querySelector('.eb-zeile > .eb-auge'), augeDa, r.an !== false, Z.name);
 		// erzeugte Einstellungen nur in der offenen Zeile und nicht, während dort ein Regler gezogen wird
 		if (Z.gen && auf && !(tippt && li.contains(aktiv))) {
 			const g = /** @type {HTMLElement} */ (li.querySelector('.eb-gen'));
@@ -256,6 +282,26 @@ function aktualisieren() {
 			if (g.dataset.html !== html) {
 				g.dataset.html = html;
 				g.innerHTML = html;
+			}
+		}
+	}
+	for (const T of TEILE) {
+		const d = /** @type {HTMLElement|null} */ (liste.querySelector(`.eb-teil[data-teil="${T.id}"]`));
+		if (!d) continue;
+		const r = zustand(T.id);
+		const sichtbar = r.sichtbar !== false;
+		if (d.hidden === sichtbar) d.hidden = !sichtbar;
+		const augeDa = !!T.auge && r.auge !== false;
+		d.classList.toggle('aus', augeDa && r.an === false);
+		augeSetzen(d.querySelector('.eb-auge'), augeDa, r.an !== false, T.name);
+		if (T.gen && offen === 'texte') {
+			const g = /** @type {HTMLElement} */ (d.querySelector('.eb-gen'));
+			if (!(tippt && d.contains(aktiv))) {
+				const html = textTeil(/** @type {'title'|'sub'} */ (T.id));
+				if (g.dataset.html !== html) {
+					g.dataset.html = html;
+					g.innerHTML = html;
+				}
 			}
 		}
 	}
@@ -273,15 +319,27 @@ function aktualisieren() {
 	rahmen();
 }
 
+/** Auge-Knopf auf den Stand bringen @param {Element|null} a @param {boolean} da @param {boolean} an @param {string} name */
+function augeSetzen(a, da, an, name) {
+	if (!(a instanceof HTMLElement)) return;
+	if (a.hidden === da) a.hidden = !da;
+	if (a.dataset.an === String(an)) return;
+	a.dataset.an = String(an);
+	a.innerHTML = ico(an ? I.auge : I.zu, 17);
+	a.setAttribute('aria-pressed', String(!an));
+	a.setAttribute('aria-label', `${name} ${an ? 'ausblenden' : 'einblenden'}`);
+	a.title = an ? 'Ausblenden' : 'Einblenden';
+}
+
 /** Umrandung der gewählten (oder überfahrenen) Ebene im Poster */
 function rahmen() {
 	const huelle = /** @type {HTMLElement|null} */ (document.querySelector('.poster-huelle'));
 	let r = /** @type {HTMLElement|null} */ (document.getElementById('ebRahmen'));
 	// überfahrene Zeile nur, wenn sie im Poster etwas umranden kann – sonst bleibt die geöffnete umrandet
-	const uZ = ueber ? ZEILEN.find((e) => e.id === ueber) : null;
+	const uZ = ueber ? eintrag(ueber) : null;
 	// … und nur, wenn es das Element im Poster gerade gibt (leere Widmung, ausgeblendete Koordinaten)
-	const id = uZ && uZ.el && document.querySelector(`#poster #${uZ.el}`) ? ueber : offen;
-	const Z = id && ebenenOffen() && app.S ? ZEILEN.find((e) => e.id === id) : null;
+	const id = uZ && uZ.el && document.querySelector(`#poster #${uZ.el}`) ? ueber : offen === 'texte' ? teilAktiv || 'title' : offen;
+	const Z = id && ebenenOffen() && app.S ? eintrag(id) : null;
 	const z = Z ? zustand(Z.id) : null;
 	const ziel = Z && Z.el ? document.querySelector(`#poster #${Z.el}`) : null;
 	if (!huelle || !ziel || !Z || (z && z.an === false)) {
@@ -324,12 +382,14 @@ export function ebenenSync() {
 export function ebenenZeigen(ziel, scroll = true) {
 	bauen();
 	document.body.classList.add('eb-liste-an');
-	let id = ZEILEN.some((z) => z.id === ziel) ? ziel : ZEILE_FUER[ziel] || '';
-	// Text-Layout gibt es nur bei der Stadtkarte → sonst gleich der Titel
-	if (id && app.S && zustand(id).sichtbar === false) id = id === 'layout' ? 'title' : '';
+	const teil = TEIL_IDS.includes(ziel) ? ziel : '';
+	if (teil) teilAktiv = teil;
+	let id = teil ? 'texte' : ZEILEN.some((z) => z.id === ziel) ? ziel : ZEILE_FUER[ziel] || '';
+	// Text-Layout gibt es nur bei der Stadtkarte → sonst gleich die Texte
+	if (id && app.S && zustand(id).sichtbar === false) id = id === 'layout' ? 'texte' : '';
 	if (id) offen = id;
 	aktualisieren();
-	if (id && scroll) zeileZeigen(id);
+	if (id && scroll) zeileZeigen(id, teil);
 }
 /** Liste ausblenden (Bereich „Fertig“) */
 export function ebenenVerbergen() {
@@ -338,13 +398,13 @@ export function ebenenVerbergen() {
 	rahmen();
 }
 /** Bereichsname zu einer Zeile (z. B. „title“ → „text“), sonst '' @param {string} id */
-export const ebenenSchrittVon = (id) => (ZEILEN.find((z) => z.id === id) || { schritt: '' }).schritt;
+export const ebenenSchrittVon = (id) => (eintrag(id) || { schritt: '' }).schritt;
 /** Alter Bereichsname der offenen Zeile (für Entwurf/Fortschritt) */
 export const ebenenSchritt = () => (ZEILEN.find((z) => z.id === offen) || { schritt: 'ort' }).schritt || 'ort';
 
-/** Zeile oben ins Bild holen @param {string} id */
-function zeileZeigen(id) {
-	const li = liste && /** @type {HTMLElement|null} */ (liste.querySelector(`[data-id="${id}"]`));
+/** Zeile (bzw. einen Teil der Zeile „Texte“) oben ins Bild holen @param {string} id @param {string} [teil] */
+function zeileZeigen(id, teil = '') {
+	const li = liste && /** @type {HTMLElement|null} */ (liste.querySelector(teil ? `.eb-teil[data-teil="${teil}"]` : `[data-id="${id}"]`));
 	if (!li) return;
 	requestAnimationFrame(() => {
 		const handy = matchMedia('(max-width: 900px)').matches;
@@ -456,10 +516,18 @@ function bedienung() {
 	});
 	// Überfahren einer Zeile → im Poster umranden
 	L.addEventListener('pointerover', (e) => {
-		const li = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-id]'));
-		const id = li ? /** @type {string} */ (li.dataset.id) : '';
+		const tg = /** @type {HTMLElement} */ (e.target);
+		const li = /** @type {HTMLElement|null} */ (tg.closest('[data-teil]') || tg.closest('[data-id]'));
+		const id = li ? /** @type {string} */ (li.dataset.teil || li.dataset.id) : '';
 		if (id !== ueber) {
 			ueber = id;
+			rahmen();
+		}
+	});
+	L.addEventListener('focusin', (e) => {
+		const d = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-teil]'));
+		if (d && d.dataset.teil !== teilAktiv) {
+			teilAktiv = /** @type {string} */ (d.dataset.teil);
 			rahmen();
 		}
 	});

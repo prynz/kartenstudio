@@ -439,10 +439,88 @@ body.av-an .eb-rahmen {
 .eb-auge[hidden] {
 	display: none;
 }
-/* Titel/Untertitel: die Zeile heißt schon so – Beschriftung über dem Eingabefeld weglassen */
-.eb-einst[data-k='title'] .wz-field > span,
-.eb-einst[data-k='sub'] .wz-field > span {
+/* Zeile „Texte“: der Teil-Kopf nennt den Namen – Beschriftung über dem Eingabefeld weglassen */
+.eb-teil[data-k='title'] .wz-field > span,
+.eb-teil[data-k='sub'] .wz-field > span,
+.eb-teil[data-k='note'] .wz-field > span {
 	display: none;
+}
+
+/* ---------- Zeile „Texte“: alle Texte des Posters untereinander ---------- */
+.eb-teil {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+.eb-teil[hidden] {
+	display: none;
+}
+.eb-teil + .eb-teil {
+	padding-top: 12px;
+	border-top: 1px solid var(--c-line);
+}
+.eb-teil-kopf {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 30px;
+}
+.eb-teil-kopf b {
+	flex: 1;
+	font-size: var(--fs-sm, 13px);
+	font-weight: 600;
+	color: var(--c-ink);
+}
+.eb-teil-ico {
+	display: grid;
+	place-items: center;
+	color: var(--c-muted);
+}
+.eb-teil-kopf .eb-auge {
+	margin-left: auto;
+}
+.eb-teil.aus .eb-teil-kopf b,
+.eb-teil.aus .eb-teil-ico {
+	opacity: 0.45;
+}
+.eb-teil.aus > :not(.eb-teil-kopf) {
+	opacity: 0.55;
+}
+/* Schrift, Größe, Farbe – eingeklappt */
+.eb-mehr > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	list-style: none;
+	font-size: var(--fs-xs, 12px);
+	font-weight: 600;
+	color: var(--c-accent-ink);
+	padding: 2px 0;
+}
+.eb-mehr > summary::-webkit-details-marker {
+	display: none;
+}
+.eb-mehr > summary::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-right: 1.6px solid currentColor;
+	border-bottom: 1.6px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform var(--t-1, 0.15s) var(--ease, ease);
+}
+.eb-mehr[open] > summary::before {
+	transform: rotate(45deg);
+}
+.eb-mehr[open] > .eb-gen {
+	margin-top: 8px;
+}
+.eb-mehr > summary:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 2px;
+	border-radius: 4px;
 }
 @media (max-width: 900px) {
 	/* keine untere Symbolleiste mehr → das Fenster reicht bis an den Rand */
@@ -623,4 +701,12 @@ body.neu.wiz-on header .brand {
 	.oa-groessen.pm-hinweis {
 		animation: none;
 	}
+}
+.eb-teil.aus .eb-auge {
+	color: var(--c-accent-ink);
+}
+
+/* Bereich „Fertig“: Herunterladen steht dort als Reiter und als großer Knopf – der Kopf-Knopf wäre der dritte */
+body.neu.wiz-on.im-fertig #dlBtn {
+	display: none;
 }
