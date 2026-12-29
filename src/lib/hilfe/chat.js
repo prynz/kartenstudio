@@ -4,7 +4,7 @@
 import { FAQ } from './wissen.js';
 import { KONFIG } from '../konfig.js';
 import { app as appUntyped } from '../editor/app.js';
-import { goStep, enableSky } from '../editor/assistent.js';
+import { goStep } from '../editor/assistent.js';
 import { EASE, reducedMotion } from '../editor/animation.js';
 
 /** @type {any} */
@@ -92,7 +92,8 @@ function aktion(a) {
 	}
 	if (a.do === 'sterne') {
 		goStep('stil');
-		enableSky();
+		// Motiv-Knopf im Bereich Stil (gleiche Wirkung wie ein Klick: Zustand, Rückgängig, Vorschau)
+		/** @type {HTMLElement|null} */ (document.querySelector('#nsMotiv [data-motiv="sterne"]'))?.click();
 	} else if (a.step) goStep(a.step);
 	if (matchMedia('(max-width: 900px)').matches) oeffne(false);
 }

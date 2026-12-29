@@ -1231,7 +1231,8 @@ body.neu .wz-fonts,
 body.neu #wzInfo,
 body.neu #dlFmt [data-f="svg"],
 body.neu #dlFmt [data-f="pdfv"],
-body.neu .wz-dl [data-f="pdfv"]{display:none!important}
+body.neu .wz-dl [data-f="pdfv"],
+body.neu .wz-dl [data-f="svg"]{display:none!important}
 body.neu label:has(> #wzOrtsnamen){display:none!important}
 
 /* Neuer Editor: Bereich „Stil“ (Live-Kartenstile) – alte Stil-Inhalte ausgeblendet */
