@@ -3,7 +3,6 @@
 // bleiben unter „Erweiterte Einstellungen“ erreichbar.
 import { geo, aktuelleForm } from './zeichnen.js';
 import { sheetZeigen, sheetOffen } from './sheet.js';
-import { asset } from '$app/paths';
 import { app as appUntyped } from './app.js';
 import { karteSchwer, render } from './zeichnen.js';
 import { begin, change, clampView, commit } from './zustand.js';
@@ -326,11 +325,6 @@ function showAdvanced(on) {
 	if (app.DATA) render();
 }
 
-/* ---------- Vorschaubilder ----------
-   Stile und Designs zeigen feste Beispielbilder (static/vorschau/…, erzeugt mit tests/vorschaubilder.mjs).
-   Früher wurden sie für jeden Ort live gezeichnet – bei Städten kostete das Sekunden und bremste die Menüs. */
-/** @param {'stil'|'design'} art @param {string} k */
-export const vorschauBild = (art, k) => asset(/** @type {any} */ (`vorschau/${art}/${k}.webp`));
 
 /* ---------- Anzeige mit dem Zustand abgleichen ---------- */
 /** Bereich „Ort“: Zoom, Umfang, Kartendetails, Ortsnamen, Ausrichtung */

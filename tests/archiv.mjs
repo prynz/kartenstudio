@@ -9,8 +9,8 @@ import { STIL_GRUPPEN, DESIGN_GRUPPEN } from '../src/lib/themen/sammlungen.js';
 const URL = process.argv[2] || 'http://localhost:4173/';
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
 for (const a of ['stil', 'design', 'motiv', 'landkarte', 'effekt']) mkdirSync(`static/archiv/${a}`, { recursive: true });
-cpSync('static/vorschau/stil', 'static/archiv/stil', { recursive: true });
-cpSync('static/vorschau/design', 'static/archiv/design', { recursive: true });
+// eingefroren (alte Vorschaubilder sind entfernt): cpSync('static/vorschau/stil', 'static/archiv/stil', { recursive: true });
+// cpSync('static/vorschau/design', 'static/archiv/design', { recursive: true });
 
 const b = await chromium.launch({ proxy, args: ['--ignore-certificate-errors'] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
