@@ -1990,6 +1990,31 @@ await run('Neuer Editor: Foto-Layouts, Logo und Bildqualität', { viewport: { wi
 	await page.click('#zrBox [data-zr-art="aus"]');
 });
 
+await run('Neuer Editor: Startseite gestrafft (Reiter, Verschenken, Sternzeichen)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	const reihe = await page.$$eval('#landing > section, #landing > footer', (e) => e.filter((x) => x.offsetHeight > 20).map((x) => x.id || x.className.split(' ').find((k) => k.startsWith('lp-') && k !== 'lp-sec') || ''));
+	ok(reihe.indexOf('lp-how') < reihe.indexOf('lpDesigns') && reihe.indexOf('lpDesigns') < reihe.indexOf('lpSterne') && reihe.indexOf('lpSterne') < reihe.indexOf('lpProdukte') && reihe.indexOf('lpProdukte') < reihe.indexOf('lp-anlass'), `Reihenfolge So geht's → Designs → Sternzeichen → Für deine Wand → Verschenken (${reihe.join(',')})`);
+	ok(!(await page.$('.lp-orte')) && !(await page.$('#lpWand.lp-sec, #lpGroesse.lp-sec, #lpLeinwand.lp-sec')), '„Orte entdecken“ und die einzelnen Wand-Abschnitte sind zusammengelegt');
+	ok((await page.$$eval('.lp-foot-orte a', (a) => a.length)) >= 5, 'Fußzeile: Beliebte Orte als Links');
+	await page.evaluate(() => document.querySelector('#lpSterne')?.scrollIntoView());
+	await page.waitForSelector('#lpSterne .lp-sb', { timeout: 20000 });
+	ok((await page.$$('#lpSterne .lp-sb')).length === 6, 'Sternzeichen: erst 6');
+	await page.click('.lp-sb-alle');
+	ok((await page.$$('#lpSterne .lp-sb')).length === 12, '„Alle 12 anzeigen“ zeigt alle');
+	ok((await page.isVisible('#lpFdwP-material')) && !(await page.isVisible('#lpFdwP-groesse')), 'Für deine Wand: Reiter Material offen');
+	await page.click('#lpFdw-wand');
+	ok((await page.isVisible('#lpFdwP-wand')) && (await page.getAttribute('#lpFdw-wand', 'aria-selected')) === 'true', 'Reiter „An deiner Wand“ wechselt');
+	await page.keyboard.press('ArrowLeft');
+	ok(await page.isVisible('#lpFdwP-groesse'), 'Pfeiltaste wechselt den Reiter');
+	await page.click('#lpFdw-material');
+	await page.$eval('#lpDd-produkte .lp-dd-fuss button:first-child', (b) => b.click());
+	await page.waitForTimeout(900);
+	ok(await page.isVisible('#lpFdwP-groesse'), 'Menü „Welche Größe passt?“ öffnet den Reiter Größe');
+	const box = await page.locator('#lpProdukte').boundingBox();
+	ok(box && box.y < 300 && box.y + box.height > 0, 'und springt zu „Für deine Wand“');
+	ok(await page.waitForSelector('.lp-schenken .occ-landing button[data-k="hochzeit"]', { timeout: 15000 }).then(() => true, () => false), 'Anlässe im Abschnitt Verschenken');
+	ok(await page.$('.lp-schenken .lp-gs'), 'Gutschein im Abschnitt Verschenken');
+});
+
 await run('Neuer Editor: Startseite Navigation (Suche, Konto, Warenkorb)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	ok(!(await page.$('.lp-nav-cta')), 'Knopf „Poster gestalten“ in der Navigation entfernt');
 	ok((await page.isVisible('.lp-nav-suche')) && (await page.isVisible('.nk-knopf')) && (await page.isVisible('.lp-nav-korb')), 'Suche, Konto und Warenkorb sichtbar (Warenkorb auch leer)');

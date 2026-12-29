@@ -6228,3 +6228,134 @@ body:not(.neu) .lp-foot-spalten [data-nur-neu] {
 	content-visibility: auto;
 	contain-intrinsic-size: auto 720px;
 }
+
+/* Startseite gestrafft (Paket B): „Für deine Wand“ = ein Abschnitt mit Reitern,
+   „Zum Verschenken“ = Anlässe + Gutschein, Sternzeichen erst eine Reihe */
+.lp-fdw-teil[hidden] {
+	display: none !important;
+}
+.lp-fdw-teil {
+	margin-top: var(--s-5);
+	animation: lp-fdw-ein var(--t-2) var(--ease);
+}
+@keyframes lp-fdw-ein {
+	from {
+		opacity: 0;
+	}
+}
+.lp .lp-fdw h3,
+.lp .lp-schenken h3 {
+	margin: 0 0 var(--s-3);
+	font-family: var(--f-display);
+	font-size: clamp(22px, 2.3vw, 30px);
+	line-height: 1.2;
+	font-weight: 600;
+}
+.lp-fdw-satz {
+	margin: 0 0 var(--s-4);
+	color: var(--c-muted);
+}
+.lp .lp-fdw .lp-raum {
+	margin-bottom: var(--s-6);
+}
+.lp-fdw .lp-leinwand {
+	margin-top: var(--s-6);
+	padding: var(--s-5);
+	border: 1px solid var(--c-line);
+	border-radius: var(--r-lg);
+	background: var(--c-surface);
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+	gap: var(--s-6);
+}
+.lp-fdw .lp-lw-bild {
+	aspect-ratio: 4 / 3;
+}
+.lp-fdw .lp-lw-keil {
+	width: 40%;
+}
+.lp-fdw .lp-wand .lp-head {
+	margin-bottom: var(--s-3);
+}
+.lp-schenken .lp-gs {
+	margin-top: var(--s-7);
+	padding-top: var(--s-7);
+	border-top: 1px solid var(--c-line);
+}
+.lp .lp-sb-alle {
+	all: unset;
+	display: block;
+	margin: var(--s-4) auto 0;
+	font: 600 var(--fs-sm) var(--f-ui);
+	color: var(--c-primary);
+	cursor: pointer;
+}
+.lp .lp-sb-alle:focus-visible {
+	outline: 2px solid var(--c-primary);
+	outline-offset: 3px;
+	border-radius: var(--r-sm);
+}
+@media (max-width: 860px) {
+	.lp-fdw .lp-leinwand {
+		grid-template-columns: minmax(0, 1fr);
+		padding: var(--s-4);
+		gap: var(--s-4);
+	}
+	.lp-fdw .lp-head-zeile .lp-reiter {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lp-fdw-teil {
+		animation: none;
+	}
+}
+/* kompakter (Paket B): Raumfoto flacher, Leinwand-Kasten schmal, Gutscheinkarte kleiner */
+.lp .lp-fdw .lp-raum-bild {
+	aspect-ratio: 4 / 3;
+}
+.lp .lp-fdw .lp-raum {
+	margin-bottom: var(--s-5);
+}
+.lp-fdw .lp-leinwand {
+	margin-top: var(--s-5);
+	padding: var(--s-4) var(--s-5);
+	grid-template-columns: minmax(0, 0.55fr) minmax(0, 1.45fr);
+}
+.lp-fdw .lp-lw-bild {
+	aspect-ratio: 16 / 10;
+}
+.lp-fdw .lp-lw-keil {
+	width: 34%;
+}
+.lp-fdw .lp-leinwand .lp-raum-liste {
+	margin: var(--s-3) 0;
+}
+.lp-schenken .lp-gs {
+	margin-top: var(--s-6);
+	padding-top: var(--s-6);
+}
+.lp-schenken .lp-gs-karte {
+	width: 100%;
+	max-width: 400px;
+	justify-self: center;
+}
+@media (max-width: 860px) {
+	.lp-fdw .lp-leinwand {
+		grid-template-columns: minmax(0, 1fr);
+		padding: var(--s-4);
+	}
+	.lp-fdw .lp-lw-keil {
+		width: 30%;
+	}
+	.lp-fdw .lp-reiter {
+		display: flex;
+		width: 100%;
+	}
+	.lp-fdw .lp-reiter button {
+		flex: 1 1 auto;
+		text-align: center;
+		white-space: nowrap;
+		padding: 8px 10px;
+	}
+}

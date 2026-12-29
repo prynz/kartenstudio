@@ -10,7 +10,7 @@
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
 	import { streifenHTML } from '#lib/beispiele/streifen.js';
 	import { LIVE_STILE } from '#lib/karte/live-stile.js';
-	import { TOP_ORTE, ANZAHL_ORTE } from '#lib/seo/top-orte.js';
+	import { TOP_ORTE } from '#lib/seo/top-orte.js';
 	import { ANLAESSE } from '#lib/themen/anlaesse.js';
 	import { app as editorApp } from '#lib/editor/app.js';
 	import { onMount } from 'svelte';
@@ -118,6 +118,7 @@
 	}
 	// Abschnitt „Sternzeichen“: Daten und Zeichnung erst laden, wenn der Abschnitt in die Nähe kommt
 	let sbMod: typeof import('#lib/themen/sternbild.js') | null = $state(null);
+	let sbAlle = $state(false);
 	let sbFarbe: 'nacht' | 'gold' | 'wald' | 'creme' = $state('nacht');
 	// Posterfarben (wie HIMMEL_FARBEN in themen/sternbild.js): Name, Papier, Schrift
 	const SB_FARBEN = { nacht: ['Nachtblau', '#141b2d', '#f3efe6'], gold: ['Gold', '#10151f', '#e9cf8f'], wald: ['Waldgrün', '#1f3d32', '#f6f2ec'], creme: ['Creme', '#f6f2ec', '#1f3d32'] } as const;
@@ -519,13 +520,23 @@
 		const el = document.getElementById('bspStrip');
 		if (el) el.scrollBy({ left: r * el.clientWidth * 0.8, behavior: 'smooth' });
 	}
-	// Orte entdecken
-	const REITER = [
-		['de', 'Deutschland'],
-		['at', 'Österreich'],
-		['by', 'Bayern']
+	// „Für deine Wand“: ein Abschnitt mit Reitern (früher vier Abschnitte)
+	const WAND_REITER = [
+		['material', 'Material'],
+		['groesse', 'Welche Größe?'],
+		['wand', 'An deiner Wand']
 	] as const;
-	let ortReiter = $state<'de' | 'at' | 'by'>('de');
+	let wandReiter = $state<'material' | 'groesse' | 'wand'>('material');
+	/** Pfeiltasten wechseln zwischen den Reitern (wie bei echten Tabs) */
+	function reiterTaste(e: KeyboardEvent) {
+		if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+		const knoepfe = [...(e.currentTarget as HTMLElement).parentElement!.querySelectorAll<HTMLButtonElement>('[role=tab]')].filter((b) => b.offsetParent);
+		const i = knoepfe.indexOf(e.currentTarget as HTMLButtonElement);
+		const n = knoepfe[(i + (e.key === 'ArrowRight' ? 1 : -1) + knoepfe.length) % knoepfe.length];
+		n?.click();
+		n?.focus();
+		e.preventDefault();
+	}
 	const FAECHER = ['n-passau-blau', 'n-garmisch-wald', 'n-forchheim-hochzeit', 'n-nuernberg-gold', 'n-siegritz-navy', 'n-regensburg-schwarz', 'n-pottenstein-vintage']
 		.map((id) => BEISPIELE_NEU.find((b) => b.id === id))
 		.filter((b): b is (typeof BEISPIELE_NEU)[number] => !!b);
@@ -548,7 +559,20 @@
 		return { id, name: st?.name || id, papier: st?.farben?.bg || '#ffffff', tinte: st?.farben?.haupt || '#1b1b1b' };
 	});
 	/** Zu einem Abschnitt der Startseite gleiten */
+	// Alte Sprungziele zeigen auf den passenden Reiter bzw. Abschnitt
+	const ZIEL: Record<string, [string, 'material' | 'groesse' | 'wand' | null]> = {
+		'#lpGroesse': ['#lpProdukte', 'groesse'],
+		'#lpWand': ['#lpProdukte', 'wand'],
+		'#lpLeinwand': ['#lpProdukte', 'material'],
+		'#lpProdukte': ['#lpProdukte', 'material'],
+		'.lp-orte': ['.lp-foot-orte', null]
+	};
 	function zuAbschnitt(sel: string) {
+		const z = ZIEL[sel];
+		if (z) {
+			if (z[1]) wandReiter = z[1];
+			sel = z[0];
+		}
 		const el = document.querySelector<HTMLElement>(sel);
 		if (el) gleiten(el, -16);
 	}
@@ -1397,7 +1421,6 @@
 </div>
 </div>
 <button type="button" class="lp-nav-flach" data-sofort onclick={() => navTu(() => zuAbschnitt('#lpDesigns'))}>Beispiele</button>
-<button type="button" class="lp-nav-flach" data-sofort data-nur-neu onclick={() => navTu(() => zuAbschnitt('.lp-orte'))}>Orte</button>
 <button type="button" class="lp-nav-flach" data-sofort onclick={() => (location.href = resolve('/wandgeschichten'))}>Wandgeschichten</button>
 <div role="presentation" class="lp-dd lp-dd-produkte" class:auf={navDd === 'produkte'} onpointerenter={() => ddAuf('produkte')} onpointerleave={ddZu}>
 <button type="button" class="lp-dd-knopf" data-sofort aria-expanded={navDd === 'produkte'} aria-controls="lpDd-produkte" onclick={() => (navDd = navDd === 'produkte' ? '' : 'produkte')}>Produkte &amp; Preise<svg class="lp-dd-pfeil" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -1467,117 +1490,6 @@
 <div class="lp-lb-spur">{#each [0, 1] as d (d)}<div class="lp-lb-satz" aria-hidden={d === 1}>{#each LAUFBAND as t (t)}<span>{t}</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0C21 13 27 19 40 20 27 21 21 27 20 40 19 27 13 21 0 20 13 19 19 13 20 0Z"/></svg>{/each}</div>{/each}</div>
 </section></div>
 
-<section class="lp-sec lp-designs" id="lpDesigns">
-<div class="lp-head lp-head-zeile"><div><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>
-<div class="lp-pfeile"><button type="button" aria-label="Zurück" onclick={() => blaettern(-1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" /></svg></button><button type="button" aria-label="Weiter" onclick={() => blaettern(1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" /></svg></button></div></div>
-<div class="bsp-strip" id="bspStrip" onscroll={streifenFortschritt}></div>
-<div class="lp-fortschritt" aria-hidden="true"><i style:width={`${Math.round(fortschritt * 100)}%`}></i></div>
-</section>
-
-<section class="lp-sec lp-orte" data-nur-neu>
-<div class="lp-head lp-head-zeile"><div><h2>Orte entdecken</h2><p>Die größten Städte – jeweils mit fertig eingestelltem Poster.</p></div>
-<div class="lp-reiter" role="tablist">{#each REITER as [k, name] (k)}<button type="button" role="tab" aria-selected={ortReiter === k} class:on={ortReiter === k} onclick={() => (ortReiter = k)}>{name}</button>{/each}</div></div>
-<ol class="lp-rang" style:--zeilen={Math.ceil(TOP_ORTE[ortReiter].length / 2)}>
-{#each TOP_ORTE[ortReiter] as o, i (o.slug)}<li><a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload><span class="lp-nr">{i + 1}</span><img src={asset(`orte/${o.slug}.webp` as any)} alt="" width="48" height="64" loading="lazy" decoding="async" /><span class="lp-rang-txt"><b>{o.name}</b><small>{o.region}</small></span><span class="lp-rang-preis"><em>ab {abNeu('poster')}</em><small>Poster</small></span></a></li>{/each}
-</ol>
-<a class="lp-alle" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ansehen ›</a>
-</section>
-
-<section class="lp-sec lp-anlass">
-<div class="lp-head lp-head-mitte"><h2>Für jeden Anlass</h2><p>Anlass wählen, Ort eintippen – Stil, Markierung und Widmung sind schon passend gesetzt.</p></div>
-<div class="lp-fuer" role="group" aria-label="Für wen?" data-nur-neu>{#each FUER as [k, name] (k)}<button type="button" class:on={anlFuer === k} aria-pressed={anlFuer === k} onclick={() => (anlFuer = k)}>{name}</button>{/each}</div>
-<div class="occ occ-landing" data-occ data-fuer={anlFuer} aria-label="Anlass (optional)"></div>
-</section>
-
-<section class="lp-sec lp-sterne" id="lpSterne" data-nur-neu use:sternbilderLaden>
-<div class="lp-head lp-head-zeile"><div><h2>Sternzeichen &amp; Sternenhimmel</h2><p>Dein Sternzeichen in seiner echten Form – oder der Himmel über deinem Ort an einem besonderen Tag.</p></div>
-<div class="lp-sb-farben" role="radiogroup" aria-label="Farbe der Vorschau">{#each Object.entries(SB_FARBEN) as [id, [name, f, t]] (id)}<button type="button" role="radio" aria-checked={sbFarbe === id} aria-label={name} title={name} class:on={sbFarbe === id} style:--f={f} style:--t={t} onclick={() => (sbFarbe = id as typeof sbFarbe)}></button>{/each}</div></div>
-<div class="lp-sb-raster">
-{#each SB_ZEICHEN as [id, name, zeit] (id)}<button type="button" class="lp-sb" onclick={() => sternbildStarten(id)} style:--papier={SB_FARBEN[sbFarbe][1]} style:--tinte={SB_FARBEN[sbFarbe][2]}><span class="lp-sb-poster">{#if sbMod}<svg viewBox="0 0 300 300" aria-hidden="true">{@html sbMod.sternbildSVG({ id, farbe: sbFarbe, kreis: true, fern: true }, 0, 0, 300, 300)}</svg>{/if}<b>{name}</b></span><span class="lp-sb-zeit">{zeit}</span></button>{/each}
-</div>
-<div class="lp-sb-fuss">
-<div class="lp-sb-mehr"><span>Weitere Sternbilder:</span>{#each [['UMa', 'Großer Wagen'], ['Ori', 'Orion'], ['Cas', 'Kassiopeia'], ['UMi', 'Kleiner Wagen'], ['Cyg', 'Schwan'], ['Cru', 'Kreuz des Südens']] as [id, name] (id)}<button type="button" onclick={() => sternbildStarten(id)}>{name}</button>{/each}</div>
-<button type="button" class="btn primary lp-sb-himmel" onclick={() => gestaltenMit('sterne')}>Sternenhimmel über deinem Ort<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
-</div>
-</section>
-
-<section class="lp-sec" data-nur-alt>
-<div class="lp-head"><h2>Mehr als eine Karte</h2><p>Sechs Motive, alle im gleichen Editor.</p></div>
-<div class="lp-motive">
-{#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>{titel}</b><span>{text}</span></button>{/each}
-</div>
-</section>
-
-<section class="lp-sec lp-wand" id="lpWand" data-nur-neu>
-<div class="lp-wand-bild" aria-hidden="true"><div class="lp-wand-handy"><div class="lp-wand-foto">
-<span class="lp-wand-tuer"></span>
-<span class="lp-wand-mass"><i></i><b>80 cm</b><i></i></span>
-<span class="lp-wand-poster"><img src={asset('startseite/stil-vintage.webp' as any)} srcset={zweiGr('startseite/stil-vintage.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /></span>
-<span class="lp-wand-kommode"></span>
-<span class="lp-wand-etikett">30 × 40 cm · echte Größe</span>
-</div><div class="lp-wand-leiste"><span>Holz Natur</span><span class="an">Schwarz</span><span>Weiß</span></div></div></div>
-<div class="lp-wand-txt">
-<div class="lp-head"><h2>Probier es an <em>deiner</em> Wand</h2><p>Fotografiere die Wand, an die das Poster soll – wir zeigen es dort in echter Größe, mit dem Rahmen deiner Wahl.</p></div>
-<ol class="lp-wand-schritte"><li><b>Foto machen</b><span>Einfach die Wand fotografieren, gern mit Sofa oder Kommode im Bild.</span></li><li><b>Maßstab setzen</b><span>Zwei Punkte an etwas mit bekannter Länge, etwa der Tür.</span></li><li><b>Schieben &amp; vergleichen</b><span>Größe, Rahmen und Platz ausprobieren, bis es passt.</span></li></ol>
-<div class="lp-wand-aktion"><button type="button" class="btn primary" onclick={() => gestaltenMit('wand')}>An meiner Wand ausprobieren</button><small>Dein Foto bleibt auf deinem Gerät.</small></div>
-</div>
-</section>
-
-<section class="lp-sec lp-leinwand" id="lpLeinwand">
-<div class="lp-lw-bild" aria-hidden="true">
-<div class="lp-lw-keil"><div class="lp-lw-front"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} srcset={zweiGr('startseite/poster-n-bamberg-stadtplan.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" /></div><div class="lp-lw-seite"></div><div class="lp-lw-unten"></div></div>
-</div>
-<div class="lp-lw-txt">
-<p class="lp-lw-neu">Neu im Sortiment</p>
-<h2>Dein Kartenposter auf Leinwand</h2>
-<p>Deine Karte auf strukturierter Leinwand, um einen Keilrahmen aus Holz gespannt – mit sichtbarer Kante, ganz ohne Glas und Rahmen. Wirkt wie ein Gemälde und ist fertig zum Aufhängen.</p>
-<ul class="lp-raum-liste"><li>Fein strukturierte Leinwand, matt und blendfrei</li><li>Keilrahmen aus Holz, ca. 2 cm tief</li><li>Von 30 × 30 bis 70 × 100 cm, ab {abNeu('leinwand')}</li></ul>
-<button type="button" class="btn primary" data-sofort onclick={() => gestaltenMit('leinwand')}>Leinwand gestalten</button>
-</div>
-</section>
-<section class="lp-sec" id="lpProdukte">
-<div class="lp-raum">
-<figure class="lp-raum-bild"><img src={asset('startseite/raum-frau-1200.webp' as any)} srcset={`${asset('startseite/raum-frau-700.webp' as any)} 700w, ${asset('startseite/raum-frau-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Frau stellt ein gerahmtes Stadtplan-Poster auf ein Wandregal im hellen Wohnzimmer" width="1200" height="1116" loading="lazy" decoding="async" /></figure>
-<div class="lp-raum-txt">
-<div class="lp-head"><h2>Für deine Wand</h2><p>Sieh dein Poster vor dem Kauf maßstäblich im Raum – gerahmt, auf Leinwand, Alu oder Acrylglas.</p></div>
-<ul class="lp-raum-liste"><li>Dein Ort, dein Herz, deine Widmung – genau so gedruckt, wie du es gestaltest.</li><li>Holzrahmen in Natur, Schwarz oder Weiß.</li><li>Formate von A4 bis 70 × 100 cm.</li></ul>
-<button type="button" class="btn primary" onclick={zurSuche}>Eigenes Poster gestalten</button>
-</div>
-</div>
-<div class="lp-prod">
-{#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
-</div>
-<p class="lp-note">Endpreise, keine Umsatzsteuer nach § 19 UStG. Bestellen startet in Kürze – die Druckdatei kannst du schon heute herunterladen.</p>
-</section>
-
-<section class="lp-sec lp-groesse" id="lpGroesse" data-nur-neu>
-<div class="lp-head lp-head-zeile"><div><h2>Welche Größe passt?</h2><p>Alle Formate maßstabsgetreu an einer 3,40 m breiten Wand.</p></div></div>
-<div class="lp-gr">
-<div class="lp-gr-wahl">
-<div class="lp-gr-gruppe" role="radiogroup" aria-label="Format">{#each GROESSEN as [k, name] (k)}<button type="button" role="radio" aria-checked={grK === k} class:on={grK === k} onclick={() => (grK = k)}>{name}</button>{/each}</div>
-<div class="lp-gr-gruppe lp-gr-moebel" role="radiogroup" aria-label="Möbel darunter">{#each Object.entries(MOEBEL) as [k, m] (k)}<button type="button" role="radio" aria-checked={grMoebel === k} class:on={grMoebel === k} onclick={() => (grMoebel = k as 'sofa' | 'sideboard')}>über {m.name === 'Sofa' ? 'dem Sofa' : 'dem Sideboard'}</button>{/each}</div>
-<dl class="lp-gr-daten"><div><dt>Format</dt><dd>{grG[1]} cm</dd></div><div><dt>Poster</dt><dd>{preisVon('poster', grK)}</dd></div><div><dt>Mit Holzrahmen</dt><dd>{preisVon('gerahmt', grK)}</dd></div></dl>
-<p class="lp-gr-tipp"><b>{grAnteil} % der {MOEBEL[grMoebel].name}breite.</b> {grHinweis}</p>
-<button type="button" class="btn primary" onclick={zurSuche}>Poster in {grG[1]} gestalten</button>
-</div>
-<div class="lp-gr-wand" aria-hidden="true" style:--b={grG[2]} style:--h={grG[3]} style:--mb={MOEBEL[grMoebel].b} style:--mh={MOEBEL[grMoebel].h}>
-<span class="lp-gr-poster"><img src={asset('startseite/stil-stadtplan.webp' as any)} srcset={zweiGr('startseite/stil-stadtplan.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /><small>{grG[1]}</small></span>
-<span class="lp-gr-m lp-gr-{grMoebel}"><i></i></span>
-<span class="lp-gr-pflanze"></span>
-<span class="lp-gr-boden"></span>
-</div>
-</div>
-</section>
-
-<section class="lp-sec lp-gs" data-nur-neu>
-<div class="lp-gs-text">
-<h2>Den Lieblingsort nicht kennen? <em>Gutschein verschenken.</em></h2>
-<p>Ab {GUTSCHEIN.werte[0]} € – gestaltet wird von der beschenkten Person selbst. Den Code und eine schöne Karte zum Ausdrucken gibt es sofort nach dem Kauf.</p>
-<button type="button" class="btn primary" onclick={() => gutschein()}>Gutschein verschenken</button>
-</div>
-<div class="lp-gs-karte" aria-hidden="true"><span class="lp-gs-streifen"><svg viewBox="-20 -20 40 38" width="44" height="44"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span><span class="lp-gs-inhalt"><small>GESCHENKGUTSCHEIN</small><b>50 €</b><em>für euren Lieblingsort</em><code>KS-····-····</code></span></div>
-</section>
-
 <section class="lp-sec lp-how">
 <div class="lp-head lp-head-mitte"><h2>So einfach geht's</h2><p>In vier Schritten vom Ortsnamen zum fertigen Wandbild.</p></div>
 <div class="lp-how-reihe" class:laeuft={howSicht} use:sichtbar={(v) => (howSicht = v)}>
@@ -1630,6 +1542,110 @@
 </div>
 </section>
 
+<section class="lp-sec lp-designs" id="lpDesigns">
+<div class="lp-head lp-head-zeile"><div><h2>Beliebte Designs</h2><p>Antippen – das Poster öffnet sich fertig gestaltet. Danach ist alles änderbar.</p></div>
+<div class="lp-pfeile"><button type="button" aria-label="Zurück" onclick={() => blaettern(-1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" /></svg></button><button type="button" aria-label="Weiter" onclick={() => blaettern(1)}><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" /></svg></button></div></div>
+<div class="bsp-strip" id="bspStrip" onscroll={streifenFortschritt}></div>
+<div class="lp-fortschritt" aria-hidden="true"><i style:width={`${Math.round(fortschritt * 100)}%`}></i></div>
+</section>
+
+<section class="lp-sec lp-sterne" id="lpSterne" data-nur-neu use:sternbilderLaden>
+<div class="lp-head lp-head-zeile"><div><h2>Sternzeichen &amp; Sternenhimmel</h2><p>Dein Sternzeichen in seiner echten Form – oder der Himmel über deinem Ort an einem besonderen Tag.</p></div>
+<div class="lp-sb-farben" role="radiogroup" aria-label="Farbe der Vorschau">{#each Object.entries(SB_FARBEN) as [id, [name, f, t]] (id)}<button type="button" role="radio" aria-checked={sbFarbe === id} aria-label={name} title={name} class:on={sbFarbe === id} style:--f={f} style:--t={t} onclick={() => (sbFarbe = id as typeof sbFarbe)}></button>{/each}</div></div>
+<div class="lp-sb-raster">
+{#each sbAlle ? SB_ZEICHEN : SB_ZEICHEN.slice(0, 6) as [id, name, zeit] (id)}<button type="button" class="lp-sb" onclick={() => sternbildStarten(id)} style:--papier={SB_FARBEN[sbFarbe][1]} style:--tinte={SB_FARBEN[sbFarbe][2]}><span class="lp-sb-poster">{#if sbMod}<svg viewBox="0 0 300 300" aria-hidden="true">{@html sbMod.sternbildSVG({ id, farbe: sbFarbe, kreis: true, fern: true }, 0, 0, 300, 300)}</svg>{/if}<b>{name}</b></span><span class="lp-sb-zeit">{zeit}</span></button>{/each}
+</div>
+{#if !sbAlle}<button type="button" class="lp-alle lp-sb-alle" onclick={() => (sbAlle = true)}>Alle 12 Sternzeichen anzeigen ›</button>{/if}
+<div class="lp-sb-fuss">
+<div class="lp-sb-mehr"><span>Weitere Sternbilder:</span>{#each [['UMa', 'Großer Wagen'], ['Ori', 'Orion'], ['Cas', 'Kassiopeia'], ['UMi', 'Kleiner Wagen'], ['Cyg', 'Schwan'], ['Cru', 'Kreuz des Südens']] as [id, name] (id)}<button type="button" onclick={() => sternbildStarten(id)}>{name}</button>{/each}</div>
+<button type="button" class="btn primary lp-sb-himmel" onclick={() => gestaltenMit('sterne')}>Sternenhimmel über deinem Ort<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</div>
+</section>
+
+<section class="lp-sec" data-nur-alt>
+<div class="lp-head"><h2>Mehr als eine Karte</h2><p>Sechs Motive, alle im gleichen Editor.</p></div>
+<div class="lp-motive">
+{#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>{titel}</b><span>{text}</span></button>{/each}
+</div>
+</section>
+
+<section class="lp-sec lp-fdw" id="lpProdukte">
+<div class="lp-head lp-head-zeile"><div><h2>Für deine Wand</h2><p>Poster, Rahmen, Leinwand, Alu oder Acryl – vor dem Kauf maßstäblich im Raum ansehen.</p></div>
+<div class="lp-reiter" role="tablist" aria-label="Für deine Wand">{#each WAND_REITER as [k, name] (k)}<button type="button" role="tab" id={`lpFdw-${k}`} aria-controls={`lpFdwP-${k}`} aria-selected={wandReiter === k} tabindex={wandReiter === k ? 0 : -1} class:on={wandReiter === k} onclick={() => (wandReiter = k)} onkeydown={reiterTaste} data-nur-neu={k === 'material' ? undefined : true}>{name}</button>{/each}</div></div>
+<div class="lp-fdw-teil" role="tabpanel" id="lpFdwP-material" aria-labelledby="lpFdw-material" hidden={wandReiter !== 'material'}>
+<div class="lp-raum">
+<figure class="lp-raum-bild"><img src={asset('startseite/raum-frau-1200.webp' as any)} srcset={`${asset('startseite/raum-frau-700.webp' as any)} 700w, ${asset('startseite/raum-frau-1200.webp' as any)} 1200w`} sizes="(max-width: 860px) 100vw, 46vw" alt="Frau stellt ein gerahmtes Stadtplan-Poster auf ein Wandregal im hellen Wohnzimmer" width="1200" height="1116" loading="lazy" decoding="async" /></figure>
+<div class="lp-raum-txt">
+<h3>Dein Ort, so wie du ihn gestaltest</h3>
+<ul class="lp-raum-liste"><li>Dein Ort, dein Herz, deine Widmung – genau so gedruckt, wie du es gestaltest.</li><li>Holzrahmen in Natur, Schwarz oder Weiß.</li><li>Formate von A4 bis 70 × 100 cm.</li></ul>
+<button type="button" class="btn primary" onclick={zurSuche}>Eigenes Poster gestalten</button>
+</div>
+</div>
+<div class="lp-prod">
+{#each PROD as [k, name, d] (k)}<div><svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">{@html PICON[k]}</svg><b>{name}</b><span>{d}</span><em>ab {abNeu(k)}</em></div>{/each}
+</div>
+<p class="lp-note">Endpreise, keine Umsatzsteuer nach § 19 UStG. Bestellen startet in Kürze – die Druckdatei kannst du schon heute herunterladen.</p>
+<div class="lp-leinwand" id="lpLeinwand">
+<div class="lp-lw-bild" aria-hidden="true">
+<div class="lp-lw-keil"><div class="lp-lw-front"><img src={asset('startseite/poster-n-bamberg-stadtplan.webp' as any)} srcset={zweiGr('startseite/poster-n-bamberg-stadtplan.webp')} sizes={MITTEL} alt="" loading="lazy" decoding="async" /></div><div class="lp-lw-seite"></div><div class="lp-lw-unten"></div></div>
+</div>
+<div class="lp-lw-txt">
+<p class="lp-lw-neu">Neu im Sortiment</p>
+<h3>Dein Kartenposter auf Leinwand</h3>
+<p>Deine Karte auf strukturierter Leinwand, um einen Keilrahmen aus Holz gespannt – mit sichtbarer Kante, ganz ohne Glas und Rahmen. Wirkt wie ein Gemälde und ist fertig zum Aufhängen.</p>
+<ul class="lp-raum-liste"><li>Fein strukturierte Leinwand, matt und blendfrei</li><li>Keilrahmen aus Holz, ca. 2 cm tief</li><li>Von 30 × 30 bis 70 × 100 cm, ab {abNeu('leinwand')}</li></ul>
+<button type="button" class="btn primary" data-sofort onclick={() => gestaltenMit('leinwand')}>Leinwand gestalten</button>
+</div>
+</div>
+</div>
+<div class="lp-fdw-teil lp-groesse" role="tabpanel" id="lpFdwP-groesse" aria-labelledby="lpFdw-groesse" hidden={wandReiter !== 'groesse'} data-nur-neu>
+<p class="lp-fdw-satz">Alle Formate maßstabsgetreu an einer 3,40 m breiten Wand.</p>
+<div class="lp-gr">
+<div class="lp-gr-wahl">
+<div class="lp-gr-gruppe" role="radiogroup" aria-label="Format">{#each GROESSEN as [k, name] (k)}<button type="button" role="radio" aria-checked={grK === k} class:on={grK === k} onclick={() => (grK = k)}>{name}</button>{/each}</div>
+<div class="lp-gr-gruppe lp-gr-moebel" role="radiogroup" aria-label="Möbel darunter">{#each Object.entries(MOEBEL) as [k, m] (k)}<button type="button" role="radio" aria-checked={grMoebel === k} class:on={grMoebel === k} onclick={() => (grMoebel = k as 'sofa' | 'sideboard')}>über {m.name === 'Sofa' ? 'dem Sofa' : 'dem Sideboard'}</button>{/each}</div>
+<dl class="lp-gr-daten"><div><dt>Format</dt><dd>{grG[1]} cm</dd></div><div><dt>Poster</dt><dd>{preisVon('poster', grK)}</dd></div><div><dt>Mit Holzrahmen</dt><dd>{preisVon('gerahmt', grK)}</dd></div></dl>
+<p class="lp-gr-tipp"><b>{grAnteil} % der {MOEBEL[grMoebel].name}breite.</b> {grHinweis}</p>
+<button type="button" class="btn primary" onclick={zurSuche}>Poster in {grG[1]} gestalten</button>
+</div>
+<div class="lp-gr-wand" aria-hidden="true" style:--b={grG[2]} style:--h={grG[3]} style:--mb={MOEBEL[grMoebel].b} style:--mh={MOEBEL[grMoebel].h}>
+<span class="lp-gr-poster"><img src={asset('startseite/stil-stadtplan.webp' as any)} srcset={zweiGr('startseite/stil-stadtplan.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /><small>{grG[1]}</small></span>
+<span class="lp-gr-m lp-gr-{grMoebel}"><i></i></span>
+<span class="lp-gr-pflanze"></span>
+<span class="lp-gr-boden"></span>
+</div>
+</div>
+</div>
+<div class="lp-fdw-teil lp-wand" role="tabpanel" id="lpFdwP-wand" aria-labelledby="lpFdw-wand" hidden={wandReiter !== 'wand'} data-nur-neu>
+<div class="lp-wand-bild" aria-hidden="true"><div class="lp-wand-handy"><div class="lp-wand-foto">
+<span class="lp-wand-tuer"></span>
+<span class="lp-wand-mass"><i></i><b>80 cm</b><i></i></span>
+<span class="lp-wand-poster"><img src={asset('startseite/stil-vintage.webp' as any)} srcset={zweiGr('startseite/stil-vintage.webp')} sizes={KLEIN} alt="" loading="lazy" decoding="async" /></span>
+<span class="lp-wand-kommode"></span>
+<span class="lp-wand-etikett">30 × 40 cm · echte Größe</span>
+</div><div class="lp-wand-leiste"><span>Holz Natur</span><span class="an">Schwarz</span><span>Weiß</span></div></div></div>
+<div class="lp-wand-txt">
+<div class="lp-head"><h3>Probier es an <em>deiner</em> Wand</h3><p>Fotografiere die Wand, an die das Poster soll – wir zeigen es dort in echter Größe, mit dem Rahmen deiner Wahl.</p></div>
+<ol class="lp-wand-schritte"><li><b>Foto machen</b><span>Einfach die Wand fotografieren, gern mit Sofa oder Kommode im Bild.</span></li><li><b>Maßstab setzen</b><span>Zwei Punkte an etwas mit bekannter Länge, etwa der Tür.</span></li><li><b>Schieben &amp; vergleichen</b><span>Größe, Rahmen und Platz ausprobieren, bis es passt.</span></li></ol>
+<div class="lp-wand-aktion"><button type="button" class="btn primary" onclick={() => gestaltenMit('wand')}>An meiner Wand ausprobieren</button><small>Dein Foto bleibt auf deinem Gerät.</small></div>
+</div>
+</div>
+</section>
+
+<section class="lp-sec lp-anlass lp-schenken">
+<div class="lp-head lp-head-mitte"><h2>Zum Verschenken</h2><p>Anlass wählen, Ort eintippen – Stil, Markierung und Widmung sind schon passend gesetzt.</p></div>
+<div class="lp-fuer" role="group" aria-label="Für wen?" data-nur-neu>{#each FUER as [k, name] (k)}<button type="button" class:on={anlFuer === k} aria-pressed={anlFuer === k} onclick={() => (anlFuer = k)}>{name}</button>{/each}</div>
+<div class="occ occ-landing" data-occ data-fuer={anlFuer} aria-label="Anlass (optional)"></div>
+<div class="lp-gs" data-nur-neu>
+<div class="lp-gs-text">
+<h3>Den Lieblingsort nicht kennen? <em>Gutschein verschenken.</em></h3>
+<p>Ab {GUTSCHEIN.werte[0]} € – gestaltet wird von der beschenkten Person selbst. Den Code und eine schöne Karte zum Ausdrucken gibt es sofort nach dem Kauf.</p>
+<button type="button" class="btn primary" onclick={() => gutschein()}>Gutschein verschenken</button>
+</div>
+<div class="lp-gs-karte" aria-hidden="true"><span class="lp-gs-streifen"><svg viewBox="-20 -20 40 38" width="44" height="44"><path d="M0 15C-9 8-17 1-17-8C-17-14-12-18-7-18C-3-18-1-16 0-13C1-16 3-18 7-18C12-18 17-14 17-8C17 1 9 8 0 15Z" fill="currentColor"/></svg></span><span class="lp-gs-inhalt"><small>GESCHENKGUTSCHEIN</small><b>50 €</b><em>für euren Lieblingsort</em><code>KS-····-····</code></span></div>
+</div>
+</section>
+
 <section class="lp-sec lp-faq">
 <div class="lp-head"><h2>Häufige Fragen</h2></div>
 <details><summary>Kann ich wirklich jeden Ort wählen?</summary><p>Ja – jedes Dorf, jede Stadt und jede Adresse weltweit. Die Kartendaten stammen aus OpenStreetMap und sind sehr detailliert, gerade auch auf dem Land.</p></details>
@@ -1649,7 +1665,7 @@
 <div class="lp-foot-marke"><span class="lp-nav-logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/><path d="M1.5 10.5 6 7l3 2.5 5.5-4"/></svg></span><b>Kartenstudio</b><p>Kartenposter von jedem Ort der Welt – selbst gestaltet, vor dem Kauf an der eigenen Wand geprüft.</p><button type="button" class="btn primary" onclick={zurSuche}>Poster gestalten</button></div>
 <nav aria-label="Gestalten"><h3>Gestalten</h3><button type="button" onclick={zurSuche}>Stadtkarte</button><button type="button" data-nur-neu onclick={() => gestaltenMit('sterne')}>Sternenhimmel</button><button type="button" data-nur-neu onclick={() => zuAbschnitt('#lpSterne')}>Sternzeichen</button><button type="button" data-nur-neu onclick={() => gestaltenMit('himmel')}>Karte + Sternenhimmel</button><button type="button" data-nur-neu onclick={() => gestaltenMit('wand')}>An deiner Wand</button><button type="button" onclick={() => zuAbschnitt('#lpDesigns')}>Beispiele</button><a href={resolve('/wandgeschichten')}>Wandgeschichten</a><button type="button" data-nur-neu onclick={() => gutschein()}>Gutschein</button></nav>
 <nav aria-label="Anlässe" data-nur-neu><h3>Anlässe</h3>{#each ANL_LISTE.slice(0, 6) as a (a.k)}<button type="button" onclick={() => anlass(a.k)}>{a.name}</button>{/each}</nav>
-<nav aria-label="Beliebte Orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Alle {Math.floor(ANZAHL_ORTE / 10) * 10}+ Orte ›</a></nav>
+<nav aria-label="Beliebte Orte" class="lp-foot-orte" data-nur-neu><h3>Beliebte Orte</h3>{#each [...TOP_ORTE.de.slice(0, 5), ...TOP_ORTE.at.slice(0, 2)] as o (o.slug)}<a href={resolve('/poster/[ort]', { ort: o.slug })} data-sveltekit-reload>{o.name}</a>{/each}<a class="orte-link" href={resolve('/poster')} data-sveltekit-reload>Weitere Orte ›</a></nav>
 <nav aria-label="Hilfe und Rechtliches"><h3>Hilfe</h3><button type="button" onclick={() => zuAbschnitt('.lp-faq')}>Häufige Fragen</button><button type="button" onclick={() => document.getElementById('chatBtn')?.click()}>Hilfe-Chat</button><button type="button" data-hinweis>Feedback &amp; Ideen</button><button type="button" data-meine data-nur-neu>Meine Poster</button><a href={resolve('/impressum')} data-sveltekit-reload>Impressum</a><a href={resolve('/datenschutz')} data-sveltekit-reload>Datenschutz</a><a href={resolve('/agb')} data-sveltekit-reload>AGB</a><a href={resolve('/lizenzen')} data-sveltekit-reload>Lizenzen</a></nav>
 </div>
 <div class="lp-foot-unten"><small>© {new Date().getFullYear()} Kartenstudio</small><small>Kartendaten © OpenStreetMap-Mitwirkende</small></div>
