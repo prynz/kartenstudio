@@ -30,9 +30,11 @@ export const FOLIE = {
 	rose: { name: 'Roségold', css: 'linear-gradient(135deg,#9c6656,#f3d3c4 45%,#c99482 60%,#86513f)' }
 };
 export const FOLIE_AUFPREIS = 10;
-export const FOLIE_PRODUKTE = ['poster', 'gerahmt'];
+export const FOLIE_PRODUKTE = ['poster', 'gerahmt', 'folie'];
 /** Gültige Folie für ein Produkt (sonst ''). @param {{type:string, folie?:string}} P */
 export function folieVon(P) {
+	// Metallic-Folie (eigenes Produkt): immer eine Folie, nur Gold oder Silber
+	if (P && P.type === 'folie') return P.folie === 'silber' ? 'silber' : 'gold';
 	return P && P.folie && /** @type {any} */ (FOLIE)[P.folie] && FOLIE_PRODUKTE.includes(P.type) ? P.folie : '';
 }
 
@@ -62,7 +64,7 @@ export const RAHMEN = {
 
 /**
  * @typedef {{ name: string, desc: string, papier?: string, groessen: Record<string, number>,
- *   ek?: Record<string, number|null>, rahmen?: boolean, passepartout?: number, tage: number, gelato?: Record<string,string> }} Produkt
+ *   ek?: Record<string, number|null>, rahmen?: boolean, passepartout?: number, tage: number, gelato?: Record<string,string>, bald?: boolean }} Produkt
  */
 
 /** @type {Record<string, Produkt>} */
@@ -104,6 +106,17 @@ export const SORTIMENT = {
 		groessen: { '30x40': 69.9, '40x50': 84.9, '50x70': 119.9, '70x100': 179.9, '30x30': 64.9, '50x50': 99.9 },
 		tage: 3
 	},
+	// Metallic-Folie: Straßen, Wasser und Schrift in echter Gold-/Silberfolie auf festem Karton.
+	// BALD: noch kein Druckpartner angebunden (geplant: Folien-Druck mit einer Druckdatei, in der reines Weiß
+	// #FFFFFF die Folie markiert – siehe editor/folie-druck.js). Gestalten und Ansehen geht schon, Bestellen nicht.
+	folie: {
+		name: 'Metallic-Folie',
+		desc: 'Echte Gold- oder Silberfolie auf festem Karton – glänzt je nach Licht',
+		papier: 'Fester Karton 350 g/m², matt, mit Metallic-Folie (Gold oder Silber)',
+		groessen: { a4: 34.9, '30x40': 39.9, a3: 39.9, '40x50': 49.9, '50x70': 59.9, '30x30': 39.9, '50x50': 54.9 },
+		tage: 4,
+		bald: true
+	},
 	download: {
 		name: 'Download',
 		desc: 'Druckdatei sofort, ohne Versand – zum Selbstdrucken',
@@ -142,7 +155,8 @@ export function preisNeu(P, print, land = 'de') {
 		details.push(`Passepartout +${euro(S.passepartout)}`);
 	}
 	const fo = folieVon(P);
-	if (fo) {
+	if (fo && P.type === 'folie') details.push(`Folie ${/** @type {any} */ (FOLIE)[fo].name} · fester Karton 350 g/m²`);
+	else if (fo) {
 		p += FOLIE_AUFPREIS;
 		details.push(`Glanzfolie ${/** @type {any} */ (FOLIE)[fo].name} +${euro(FOLIE_AUFPREIS)}`);
 	}

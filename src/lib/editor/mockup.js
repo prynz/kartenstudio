@@ -27,6 +27,7 @@ export const PRODUCTS = {
 	tasse: { name: 'Tasse', desc: 'Keramik, spülmaschinenfest' },
 	alu: { name: 'Alu-Dibond', desc: '3 mm Aluverbund, matt, mit Aufhängung' },
 	acryl: { name: 'Acrylglas', desc: 'Druck hinter 5 mm Acrylglas, glänzend' },
+	folie: { name: 'Metallic-Folie', desc: 'Gold- oder Silberfolie auf festem Karton – bald bestellbar' },
 	aufsteller: { name: 'A5 Aufsteller', desc: 'Kleines Bild im Rahmen zum Hinstellen' },
 	download: { name: 'Download', desc: 'Druckdatei sofort, ohne Versand' }
 };
@@ -299,7 +300,7 @@ export function wallScene(P) {
 	// Maßstab: alles passt hinein – kleine Poster werden etwas näher „fotografiert“ (Möbel ragen dann unten heraus)
 	const uh = Math.max(80 / (B + hcm + 10), Math.min(44 / hcm, 1.6));
 	const uw = (set ? (n === 2 ? 84 : 88) : 72) / gesamt;
-	const cls = `mk-art mk-${auf ? 'gerahmt mk-auf' : P.type}${framed && P.mat && !auf ? ' mk-matted' : ''}`;
+	const cls = `mk-art mk-${auf ? 'gerahmt mk-auf' : P.type === 'folie' ? 'poster mk-folie' : P.type}${framed && P.mat && !auf ? ' mk-matted' : ''}`;
 	const paperBg = (app.S.lay && app.S.lay.papier) || (app.S.bg && app.S.bg !== 'none' ? app.S.bg : '#ffffff');
 	const dims = `${String(Z.w).replace('.', ',')} × ${String(Z.h).replace('.', ',')} cm`;
 	const label = !fixed ? 'ca. ' + dims : /^\d/.test(Z.name) ? dims : `${Z.name.replace(' quer', '')} · ${dims}`;
@@ -319,7 +320,7 @@ export function wallScene(P) {
 ${
 		set
 			? `<div class="mk-set" style="--gap:${luecke}">${(namen || ['', '', '']).map((nm, i) => `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-set-img" data-i="${i}" alt="${nm ? nm.replace(/"/g, '') : `Poster ${i + 1} des Sets`}"></div></div>`).join('')}</div>`
-			: `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs">${leinwandKante(P, paperBg)}</div></div>`
+			: `<div class="${cls}" style="${framed ? `--frame:${frame.css};` : ''}--paper:${paperBg}"><div class="mk-paper"><img class="mk-img" alt="Vorschau deines Motivs">${leinwandKante(P, paperBg)}${P.type === 'folie' ? '<i class="fo-metall"></i>' : ''}</div></div>`
 	}
 <div class="mk-size">${set ? `${n}er-Set · je ` : ''}${label}</div>
 </div>`;

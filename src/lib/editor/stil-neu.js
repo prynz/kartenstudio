@@ -6,6 +6,7 @@ import { $ } from './basis.js';
 import { change } from './zustand.js';
 import { LIVE_STILE, STIL_KATEGORIEN, inBayern, liveStil } from '../karte/live-stile.js';
 import { stilSetzen } from './neu.js';
+import { msg } from './ansicht.js';
 
 /** @type {any} */
 const app = appUntyped;
@@ -25,14 +26,14 @@ function luftbildOk() {
  */
 export function initStilNeu(smooth) {
 	const karte = (/** @type {import('../karte/live-stile.js').LiveStil} */ s) =>
-		`<button type="button" class="wz-card" role="radio" data-ls="${s.id}" title="${s.desc}"><span class="th"><img src="${bild(s.id)}" alt="" loading="lazy" decoding="async"></span><span class="nm">${s.name}</span></button>`;
+		`<button type="button" class="wz-card${s.folie ? ' ns-folie' : ''}" role="radio" data-ls="${s.id}" title="${s.desc}"><span class="th"><img src="${bild(s.id)}" alt="" loading="lazy" decoding="async">${s.folie ? '<i class="ns-schimmer"></i>' : ''}</span><span class="nm">${s.name}</span>${s.folie ? '<i class="wz-bald-marke">bald</i>' : ''}</button>`;
 	// Gezeichnete Stile nach Kategorien: Chips zum Filtern + je Kategorie Überschrift und Raster
 	const gez = LIVE_STILE.filter((s) => s.art === 'gezeichnet');
 	const kats = STIL_KATEGORIEN.map((k) => ({ ...k, stile: gez.filter((s) => s.gruppe === k.id) })).filter((k) => k.stile.length);
 	const ohne = gez.filter((s) => !kats.some((k) => k.id === s.gruppe));
 	if (ohne.length) kats.push({ id: 'weitere', name: 'Weitere', satz: '', stile: ohne });
 	/** @type {HTMLElement} */ ($('nsGez')).innerHTML = kats
-		.map((k) => `<section class="ns-gr" data-kat="${k.id}"><div class="ns-gr-kopf"><b>${k.name}</b><span>${k.stile.length}</span>${k.satz ? `<small>${k.satz}</small>` : ''}</div><div class="wz-cards ns-cards">${k.stile.map(karte).join('')}</div></section>`)
+		.map((k) => `<section class="ns-gr" data-kat="${k.id}"><div class="ns-gr-kopf"><b>${k.name}</b><span>${k.stile.length}</span>${/** @type {any} */ (k).bald ? '<em class="wz-bald-marke">bald bestellbar</em>' : ''}${k.satz ? `<small>${k.satz}</small>` : ''}</div><div class="wz-cards ns-cards">${k.stile.map(karte).join('')}</div></section>`)
 		.join('');
 	const chips = /** @type {HTMLElement} */ ($('nsKat'));
 	chips.innerHTML = [`<button type="button" role="tab" data-kat="" class="on" aria-selected="true">Alle <span>${gez.length}</span></button>`, ...kats.map((k) => `<button type="button" role="tab" data-kat="${k.id}" aria-selected="false">${k.name}</button>`)].join('');
@@ -49,7 +50,11 @@ export function initStilNeu(smooth) {
 			if (app.S.karte && app.S.karte.stil === id) return;
 			// Knopf sofort markieren, Karte folgt
 			document.querySelectorAll('#nsBox [data-ls]').forEach((x) => x.classList.toggle('on', x === el));
+			const vorher = app.S.product && app.S.product.type;
 			smooth(() => change(() => stilSetzen(app.S, id)));
+			const neuFolie = !!liveStil(id).folie;
+			if (neuFolie && vorher !== 'folie') msg('Vorschau als Metallic-Folie (Gold oder Silber wählst du unter „Fertig“) – bestellbar bald.', 'ok');
+			else if (vorher === 'folie' && !neuFolie) msg('Produkt zurück auf „Poster“ – Metallic-Folie gibt es mit den Folien-Stilen.', 'ok');
 		};
 	});
 	const h = /** @type {HTMLInputElement} */ ($('nsHoehen'));

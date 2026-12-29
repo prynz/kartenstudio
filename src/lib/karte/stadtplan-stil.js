@@ -15,7 +15,7 @@ import { KONFIG } from '../konfig.js';
  *   b?: { haupt?: number, mittel?: number, neben?: number, weg?: number, haus?: number }, gruenKlassen?: string[],
  *   topo?: { fein: string, mittel: string, haupt: string, b?: number, strich?: boolean },
  *   glut?: string, hausBunt?: string[], flaechen?: Record<string, string>,
- *   grenzeStrich?: number[], parkRand?: string, gemeinden?: string
+ *   grenzeStrich?: number[], parkRand?: string, gemeinden?: string, gruenFarben?: Record<string, string>
  * }} Farben
  */
 
@@ -136,7 +136,7 @@ export function stadtplanStil(opt = {}, L = STADTPLAN, quelle = kartenQuelle()) 
 	/** @type {any[]} */
 	const layers = [{ id: 'hintergrund', type: 'background', paint: { 'background-color': L.bg } }];
 	if (L.gruen) {
-		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', L.gruenKlassen || ['grass', 'wood']]], paint: { 'fill-color': L.gruen } });
+		layers.push({ id: 'gruen', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', L.gruenKlassen || ['grass', 'wood']]], paint: { 'fill-color': L.gruenFarben ? ['match', ['get', 'class'], ...Object.entries(L.gruenFarben).flat(), L.gruen] : L.gruen } });
 		layers.push({ id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': L.gruen } });
 	}
 	// Schutzgebiete/Nationalparks nur als feiner Umriss (Stil „Küste“)

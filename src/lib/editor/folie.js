@@ -8,6 +8,8 @@ import { product } from './mockup.js';
 import { change } from './zustand.js';
 import { reducedMotion } from './animation.js';
 import { msg } from './ansicht.js';
+import { LIVE_STILE, liveStil } from '../karte/live-stile.js';
+import { stilSetzen } from './neu.js';
 
 /** Metall-Verläufe (Produktfarben = Daten, keine Seitenfarben) */
 const STOPS = {
@@ -29,6 +31,14 @@ export function folieAn() {
 export function folieDefs(g, forExport) {
 	const f = folieAn();
 	if (!f) return '';
+	const P = product(app.S);
+	// Metallic-Folie: Schrift nur in Folie, wenn gewünscht (Standard an)
+	const textFolie = P.type !== 'folie' || P.folieText !== false;
+	const TEXT = '#titel,#untertitel,#widmung,#koordinaten,#legende text,#legende tspan,.fo-f';
+	// Maske (Folie weiß, alles andere schwarz) – daraus entstehen Glanz-Ebene und Druckdatei
+	if (/** @type {any} */ (app).folieMaske)
+		return `<style>*{fill:#000!important;stroke:#000!important}${textFolie ? `${TEXT}{fill:#fff!important;fill-opacity:1!important;opacity:1!important}.fo-s,#zierlinie,#innenlinie,.fo-b{stroke:#fff!important;stroke-opacity:1!important}` : ''}</style>`;
+	if (!textFolie) return '';
 	const s = STOPS[f];
 	const x2 = g.W * 0.32,
 		y2 = g.H * 0.2;
@@ -61,6 +71,7 @@ export function folieSync() {
 	const P = product(app.S);
 	// Leinwand: keine Glanzfolie (beim Druckdienst nicht erhältlich) → Auswahl ganz ausblenden
 	document.querySelectorAll('[data-folie-teil]').forEach((t) => (/** @type {HTMLElement} */ (t).hidden = P.type === 'leinwand'));
+	if (P.type === 'folie') return folieDruckSync(boxen, P);
 	const geht = FOLIE_PRODUKTE.includes(P.type);
 	const akt = folieVon(P);
 	const html =
@@ -73,7 +84,38 @@ export function folieSync() {
 	});
 }
 
+/** Auswahl für das Produkt „Metallic-Folie“: Gold/Silber, Schrift, Folien-Stile */
+function folieDruckSync(boxen, P) {
+	const akt = folieVon(P);
+	const stil = liveStil(app.S.karte && app.S.karte.stil).id;
+	const text = P.folieText !== false;
+	const stile = LIVE_STILE.filter((s) => s.folie);
+	const html =
+		`<div class="fo-wahl" role="radiogroup" aria-label="Folie">${['gold', 'silber'].map((id) => knopf(id, FOLIE[id].name, FOLIE[id].css, akt === id)).join('')}</div>` +
+		`<label class="tog wz-tog fo-text"><input type="checkbox" data-folie-text${text ? ' checked' : ''}><span>Schrift ebenfalls in Folie</span></label>` +
+		`<div class="fo-stile" role="radiogroup" aria-label="Folien-Stil">${stile.map((s) => `<button type="button" role="radio" class="fo-stil${s.id === stil ? ' on' : ''}" aria-checked="${s.id === stil}" data-folie-stil="${s.id}" title="${s.desc}"><i style="background:${s.papier}"></i><span>${s.name.replace('Folie ', '')}</span></button>`).join('')}</div>` +
+		`<p class="fo-info"><b class="fo-bald">Bald bestellbar</b> Straßen, Wasser${text ? ' und Schrift' : ''} glänzen in echter ${FOLIE[akt].name}folie auf festem Karton (350 g/m²). Schon jetzt gestalten und in allen Ansichten ansehen – im Druck wirkt der Glanz je nach Licht.</p>`;
+	boxen.forEach((b) => {
+		const k = JSON.stringify(['druck', akt, stil, text]);
+		if (b.dataset.k === k) return;
+		b.dataset.k = k;
+		b.innerHTML = html;
+	});
+}
+
 export function initFolie() {
+	document.addEventListener('change', (e) => {
+		const t = e.target;
+		if (!t || !t.matches || !t.matches('[data-folie-text]') || !app.S) return;
+		change(() => (app.S.product = { ...product(app.S), folieText: t.checked }));
+	});
+	document.addEventListener('click', (e) => {
+		const fs = e.target.closest && e.target.closest('[data-folie-stil]');
+		if (fs && app.S) {
+			change(() => stilSetzen(app.S, fs.dataset.folieStil));
+			return;
+		}
+	});
 	document.addEventListener('click', (e) => {
 		const k = e.target.closest && e.target.closest('[data-folie]');
 		if (!k || !app.S) return;

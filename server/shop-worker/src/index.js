@@ -54,6 +54,7 @@ export function pruefeKorb(posten, land) {
 		const voll = pr ? postenPreis(pr, land) : NaN;
 		const preis = rabatt[i] ? setPreis(voll) : voll;
 		if (!pr || !Number.isFinite(preis)) throw new Error('Unbekanntes Produkt');
+		if (SORTIMENT[pr.type] && SORTIMENT[pr.type].bald) throw new Error('Dieses Produkt ist noch nicht bestellbar');
 		const menge = Math.max(1, Math.min(10, Math.round(+(p.menge || 1))));
 		summe += preis * menge;
 		if (istGutschein(pr)) {
@@ -64,7 +65,7 @@ export function pruefeKorb(posten, land) {
 		const roh = JSON.stringify(p.entwurf || null);
 		if (!p.entwurf || roh.length > 200000) throw new Error('Entwurf fehlt oder ist zu groß');
 		if (pr.type !== 'download') physisch = true;
-		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}${folieVon(pr) ? ' · Glanzfolie' : ''}${kanteVon(pr) ? ' · Kante ' + KANTEN[kanteVon(pr)].name.toLowerCase() : ''}${rabatt[i] ? ' · Set' : ''}`;
+		const name = `${SORTIMENT[pr.type].name} ${pr.k.replace('x', ' × ')} cm${pr.q ? ' quer' : ''}${folieVon(pr) && pr.type !== 'folie' ? ' · Glanzfolie' : ''}${kanteVon(pr) ? ' · Kante ' + KANTEN[kanteVon(pr)].name.toLowerCase() : ''}${rabatt[i] ? ' · Set' : ''}`;
 		return { entwurf: p.entwurf, produkt: { type: pr.type, k: pr.k, q: !!pr.q, frame: pr.frame || 'schwarz', mat: !!pr.mat, folie: folieVon(pr), ...(kanteVon(pr) ? { kante: kanteVon(pr) } : {}) }, menge, preis, voll, set: sets[i].set, name, titel: kurz(p.titel, 60) };
 	});
 	const versand = physisch ? LAENDER[/** @type {keyof typeof LAENDER} */ (land)].versand : 0;

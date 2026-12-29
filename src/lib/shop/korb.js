@@ -111,6 +111,7 @@ export async function inDenKorb() {
 	// Eigene Bilder zu klein? Dann zweimal bestätigen lassen (oder besseres Bild hochladen)
 	if (!(await bildFreigabe('bestellen'))) return;
 	const P = product(S);
+	if (SORTIMENT[P.type] && SORTIMENT[P.type].bald) return;
 	const produkt = { type: P.type, k: S.print.k, q: !!S.print.q, frame: P.frame || 'schwarz', mat: !!P.mat, folie: folieVon(P), ...(kanteVon(P) ? { kante: kanteVon(P) } : {}) };
 	const zwei = setAn(S) && P.type !== 'download';
 	const orte = P.type !== 'download' && !zwei ? orteAuswahl(S) : [];

@@ -21,12 +21,14 @@ const ANSICHTEN = [
 	{ id: 'detail', name: 'Detail', lang: 'Detail des Motivs' },
 	{ id: 'ecke', name: 'Ecke', lang: 'Rahmenecke' },
 	{ id: 'raum', name: 'Raum', lang: 'Im Wohnzimmer' },
-	{ id: 'leinwand', name: '3D', lang: 'Leinwand in 3D – mit Kante und Umschlag', nurLeinwand: true }
+	{ id: 'leinwand', name: '3D', lang: 'Leinwand in 3D – mit Kante und Umschlag', nurLeinwand: true },
+	{ id: 'glanz', name: 'Glanz', lang: 'Metallic-Folie im Licht – bewege die Maus über das Poster', nurFolie: true }
 ];
 /** Ansichten, die zum gewählten Produkt passen (Leinwand: 3D statt Rahmen/Ecke) */
 function liste() {
 	const lw = istLeinwand();
-	return ANSICHTEN.filter((a) => (a.nurLeinwand ? lw : !(lw && (a.id === 'rahmen' || a.id === 'ecke'))));
+	const fo = !!app.S && product(app.S).type === 'folie';
+	return ANSICHTEN.filter((a) => (a.nurFolie ? fo : a.nurLeinwand ? lw : !(lw && (a.id === 'rahmen' || a.id === 'ecke'))));
 }
 const istLeinwand = () => !!app.S && product(app.S).type === 'leinwand';
 
@@ -77,7 +79,7 @@ function schluessel() {
 const KLEIN = 1000;
 const GROSS_MAX = 4200;
 /** Wie breit das Poster in der großen Ansicht ist – Anteil an der Bühnenbreite */
-const ANTEIL = { film: 1.3, rahmen: 0.5, nah: 0.95, detail: 1.65, ecke: 1.5, raum: 0.45, leinwand: 0.6 };
+const ANTEIL = { film: 1.3, rahmen: 0.5, nah: 0.95, detail: 1.65, ecke: 1.5, raum: 0.45, leinwand: 0.6, glanz: 0.55 };
 let gross = '',
 	grossKey = '',
 	grossPx = 0,
@@ -208,7 +210,9 @@ function poster(R, extra = '') {
 	// Glanz nur, wo das Material glänzt: Glas im Rahmen (über Papier + Passepartout), Acrylglas, Alu.
 	// Mattes Papier, Leinwand und Download glänzen nicht – außer die Glanzfolie selbst.
 	const art = R.gerahmt ? 'glas' : R.typ === 'acryl' ? 'acryl' : R.typ === 'alu' ? 'alu' : '';
-	const imPapier = (art === 'acryl' || art === 'alu' ? `<i class="av-glanz av-${art}"></i>` : '') + (R.folie ? '<i class="av-glanz av-folie"></i>' : '');
+	// Metallic-Folie: Metallverlauf durch die Folien-Maske (--fo-maske, folie-druck.js); Glanzfolie nur als Reflex
+	const imPapier =
+		(art === 'acryl' || art === 'alu' ? `<i class="av-glanz av-${art}"></i>` : '') + (R.typ === 'folie' ? '<i class="fo-metall"></i>' : R.folie ? '<i class="av-glanz av-folie"></i>' : '');
 	return `<div class="av-p${R.gerahmt ? ' av-gerahmt' : ''}${R.mat ? ' av-mat' : ''}${extra}"><div class="av-papier"><img class="av-img" alt="" draggable="false"${url ? ` src="${url}"` : ''}>${imPapier}</div>${art === 'glas' ? '<i class="av-glanz av-glas"></i>' : ''}</div>`;
 }
 
@@ -224,6 +228,8 @@ function szene(id) {
 	if (id === 'nah') return `<div class="av-sz av-tisch av-nah" style="${R.stil}">${poster({ ...R, gerahmt: false, mat: false })}<div class="av-licht"></div></div>`;
 	if (id === 'detail')
 		return `<div class="av-sz av-tisch av-detail" style="${R.stil}"><div class="av-scharf">${poster({ ...R, gerahmt: false, mat: false })}</div><div class="av-unscharf" aria-hidden="true">${poster({ ...R, gerahmt: false, mat: false })}</div></div>`;
+	if (id === 'glanz')
+		return `<div class="av-sz av-tisch av-glanzbuehne" style="${R.stil}"><div class="av-glanz-kippe">${poster({ ...R, gerahmt: false, mat: false })}</div><p class="av-glanz-tipp">Bewege die Maus oder den Finger über das Poster</p></div>`;
 	if (id === 'ecke') return `<div class="av-sz ${wand} av-ecke" style="${R.stil}"><div class="av-licht"></div>${poster({ ...R, gerahmt: true, mat: R.mat || !R.gerahmt })}</div>`;
 	return '';
 }
@@ -272,7 +278,7 @@ const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden=
 /** Bildchen der Leiste (nur neu, wenn sich Rahmen/Format/Folie ändern) */
 function leisteZeichnen() {
 	const R = rahmenStil();
-	const key = JSON.stringify([R, product(app.S).room, product(app.S).wall, product(app.S).type, kanteVon(product(app.S)), app.ansicht, paperOrFree(app.S)]);
+	const key = JSON.stringify([R, liste().length, product(app.S).room, product(app.S).wall, product(app.S).type, kanteVon(product(app.S)), app.ansicht, paperOrFree(app.S)]);
 	if (key === szKey) return;
 	szKey = key;
 	const akt = app.ansicht || 'live';
@@ -280,7 +286,7 @@ function leisteZeichnen() {
 		(a) =>
 			`<button type="button" class="av-t${a.id === akt ? ' on' : ''}${url ? '' : ' av-lade'}" role="tab" aria-selected="${a.id === akt}" tabindex="${a.id === akt ? 0 : -1}" data-av="${a.id}" aria-label="${a.lang}" title="${a.lang}"><span class="av-mini">${
 				a.id === 'live' ? `<span class="av-sz av-live-mini" style="${R.stil}">${poster({ ...R, gerahmt: false, mat: false })}</span>` : szene(a.id)
-			}</span>${a.film ? `<i class="av-play">${ICON_PLAY}</i>` : ''}${a.id === 'live' ? '<b>Live</b>' : a.id === 'leinwand' ? '<b>3D</b>' : ''}</button>`
+			}</span>${a.film ? `<i class="av-play">${ICON_PLAY}</i>` : ''}${a.id === 'live' ? '<b>Live</b>' : a.id === 'leinwand' ? '<b>3D</b>' : a.id === 'glanz' ? '<b>Glanz</b>' : ''}</button>`
 	).join('');
 	if (akt !== 'live') buehneZeichnen();
 }

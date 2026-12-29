@@ -2,6 +2,7 @@
 // Startet den Editor, sobald die Seite im Browser steht.
 // Reihenfolge wie im Prototyp.
 import { ladeSchriften } from './basis.js';
+import { initFolieDruck } from './folie-druck.js';
 import { app } from './app.js';
 import { render } from './zeichnen.js';
 import { initKarteOrtswahl } from '../karte/ortswahl.js';
@@ -65,6 +66,7 @@ export function start() {
   initWerkzeuge();
   initMarker();
   initFolie();
+  initFolieDruck();
   initLeinwand();
   initStartseiteZurueck();
   // Für Kunden-Hinweise (hinweis/hinweis.js): kurzer, harmloser Überblick über den Editor-Zustand

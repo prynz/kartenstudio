@@ -920,6 +920,35 @@ await run('Neuer Editor: Farben (Vorlage + einzeln)', { viewport: { width: 1440,
 	ok((await page.$eval('#ebListe [data-id="farben"] .eb-name small', (e) => e.textContent || '')).startsWith('Farben von'), 'Alle Farben des Stils wiederherstellen');
 });
 
+await run('Neuer Editor: Metallic-Folie (Stil, Glanz, Druckdatei, bald)', { viewport: { width: 1440, height: 900 } }, async (page) => {
+	await page.evaluate(() => window.dispatchEvent(new Event('ks-demo')));
+	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
+	await page.waitForSelector('#ebListe .eb-ebene', { state: 'visible', timeout: 15000 });
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('stil'));
+	await page.waitForSelector('#nsBox [data-ls="folieNacht"]', { state: 'visible', timeout: 10000 });
+	ok(!!(await page.$('#nsGez [data-kat="folie"] .wz-bald-marke')), 'Kategorie Metallic-Folie mit „bald“');
+	await page.click('#nsBox [data-ls="folieNacht"]');
+	await page.waitForFunction(() => document.body.classList.contains('fo-druck'), null, { timeout: 10000 });
+	ok(true, 'Folien-Stil stellt das Produkt auf Metallic-Folie');
+	await page.waitForFunction(() => document.body.classList.contains('fo-bereit') && /** @type {any} */ (window).__folieMaske().passt, null, { timeout: 60000 });
+	ok(true, 'Glanz-Ebene (Maske) passt zur Vorschau');
+	const d = await page.evaluate(() => /** @type {any} */ (window).__folieDatei(600));
+	ok(d.w === 600 && d.folie > 0.005 && d.folie < 0.6, `Druckdatei: Folie = reinweiß (${(d.folie * 100).toFixed(1)} %)`);
+	await page.evaluate(() => /** @type {any} */ (window).__bereich('fertig'));
+	await page.waitForSelector('.mk-opt:not(.hidden) [data-folie="silber"]', { state: 'visible', timeout: 10000 });
+	await page.click('.mk-opt:not(.hidden) [data-folie="silber"]');
+	await page.waitForTimeout(300);
+	ok(await page.evaluate(() => document.body.classList.contains('fo-silber')), 'Silber gewählt');
+	ok(await page.$eval('.wz-order', (b) => /** @type {HTMLButtonElement} */ (b).disabled && /Bald/.test(b.textContent || '')), 'Bestellen: „Bald verfügbar“');
+	ok(!!(await page.$('#wzProd [data-t="folie"] .wz-bald-marke')), 'Produktkarte mit „bald“');
+	await page.click('#wzProd [data-t="poster"]');
+	await page.waitForTimeout(300);
+	ok(await page.evaluate(() => !document.body.classList.contains('fo-druck')), 'Anderes Produkt: Folie aus');
+	await page.click('#wzProd [data-t="folie"]');
+	await page.waitForTimeout(300);
+	ok(await page.evaluate(() => document.body.classList.contains('fo-druck')), 'Produkt Metallic-Folie wählt wieder einen Folien-Stil');
+});
+
 await run('Neuer Editor: Gebiet hervorheben (Suche, Dämpfen, Umriss)', { viewport: { width: 1440, height: 900 } }, async (page) => {
 	// Gebietssuche nachgestellt: ein Treffer nur als Punkt, einer mit Umriss
 	/** @type {string[]} */

@@ -19,6 +19,7 @@ import { kartenQuelle, verdichten, DICHTE, LINIEN } from '../karte/stadtplan-sti
 import { applyDesign, DESIGNS } from '../themen/designs.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { SIZES, fitPrint } from './druck.js';
+import { hatGroesse } from '../shop/katalog.js';
 import { change } from './zustand.js';
 import { msg } from './ansicht.js';
 import { merc } from '../karte/overpass.js';
@@ -60,6 +61,8 @@ export function neuAnwenden(S) {
 	}
 	S.fx = {};
 	S.labels = false;
+	// Metallic-Folie gibt es nur mit einem Folien-Stil (dort steht, was glänzt)
+	if (S.product && S.product.type === 'folie' && !liveStil(S.karte && S.karte.stil).folie) S.product = { ...S.product, type: 'poster' };
 	// Kartenstil (Stadtplan, Navy, Vintage …) und Höhenlinien
 	let st = liveStil(S.karte && S.karte.stil);
 	// Luftbild gibt es nur in Bayern – woanders zurück zum Stadtplan
@@ -182,12 +185,37 @@ export function stilSetzen(S, id) {
 	// Neuer Stil bringt seine Schriftfarbe mit – eigene Schrift/Größe bleiben
 	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) delete S.textStil[k].color;
 	stilFarben(S, st.vorlage, st);
+	folieKoppeln(S, st);
+}
+
+/**
+ * Folien-Stil ↔ Produkt „Metallic-Folie“: Folien-Stile zeigen das Poster als Metallic-Folie,
+ * ein normaler Stil stellt das Produkt zurück aufs Poster.
+ * @param {any} S @param {import('../karte/live-stile.js').LiveStil} st
+ */
+function folieKoppeln(S, st) {
+	const P = S.product || {};
+	if (st.folie && P.type !== 'folie') S.product = { ...P, type: 'folie', folie: P.folie === 'silber' ? 'silber' : 'gold' };
+	else if (!st.folie && P.type === 'folie') S.product = { ...P, type: 'poster' };
+	else return;
+	if (S.print && !hatGroesse(S.product.type, S.print.k)) {
+		S.print = { k: '50x70', q: !!S.print.q };
+		fitPrint(S);
+	}
+}
+
+/** Folienton der Live-Karte (Gold/Silber) bzw. Maske – nur bei Folien-Stilen */
+let MASKE = false;
+function folieOpt() {
+	const S = app.S;
+	if (!S || !liveStil(S.karte && S.karte.stil).folie) return null;
+	return { ton: S.product && S.product.folie === 'silber' ? 'silber' : 'gold', maske: MASKE };
 }
 
 /** Aktueller Kartenstil + Höhenlinien */
 function karteOpt() {
 	const k = (app.S && app.S.karte) || {};
-	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen, linien: LINIEN[k.linien] ? k.linien : 'normal', farben: liveStil(k.stil).farben ? k.farben || null : null };
+	return { stil: liveStil(k.stil).id, hoehen: !!k.hoehen, linien: LINIEN[k.linien] ? k.linien : 'normal', farben: liveStil(k.stil).farben ? k.farben || null : null, folie: folieOpt() };
 }
 
 /** Sichtbare Ebenen nach „Kartendetails“ (S.cls.haus.h = Gebäude aus, Straßen aus = nur Gebäude) */
@@ -278,7 +306,7 @@ function stilKomplett(lib) {
 		d = details(),
 		mitte = app.DATA.center,
 		m = marken();
-	return stilJSON(o.stil, d, o.hoehen, lib, mitte, o.farben || undefined).then((st) => verdichten(mitMarken(st, m), LINIEN[o.linien].f));
+	return stilJSON(o.stil, d, o.hoehen, lib, mitte, o.farben || undefined, o.folie).then((st) => verdichten(mitMarken(st, m), LINIEN[o.linien].f));
 }
 
 /** Antipp-Modus „Haus hervorheben“ ein/aus @param {boolean} an */
@@ -1103,6 +1131,29 @@ async function rechnen(key, pxW) {
 	const r2 = E2 ? await malen(E2, lib, pxW) : null;
 	BILD = { key, px: r.px, url: r.url, ...(r2 ? { url2: r2.url } : {}) };
 	return BILD;
+}
+
+/** @type {{ key: string, px: number, url: string } | null} */
+let MBILD = null;
+/**
+ * Folien-Maske der Kartenfläche: Folie weiß, alles andere schwarz (gleiche Lage wie karteBild).
+ * @param {number} pxW
+ */
+export async function karteMaske(pxW) {
+	const key = bildKey() + '|maske';
+	if (MBILD && MBILD.key === key && MBILD.px >= pxW * 0.98) return MBILD;
+	const lib = await loadMaplibre();
+	MASKE = true;
+	/** @type {any} */
+	let E;
+	try {
+		E = eingabe(lib);
+	} finally {
+		MASKE = false;
+	}
+	const r = await malen(E, lib, pxW);
+	MBILD = { key, px: r.px, url: r.url };
+	return MBILD;
 }
 
 /**

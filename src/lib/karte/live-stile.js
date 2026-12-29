@@ -14,13 +14,14 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string, raster?: string }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string, raster?: string, folie?: string[] }} LiveStil
  */
 
 /** Kategorien der gezeichneten Stile (Reihenfolge = Anzeige im Editor) */
 export const STIL_KATEGORIEN = [
 	{ id: 'hell', name: 'Hell & klassisch', satz: 'Zeitlos auf hellem Papier – passt in jeden Raum.' },
 	{ id: 'nacht', name: 'Nacht & Leuchten', satz: 'Dunkler Grund, leuchtende Straßen – wie eine Stadt bei Nacht.' },
+	{ id: 'folie', name: 'Metallic-Folie', satz: 'Straßen, Wasser und Schrift in echter Gold- oder Silberfolie auf festem Karton – glänzt je nach Licht. Schon jetzt gestalten und ansehen, bestellbar bald.', bald: true },
 	{ id: 'natur', name: 'Erdtöne & Natur', satz: 'Warme, ruhige Farben aus der Natur – Terrakotta, Salbei, Mokka.' },
 	{ id: 'farbig', name: 'Farbig & verspielt', satz: 'Kräftige oder zarte Farben mit Charakter.' },
 	{ id: 'effekte', name: 'Verläufe & Effekte', satz: 'Farbverläufe, Kreide, Blaudruck – besondere Looks.' },
@@ -203,6 +204,46 @@ export const LIVE_STILE = [
 		id: 'kreide', gruppe: 'effekte', name: 'Kreide', desc: 'Kreideweiße Linien auf Tafelgrün mit weichem Schimmer – wie von Hand an die Schultafel gezeichnet.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2b3732', schrift: '#f1f0ea', vignette: '#222c28',
 		farben: { bg: '#2e3a35', gruen: '#313e38', wasser: '#28332f', wasserRand: '#b9c2bc', fluss: '#b9c2bc', haus: null, hausRand: '#4a5751', haupt: '#f4f3ed', mittel: '#e4e4dc', neben: '#aeb6b0', weg: '#6a7670', bahn: '#8a948e', grenze: '#8a948e', hoehe: 'rgba(241,240,234,.3)', glut: '#dfe5e0', b: { haupt: 0.9, mittel: 0.9, neben: 0.95, weg: 1.1, haus: 0.6 } }
 	},
+	// ---------- Nach Bildvorlagen des Inhabers (Runde „Folie & neue Stile“) ----------
+	{
+		id: 'anthrazit', gruppe: 'nacht', name: 'Anthrazit & Rosé', desc: 'Cremefarbene Straßen auf Anthrazit, Flüsse und Seen in zartem Rosé – ruhig, modern und warm.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#2c2b2a', schrift: '#f1e3c8',
+		farben: { bg: '#2c2b2a', gruen: '#242322', wasser: '#e8918f', fluss: '#e8918f', haus: '#302f2d', hausRand: '#3d3b38', haupt: '#f4e6cb', mittel: '#e9d8b8', neben: '#bfae92', weg: '#6f665a', bahn: '#8a8072', grenze: '#8a8072', hoehe: 'rgba(241,227,200,.25)', b: { haupt: 1, neben: 0.9, weg: 1, haus: 0.5 } }
+	},
+	{
+		id: 'zimt', gruppe: 'natur', name: 'Zimt', desc: 'Rostrote Straßen auf Creme, Wasser in stillem Graublau, Parks in Beige – warm und klassisch wie ein alter Reiseatlas.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f6eee2', schrift: '#8a3f1e',
+		farben: { bg: '#f6eee2', gruen: '#e8dcc3', wasser: '#a8c3c4', fluss: '#a8c3c4', haus: null, hausRand: '#ead7c3', haupt: '#b4532a', mittel: '#c0693f', neben: '#d39b7a', weg: '#e3c2a8', bahn: '#c8a48b', grenze: '#b4532a', grenzeStrich: [4, 2], hoehe: 'rgba(180,83,42,.3)', b: { haupt: 1, mittel: 0.9, neben: 0.85, weg: 0.9, haus: 0.6 } }
+	},
+	{
+		id: 'landschaftsplan', gruppe: 'natur', name: 'Landschaftsplan', desc: 'Wie ein Architekten-Plan: helles Grau, Wälder und Wiesen in vielen Grüntönen, Flüsse fast schwarz – detailreich und edel.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f4f3ef', schrift: '#1f2b26',
+		farben: { bg: '#f1f1ed', gruen: '#cfdcae', gruenKlassen: ['grass', 'wood', 'farmland', 'wetland'], gruenFarben: { wood: '#5f7a45', grass: '#cfdcae', farmland: '#e7ebcf', wetland: '#a9bf98' }, wasser: '#1e3436', wasserRand: '#1e3436', fluss: '#1e3436', haus: '#e3e2dd', hausRand: '#b7b6b0', haupt: '#8d8f8a', mittel: '#a9aaa5', neben: '#c4c5c0', weg: '#b9c29d', bahn: '#9a9b96', grenze: '#7d847a', flaechen: { commercial: '#f0d9d5', retail: '#f0d9d5', cemetery: '#c3cfa6' }, hoehe: 'rgba(60,80,50,.3)', b: { haupt: 1.1, mittel: 1, neben: 0.85, weg: 0.8, haus: 0.6 } }
+	},
+	// ---------- Metallic-Folie (bald bestellbar): Folien-Teile stehen in „folie“ – am Bildschirm im Folienton,
+	// in der Druckdatei reinweiß (#FFFFFF = Folie beim Druckpartner), siehe folieFarben() ----------
+	{
+		id: 'folieNacht', gruppe: 'folie', name: 'Folie Nachtblau', desc: 'Straßen und Wasser in Gold- oder Silberfolie auf tiefem Nachtblau – edel, glänzt bei jedem Lichteinfall.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#14223b', schrift: '#c8a14f',
+		folie: ['wasser', 'fluss', 'haupt', 'mittel', 'neben', 'weg', 'bahn', 'grenze', 'hoehe'],
+		farben: { bg: '#14223b', gruen: null, wasser: '#c8a14f', fluss: '#c8a14f', haus: null, hausRand: null, haupt: '#c8a14f', mittel: '#c8a14f', neben: '#c8a14f', weg: '#c8a14f', bahn: '#c8a14f', grenze: '#c8a14f', hoehe: '#c8a14f', b: { haupt: 1.05, mittel: 0.95, neben: 0.8, weg: 0.75 } }
+	},
+	{
+		id: 'folieSchwarz', gruppe: 'folie', name: 'Folie Schwarz', desc: 'Metallisch glänzende Straßen auf mattem Schwarz – maximaler Kontrast.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#141414', schrift: '#c8a14f',
+		folie: ['wasser', 'fluss', 'haupt', 'mittel', 'neben', 'weg', 'bahn', 'grenze', 'hoehe'],
+		farben: { bg: '#141414', gruen: null, wasser: '#c8a14f', fluss: '#c8a14f', haus: null, hausRand: null, haupt: '#c8a14f', mittel: '#c8a14f', neben: '#c8a14f', weg: '#c8a14f', bahn: '#c8a14f', grenze: '#c8a14f', hoehe: '#c8a14f', b: { haupt: 1.05, mittel: 0.95, neben: 0.8, weg: 0.75 } }
+	},
+	{
+		id: 'folieSmaragd', gruppe: 'folie', name: 'Folie Smaragd', desc: 'Folien-Linien auf tiefem Smaragdgrün – warm, edel, wie ein Buchrücken.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#173a30', schrift: '#c8a14f',
+		folie: ['wasser', 'fluss', 'haupt', 'mittel', 'neben', 'weg', 'bahn', 'grenze', 'hoehe'],
+		farben: { bg: '#173a30', gruen: null, wasser: '#c8a14f', fluss: '#c8a14f', haus: null, hausRand: null, haupt: '#c8a14f', mittel: '#c8a14f', neben: '#c8a14f', weg: '#c8a14f', bahn: '#c8a14f', grenze: '#c8a14f', hoehe: '#c8a14f', b: { haupt: 1.05, mittel: 0.95, neben: 0.8, weg: 0.75 } }
+	},
+	{
+		id: 'folieWeiss', gruppe: 'folie', name: 'Folie Weiß', desc: 'Glänzende Folien-Linien auf hellem Karton – leicht, elegant, wie eine Hochzeitseinladung.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#f7f5f0', schrift: '#c8a14f',
+		folie: ['wasser', 'fluss', 'haupt', 'mittel', 'neben', 'weg', 'bahn', 'grenze', 'hoehe'],
+		farben: { bg: '#f7f5f0', gruen: null, wasser: '#c8a14f', fluss: '#c8a14f', haus: null, hausRand: null, haupt: '#c8a14f', mittel: '#c8a14f', neben: '#c8a14f', weg: '#c8a14f', bahn: '#c8a14f', grenze: '#c8a14f', hoehe: '#c8a14f', b: { haupt: 1.05, mittel: 0.95, neben: 0.8, weg: 0.75 } }
+	},
+	{
+		id: 'folieFlaeche', gruppe: 'folie', name: 'Folie Fläche', desc: 'Das ganze Land glänzt in Folie, Straßen und Wasser bleiben dunkel ausgespart – plakativ und luxuriös.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#14223b', schrift: '#c8a14f',
+		folie: ['bg', 'hoehe'],
+		farben: { bg: '#c8a14f', gruen: null, wasser: '#14223b', fluss: '#14223b', haus: null, hausRand: null, haupt: '#14223b', mittel: '#14223b', neben: '#1d2b47', weg: '#2c3a57', bahn: '#14223b', grenze: '#14223b', hoehe: '#c8a14f', b: { haupt: 1.1, mittel: 1, neben: 0.85, weg: 0.8 } }
+	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
 		id: 'topoNacht', gruppe: 'topo', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
@@ -300,8 +341,29 @@ export function farbenMit(F, o) {
 	}
 	if (o.gruen) {
 		L.gruen = o.gruen;
+		delete L.gruenFarben;
 		if (!F.gruen) L.gruenKlassen = ['grass', 'wood'];
 	}
+	return L;
+}
+
+/* ---------- Metallic-Folie ---------- */
+/** Folientöne für die Bildschirm-Vorschau (der Glanz kommt als eigene Ebene darüber) */
+export const FOLIE_TON = { gold: '#c8a14f', silber: '#b9bec4' };
+/**
+ * Farben eines Folien-Stils: Folien-Teile im Folienton (Bildschirm) – oder als Maske:
+ * Folie weiß, alles andere schwarz (daraus entstehen Glanz-Ebene und Druckdatei).
+ * @param {any} F Farben @param {string[]|undefined} keys Folien-Teile @param {{ton?: string, maske?: boolean}|null|undefined} o
+ */
+export function folieFarben(F, keys, o) {
+	if (!F || !keys || !o) return F;
+	const L = { ...F };
+	if (o.maske) {
+		for (const [k, v] of Object.entries(L)) if (typeof v === 'string') L[k] = '#000000';
+		for (const k of ['glut', 'flaechen', 'topo', 'hausBunt', 'gruenFarben']) delete L[k];
+	}
+	const ton = o.maske ? '#ffffff' : /** @type {any} */ (FOLIE_TON)[o.ton || 'gold'] || FOLIE_TON.gold;
+	for (const k of keys) if (L[k] != null) L[k] = ton;
 	return L;
 }
 
@@ -434,13 +496,14 @@ function glatteRaender(layers, randFarbe) {
  * @param {any} lib MapLibre (für die Höhenlinien-Berechnung)
  * @param {number[]} [mitte] Ort [Länge, Breite] – wählt eigene Kartendatei oder OpenFreeMap
  * @param {EigeneFarben} [eigen] eigene Farben (nur gezeichnete Stile)
+ * @param {{ton?: string, maske?: boolean}|null} [folie] Metallic-Folie: Folienton bzw. Maske (nur Folien-Stile)
  */
-export async function stilJSON(id, d, hoehen, lib, mitte, eigen) {
+export async function stilJSON(id, d, hoehen, lib, mitte, eigen, folie) {
 	const S = liveStil(id);
 	const quelle = kartenQuelle(mitte);
 	/** @type {any} */
 	let st;
-	if (S.art === 'gezeichnet') st = stadtplanStil(d, farbenMit(/** @type {any} */ (S.farben), eigen), quelle);
+	if (S.art === 'gezeichnet') st = stadtplanStil(d, folieFarben(farbenMit(/** @type {any} */ (S.farben), eigen), S.folie, folie), quelle);
 	else {
 		st = await holeStil(/** @type {string} */ (S.url));
 		// Vektorkacheln der fertigen Stile ebenfalls aus der gewählten Quelle (gleiches Schema)

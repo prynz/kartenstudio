@@ -36,6 +36,7 @@ import { ANLAESSE } from '../themen/anlaesse.js';
 import { multiOn } from './mehrere.js';
 import { beispielNachLaden } from '../beispiele/galerie.js';
 import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
+import { liveStil } from '../karte/live-stile.js';
 import { initWandFoto, initWandFotoUi, syncWandFoto } from './wandfoto.js';
 import { setAn, setWahl } from './himmelset.js';
 import { orteAuswahl, orteKandidaten, ORTE_MAX } from './orteset.js';
@@ -208,6 +209,11 @@ function setProduct(patch) {
 		{
 			const t = S.product.type;
 			if (!SORTIMENT[t]) S.product.type = 'gerahmt';
+			// Metallic-Folie braucht einen Folien-Stil (dort steht, was glänzt)
+			if (S.product.type === 'folie' && !liveStil(S.karte && S.karte.stil).folie) {
+				stilSetzen(S, 'folieNacht');
+				msg('Metallic-Folie: Stil „Folie Nachtblau“ gewählt – weitere Folien-Stile findest du hier und unter Kartenstil.', 'ok');
+			}
 			if (!RAHMEN[/** @type {keyof typeof RAHMEN} */ (S.product.frame)]) S.product.frame = 'schwarz';
 			if (!S.print || !hatGroesse(S.product.type, S.print.k)) {
 				S.print = { k: standardGroesse(S.product.type), q: !!(S.print && S.print.q) };
@@ -281,6 +287,16 @@ function syncProduct() {
 		$('priceSteuer').textContent = steuerHinweis();
 		$('priceDet').textContent = [...(n > 1 ? [`${n} Poster je ${euro(setPreis(pr.preis))} statt ${pr.text} (Set ${setRabattText()})`] : []), ...pr.details].join(' · ');
 		$('orderLabel').textContent = `Bestellen · ${gesamt}`;
+		// Noch nicht bestellbare Produkte (Metallic-Folie): ansehen ja, bestellen bald
+		{
+			const ob = /** @type {HTMLButtonElement|null} */ (document.querySelector('.wz-order'));
+			const bald = !!(/** @type {any} */ (SORTIMENT)[P.type] && /** @type {any} */ (SORTIMENT)[P.type].bald);
+			if (ob && ob.onclick) {
+				ob.disabled = bald;
+				const sm = ob.querySelector('small');
+				if (sm) sm.textContent = bald ? 'Bald verfügbar' : 'In den Warenkorb';
+			}
+		}
 		$('priceShip').textContent = P.type === 'download' ? 'Kein Versand nötig · ' + lieferText('download') : `Versand nach Deutschland kostenlos, Österreich ${euro(LAENDER.at.versand)} · ${lieferText(P.type)}`;
 		return;
 	}
@@ -983,12 +999,17 @@ export function initWizard() {
 		alu: '<rect x="8" y="5" width="24" height="30" rx="1"/><path d="M11 8h18v24" stroke-opacity=".45"/>',
 		acryl: '<rect x="8" y="5" width="24" height="30" rx="2.5"/><path d="M12 10l6-3M12 16l12-6" stroke-opacity=".5"/><circle cx="11" cy="8" r="1" fill="currentColor"/><circle cx="29" cy="8" r="1" fill="currentColor"/>',
 		aufsteller: '<rect x="11" y="6" width="18" height="24" rx="1.5" stroke-width="2.6"/><path d="M20 30l-5 7M20 30l5 7"/>',
-		download: '<path d="M20 6v18M13 17l7 7 7-7"/><path d="M8 28v6h24v-6"/>'
+		download: '<path d="M20 6v18M13 17l7 7 7-7"/><path d="M8 28v6h24v-6"/>',
+		folie: '<rect x="9" y="5" width="22" height="30" rx="1.5"/><path d="M13 27l6-8 4 4 5-7" stroke-width="2.4"/><path d="M27 7.5v4M25 9.5h4" stroke-width="1.6"/>'
 	};
 	Object.entries(PRODUCTS).forEach(([k, P]) => {
 		const b = card(document.createElement('button'), `<svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${PICON[/** @type {keyof typeof PICON} */ (k)]}</svg><span class="nm">${P.name}</span>`);
 		b.dataset.t = k;
 		b.title = P.desc;
+		if (/** @type {any} */ (SORTIMENT)[k] && /** @type {any} */ (SORTIMENT)[k].bald) {
+			b.classList.add('wz-bald');
+			b.insertAdjacentHTML('beforeend', '<i class="wz-bald-marke">bald</i>');
+		}
 		b.onclick = () => setProduct({ type: k });
 		$('wzProd').appendChild(b);
 	});
