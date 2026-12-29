@@ -9,7 +9,7 @@
 	import { SORTIMENT, GUTSCHEIN, euro } from '#lib/shop/katalog.js';
 	import { BEISPIELE_NEU } from '#lib/beispiele/liste.js';
 	import { streifenHTML } from '#lib/beispiele/streifen.js';
-	import { LIVE_STILE } from '#lib/karte/live-stile.js';
+	import { LIVE_STILE, STIL_ANZAHL } from '#lib/karte/live-stile.js';
 	import { TOP_ORTE } from '#lib/seo/top-orte.js';
 	import { ANLAESSE } from '#lib/themen/anlaesse.js';
 	import { app as editorApp } from '#lib/editor/app.js';
@@ -507,7 +507,7 @@
 		heroDruck;
 		queueMicrotask(titelPassen);
 	});
-	const LAUFBAND = ['Jeder Ort der Welt', `${LIVE_STILE.length} Kartenstile`, 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
+	const LAUFBAND = ['Jeder Ort der Welt', `${STIL_ANZAHL} Kartenstile`, 'Länderfarben für 195 Länder', 'Vorschau an deiner Wand', 'Druck bis 300 dpi', 'Herz, Route & Widmung', 'Rahmen, Alu oder Acryl', 'Druckdatei sofort'];
 	// Karussell „Beliebte Designs“
 	let fortschritt = $state(0.2);
 	function streifenFortschritt(e: Event) {
@@ -601,7 +601,7 @@
 	}
 	const SCHRITTE = [
 		{ id: 'suche', titel: 'Ort eintippen', text: 'Dorf, Stadt, Adresse oder ein ganzes Land – dein Poster steht in Sekunden.', los_text: 'Ort suchen', los: () => zurSuche() },
-		{ id: 'stil', titel: 'Stil wählen', text: `${LIVE_STILE.length} Kartenstile, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Beispiele ansehen', los: () => zuAbschnitt('#lpDesigns') },
+		{ id: 'stil', titel: 'Stil wählen', text: `${STIL_ANZAHL} Kartenstile plus Länderfarben, dazu Herz-Markierung, Route und Widmung.`, los_text: 'Beispiele ansehen', los: () => zuAbschnitt('#lpDesigns') },
 		{ id: 'wand', titel: 'An der Wand ansehen', text: 'Maßstäblich im Raum – als Poster, im Rahmen, auf Alu oder Acryl. Auch auf deinem eigenen Wandfoto.', los_text: 'Beispiel öffnen', los: () => beispiel('n-siegritz-navy') },
 		{ id: 'kasse', titel: 'Bestellen', text: 'Als Druckdatei sofort herunterladen – oder als Wandbild bestellen, sobald Druck und Versand starten.', los_text: 'Preise ansehen', los: () => zuAbschnitt('#lpProdukte') }
 	];
@@ -1007,6 +1007,8 @@
 <div class="row"><span class="k">Linienstärke</span><input type="range" id="routeW" min="2" max="18" step="1"></div>
 <div class="oa-seg flach" id="routeStil" role="group" aria-label="Linienart"><button type="button" data-s="voll">Durchgezogen</button><button type="button" data-s="strich">Gestrichelt</button><button type="button" data-s="punkt">Gepunktet</button></div>
 <label class="tog wz-tog"><input type="checkbox" id="routeEnds"><span>Start &amp; Ziel markieren</span></label>
+<label class="tog wz-tog"><input type="checkbox" id="routeMarken"><span>Kilometer-Marken</span></label>
+<label class="tog wz-tog"><input type="checkbox" id="routeTempo"><span>Schnelle Kilometer kräftiger</span></label>
 <button type="button" class="wz-link" id="routeRm">Route entfernen</button></div>
 <details class="oa-wie"><summary>Woher bekomme ich eine GPS-Datei?</summary>
 <ul><li><b>Komoot:</b> Tour öffnen → Menü „…“ → GPX herunterladen</li><li><b>Strava:</b> Aktivität am Computer öffnen → „…“ → GPX exportieren</li><li><b>Garmin Connect:</b> Aktivität → Zahnrad → Als GPX exportieren</li><li><b>Apple Watch:</b> mit einer Export-App (z. B. HealthFit) als GPX sichern</li></ul>

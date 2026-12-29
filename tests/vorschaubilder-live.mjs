@@ -1,6 +1,6 @@
 // Vorschaubilder der Kartenstile des neuen Editors erzeugen (static/vorschau/live/<id>.webp).
 // Vorher: npm run build && npm run preview
-// Aufruf: node tests/vorschaubilder-live.mjs [url]   (ID=<stil> nur einer, ORT=<Suche>, POSTER=1 zusätzlich ganze Poster nach test-output/)
+// Aufruf: node tests/vorschaubilder-live.mjs [url]   (ID=<stil> nur einer, PRAEFIX=flagge nur Länderfarben, FEHLENDE=1 nur ohne Bild, ORT=<Suche>, POSTER=1 zusätzlich ganze Poster nach test-output/)
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
@@ -46,8 +46,11 @@ const ruhig = async () => {
 
 const ids = await page.$$eval('#nsBox [data-ls]', (b) => b.map((x) => /** @type {HTMLElement} */ (x).dataset.ls));
 for (const id of ids) {
-	if (process.env.ID && process.env.ID !== id) continue;
-	await page.click(`#nsBox [data-ls="${id}"]`);
+	if (process.env.ID && !process.env.ID.split(',').includes(id)) continue;
+	if (process.env.PRAEFIX && !id.startsWith(process.env.PRAEFIX)) continue;
+	if (process.env.FEHLENDE && fs.existsSync(`${ZIEL}/${id}.webp`)) continue;
+	// auch ausgeblendete Karten (z. B. Länder anderer Kontinente) per Skript anklicken
+	await page.$eval(`#nsBox [data-ls="${id}"]`, (b) => /** @type {HTMLElement} */ (b).click());
 	await ruhig();
 	const r = await page.locator('#liveKarte').boundingBox();
 	if (!r) continue;

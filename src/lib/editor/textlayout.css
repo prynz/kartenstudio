@@ -36,3 +36,15 @@ body.neu.motiv-sternbild .tl-box { display: none; }
 .tl-text { fill: var(--c-ink); }
 .tl-s0 { stop-color: var(--c-surface); stop-opacity: 0; }
 .tl-s1 { stop-color: var(--c-surface); stop-opacity: .95; }
+.tl-route { fill: none; stroke: var(--c-accent); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Lauf-Angaben (lauf-felder.js) */
+.lf-box { margin-top: var(--s-3); padding: var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
+.lf-box[hidden] { display: none; }
+.lf-titel { font: 600 13px/1.3 var(--f-ui); color: var(--c-ink); margin-bottom: var(--s-2); }
+.lf-raster { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.lf-raster label { display: flex; flex-direction: column; gap: 4px; font: 500 12px/1.2 var(--f-ui); color: var(--c-muted); min-width: 0; }
+.lf-raster label.lf-breit { grid-column: 1 / -1; }
+.lf-raster input { width: 100%; min-width: 0; }
+.lf-tipp { margin: var(--s-2) 0 0; font: 400 12px/1.45 var(--f-ui); color: var(--c-muted); }
+.lf-tipp button { padding: 0; border: 0; background: none; color: var(--c-accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }

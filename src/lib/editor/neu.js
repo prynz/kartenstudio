@@ -174,6 +174,11 @@ export function textLayoutSetzen(S, key) {
 	if (S.textStil) for (const k of ['title', 'sub']) if (S.textStil[k]) S.textStil[k] = S.textStil[k].color ? { color: S.textStil[k].color } : undefined;
 	const st = liveStil(S.karte && S.karte.stil);
 	stilFarben(S, st.vorlage, st);
+	// Lauf-Layouts: Strecke steht in der Zahlenleiste → Untertitel „8,2 km“ wird zum Laufdatum, Koordinaten aus
+	if (/^tl-lauf/.test(key)) {
+		if (S.lay) S.lay.coords = false;
+		if (S.route && S.route.datum && /^\s*[\d.,]+\s*km\s*$/.test(S.sub.text || '')) S.sub.text = S.route.datum;
+	}
 }
 
 /** Kartenstil wählen (Bereich „Stil“) @param {any} S @param {string} id */

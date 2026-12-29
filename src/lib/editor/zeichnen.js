@@ -33,6 +33,7 @@ import { liveStil } from '../karte/live-stile.js';
 import { haloMass, haloSVG } from './pinhover.js';
 import { zierArt, zierVon, symbolSVG, linieH, linieKreis, titelTeilen, logoMalerSetzen } from '../themen/zier.js';
 import { fotoSVG } from './foto.js';
+import { laufMasse, laufSVG } from '../themen/lauf.js';
 import { karte2SVG, karte2ClipA } from './karte2.js';
 import { bildInfo, bildHref } from './bilder.js';
 
@@ -71,7 +72,10 @@ export function geo() {
     gapC = capC && (capT || capS) ? Math.round(S.bar.gap * 0.8) : 0,
     gapN = capN && (capT || capS || capC) ? Math.max(14, Math.round(S.bar.gap * 0.8)) : 0;
   const gapL = capL && (capT || capS || capC || capN) ? Math.max(16, Math.round(S.bar.gap * 0.9)) : 0;
-  const block = capU + capT + gap + capS + gapC + capC + gapN + capN + gapL + capL;
+  let block = capU + capT + gap + capS + gapC + capC + gapN + capN + gapL + capL;
+  // Lauf-Poster: große Zielzeit rechts braucht ihre Höhe, die Zahlenleiste eigenen Platz unter der Karte
+  const lm = L.lauf ? /** @type {{block?: number, leiste?: number}} */ (laufMasse(S, L)) : {};
+  if (lm.block) block = Math.max(block, lm.block);
   let himmelH = 0;
   let my,
     H,
@@ -127,10 +131,10 @@ export function geo() {
   }
   // Info-Leiste (Tabelle) unter der Karte
   let footY = 0, footH = 0;
-  if (L.foot === 'tabelle') {
-    footH = 132;
-    footY = my + MH + Math.max(56, p);
-    H = footY + footH + Math.max(48, p) + sw;
+  if (L.foot === 'tabelle' || lm.leiste) {
+    footH = lm.leiste || 132;
+    footY = my + MH + Math.max(lm.leiste ? 34 : 56, p);
+    H = footY + footH + Math.max(lm.leiste ? 40 : 48, p) + sw;
   }
   let y = top,
     yT = top,
@@ -1395,7 +1399,7 @@ export function buildSVG(forExport) {
   if (f.w > 0) o += `<rect id="rahmen" x="${f.w / 2}" y="${f.w / 2}" width="${(g.W - f.w).toFixed(1)}" height="${(g.H - f.w).toFixed(1)}" rx="${R}" ry="${R}" fill="none" stroke="${f.color}" stroke-width="${f.w}"/>`;
   const typo = g.L.kind === 'typo' || g.L.kind === 'steckbrief' || g.L.kind === 'kasten' || g.L.kind === 'cover' || g.L.kind === 'plakette';
   if (g.L.kind === 'typo') o += typoSVG(g);
-  o += steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + masseSVG(g) + schriftfeldSVG(g) + coverSVG(g) + plaketteSVG(g);
+  o += laufSVG(g) + steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + masseSVG(g) + schriftfeldSVG(g) + coverSVG(g) + plaketteSVG(g);
   // Ausrichtung (Text-Layouts „Ecke“): links/rechts mit festem Abstand zum Kartenrand, sonst mittig
   const ausr = g.L.ausr || 'mitte';
   const rand = g.L.buendig ? 0 : Math.max(56, g.p + 40);
@@ -1414,7 +1418,7 @@ export function buildSVG(forExport) {
       return;
     }
     // Lange Namen (z. B. „Rothenburg ob der Tauber“) automatisch verkleinern, damit sie ins Poster passen
-    const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * 0.66);
+    const fs = passendeGroesse(t.text, t.font, t.size, t.ls, ausr === 'mitte' ? g.W - 2 * (g.sw + Math.max(g.p, 24)) : MW * (g.L.lauf === 'zeit' && app.S.lauf && app.S.lauf.zeit ? 0.44 : g.L.lauf === 'leiste' ? 1 : 0.66));
     o += `<text id="${k === 'title' ? 'titel' : 'untertitel'}" x="${axLs(t.ls * fs / t.size).toFixed(2)}" y="${y.toFixed(2)}" text-anchor="${anker}" font-family="${t.font}" font-size="${+fs.toFixed(2)}" letter-spacing="${+(t.ls * fs / t.size).toFixed(2)}" ${k === 'title' && g.L.umriss ? `fill="none" stroke="${g.L.titelFarbe || t.color}" stroke-width="${Math.max(1.2, fs * 0.028).toFixed(2)}" stroke-linejoin="round"` : `fill="${(k === 'title' ? g.L.titelFarbe : g.L.subFarbe) || t.color}"`}${g.L.kontur ? ` stroke="${g.L.kontur}" stroke-width="${(fs * 0.08).toFixed(1)}" stroke-linejoin="round" paint-order="stroke"` : ''}>${esc(t.text)}</text>`;
   });
   // Kräftiger Balken direkt unter der Karte (Text-Layout „Mit Balken“), in Schriftfarbe
@@ -1436,7 +1440,9 @@ export function buildSVG(forExport) {
   if (!typo) o += zierTextSVG(g, ax, ausr);
   if (!typo && g.L.rule && g.zArt !== 'trenner' && app.S.title.on && app.S.title.text && app.S.sub.on && app.S.sub.text) {
     const yr = (g.yT + (g.yS - app.S.sub.size * CAP[app.S.sub.font])) / 2;
-    o += `<line id="zierlinie" x1="${(g.W / 2 - 70).toFixed(1)}" x2="${(g.W / 2 + 70).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="2.5" stroke-linecap="round"/>`;
+    // „Mit Strich“: längere, feinere Linie (fast so breit wie der gesperrte Titel)
+    const hw = g.L.koordDezimal ? 150 : 70;
+    o += `<line id="zierlinie" x1="${(g.W / 2 - hw).toFixed(1)}" x2="${(g.W / 2 + hw).toFixed(1)}" y1="${yr.toFixed(1)}" y2="${yr.toFixed(1)}" stroke="${app.S.title.color}" stroke-width="${g.L.koordDezimal ? 1.6 : 2.5}" stroke-linecap="round"/>`;
   }
   if (!typo && g.L.coords && app.DATA && app.S.motif !== 'sternbild') o += `<text id="koordinaten" x="${axLs(3).toFixed(2)}" y="${g.yC.toFixed(2)}" text-anchor="${anker}" font-family="SgMD" font-size="${g.cSize}" letter-spacing="${g.L.koordKurz ? 1.5 : g.L.koordFarbe ? 4 : 3}" fill="${g.L.koordFarbe || app.S.sub.color}" fill-opacity="${g.L.koordKurz || g.L.koordDezimal ? 0.6 : 0.85}">${esc(coordText(g.L.koordDezimal ? 'dez' : g.L.koordKurz))}</text>`;
   if (!typo && g.lZeilen.length) {

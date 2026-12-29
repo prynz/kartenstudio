@@ -22,7 +22,7 @@ const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 /**
  * Punkte aus einer GPS-Datei lesen.
  * @param {string} text
- * @returns {{pts:number[][], name:string}}
+ * @returns {{pts:number[][], name:string, zeiten?:number[]}} zeiten = Zeitstempel je Punkt (ms), falls die Datei welche hat
  */
 export function parseTrack(text) {
 	const t = text.trim();
@@ -56,14 +56,82 @@ export function parseTrack(text) {
 	const tp = [...doc.getElementsByTagName('Position')];
 	if (tp.length) {
 		const zahl = (/** @type {Element} */ n, /** @type {string} */ tag) => parseFloat(n.getElementsByTagName(tag)[0]?.textContent || '');
-		const pts = tp.map((n) => [zahl(n, 'LongitudeDegrees'), zahl(n, 'LatitudeDegrees')]).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-		return { pts, name: titel('Activity > Notes, Course > Name') };
+		const roh = tp.map((n) => {
+			const zt = n.parentElement && n.parentElement.getElementsByTagName('Time')[0];
+			return [zahl(n, 'LongitudeDegrees'), zahl(n, 'LatitudeDegrees'), zt ? Date.parse(zt.textContent || '') : NaN];
+		}).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+		return { pts: roh.map((p) => [p[0], p[1]]), zeiten: roh.map((p) => p[2]), name: titel('Activity > Notes, Course > Name') };
 	}
 	let nodes = [...doc.getElementsByTagName('trkpt')];
 	if (!nodes.length) nodes = [...doc.getElementsByTagName('rtept')];
-	const pts = nodes.map((n) => [parseFloat(n.getAttribute('lon') || ''), parseFloat(n.getAttribute('lat') || '')]).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+	const roh = nodes
+		.map((n) => {
+			const zt = n.getElementsByTagName('time')[0];
+			return [parseFloat(n.getAttribute('lon') || ''), parseFloat(n.getAttribute('lat') || ''), zt ? Date.parse(zt.textContent || '') : NaN];
+		})
+		.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
 	const nameEl = doc.querySelector('trk > name, rte > name, metadata > name');
-	return { pts, name: nameEl ? (nameEl.textContent || '').trim() : '' };
+	return { pts: roh.map((p) => [p[0], p[1]]), zeiten: roh.map((p) => p[2]), name: nameEl ? (nameEl.textContent || '').trim() : '' };
+}
+
+/** Abstand zweier Punkte in km @param {number[]} a @param {number[]} b */
+function kmZwischen(a, b) {
+	const dLat = ((b[1] - a[1]) * Math.PI) / 180,
+		dLon = ((b[0] - a[0]) * Math.PI) / 180;
+	const h = Math.sin(dLat / 2) ** 2 + Math.cos((a[1] * Math.PI) / 180) * Math.cos((b[1] * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+	return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Tempo je Kilometer aus den Zeitstempeln: Faktor für die Linienstärke (schneller = kräftiger, 0,55–1,6)
+ * und Gesamtzeit in Sekunden. Ohne brauchbare Zeiten null.
+ * @param {number[][]} pts @param {number[]|undefined} zeiten
+ * @returns {{tempo: number[], dauer: number, datum: string} | null}
+ */
+export function tempoJeKm(pts, zeiten) {
+	if (!zeiten || zeiten.length !== pts.length) return null;
+	const ok = zeiten.filter((t) => Number.isFinite(t));
+	if (ok.length < pts.length * 0.8) return null;
+	const t0 = ok[0],
+		t1 = ok[ok.length - 1];
+	if (!(t1 > t0)) return null;
+	/** @type {number[]} */
+	const sek = []; // Sekunden je Kilometer
+	let km = 0,
+		grenze = 1,
+		tLetzt = t0,
+		tVorher = t0;
+	for (let i = 1; i < pts.length; i++) {
+		const d = kmZwischen(pts[i - 1], pts[i]);
+		const t = Number.isFinite(zeiten[i]) ? zeiten[i] : tVorher;
+		while (km + d >= grenze && d > 0) {
+			const anteil = (grenze - km) / d;
+			const tg = tVorher + (t - tVorher) * anteil;
+			sek.push((tg - tLetzt) / 1000);
+			tLetzt = tg;
+			grenze++;
+		}
+		km += d;
+		tVorher = t;
+	}
+	const rest = km - (grenze - 1);
+	if (rest > 0.2) sek.push(((tVorher - tLetzt) / 1000) / rest);
+	if (!sek.length) return null;
+	const sortiert = [...sek].sort((a, b) => a - b);
+	const mitte = sortiert[Math.floor(sortiert.length / 2)] || 1;
+	// schneller als üblich (weniger Sekunden) → dicker; Spreizung bewusst kräftig, damit man es sieht
+	const tempo = sek.map((s) => +Math.min(1.8, Math.max(0.5, (mitte / Math.max(1, s)) ** 3)).toFixed(2));
+	const datum = new Date(t0).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+	return { tempo, dauer: Math.round((t1 - t0) / 1000), datum };
+}
+
+/** Sekunden → „3:27:41“ bzw. „47:12“ @param {number} s */
+export function zeitText(s) {
+	const h = Math.floor(s / 3600),
+		m = Math.floor((s % 3600) / 60),
+		x = Math.round(s % 60);
+	const zz = (/** @type {number} */ n) => String(n).padStart(2, '0');
+	return h ? `${h}:${zz(m)}:${zz(x)}` : `${m}:${zz(x)}`;
 }
 
 /** Länge in km (Haversine) @param {number[][]} pts */
@@ -179,21 +247,94 @@ export function routeSVG() {
 		const [s] = xy;
 		return `<circle id="route" cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="${(w * 1.7).toFixed(2)}" fill="${c}" stroke="#fff" stroke-width="${(w * 0.6).toFixed(2)}"/>`;
 	}
-	let o = `<path id="route" d="${d}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${(w * 1.9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-	o += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w.toFixed(2)}"${routeStrich(R, w)} stroke-linecap="round" stroke-linejoin="round"/>`;
+	const tempoAn = !!(R.dick && R.tempo && R.tempo.length);
+	const km = tempoAn || R.marken ? kmTeile(R.pts, xy) : null;
+	const wMax = tempoAn ? w * Math.max(...R.tempo) : w;
+	let o = '';
+	if (tempoAn && km) {
+		// je Kilometer eigene Stärke: schneller gelaufen = kräftiger (weißer Rand läuft mit)
+		const fk = (/** @type {number} */ i) => R.tempo[Math.min(i, R.tempo.length - 1)] || 1;
+		o += `<g id="route">` + km.teile.map((t, i) => `<path d="${t}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${(w * fk(i) + w * 0.9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</g>';
+		km.teile.forEach((t, i) => {
+			o += `<path class="route-km" d="${t}" fill="none" stroke="${c}" stroke-width="${(w * fk(i)).toFixed(2)}"${routeStrich(R, w)} stroke-linecap="round" stroke-linejoin="round"/>`;
+		});
+	} else o += `<path id="route" d="${d}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${(wMax * 1.9).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+	if (!(tempoAn && km)) o += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w.toFixed(2)}"${routeStrich(R, w)} stroke-linecap="round" stroke-linejoin="round"/>`;
+	if (R.marken && km) o += kmMarken(R, km.marken, w, c);
 	if (R.ends !== false) {
 		const [s, e] = [xy[0], xy[xy.length - 1]];
-		o += `<circle cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="${(w * 1.7).toFixed(2)}" fill="${c}" stroke="#fff" stroke-width="${(w * 0.6).toFixed(2)}"/>`;
-		o += `<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="${(w * 1.7).toFixed(2)}" fill="#fff" stroke="${c}" stroke-width="${(w * 0.9).toFixed(2)}"/>`;
+		o += `<circle class="route-start" cx="${s[0].toFixed(1)}" cy="${s[1].toFixed(1)}" r="${(w * 1.7).toFixed(2)}" fill="${c}" stroke="#fff" stroke-width="${(w * 0.6).toFixed(2)}"/>`;
+		o += zielFahne(e, w, c);
 	}
 	return o;
+}
+
+/**
+ * Route in Kilometer-Abschnitte teilen (Poster-Koordinaten) und die Lage jeder Kilometer-Grenze.
+ * @param {number[][]} pts lon/lat @param {number[][]} xy Poster-Koordinaten
+ */
+function kmTeile(pts, xy) {
+	/** @type {string[]} */
+	const teile = [];
+	/** @type {{x:number, y:number, km:number}[]} */
+	const marken = [];
+	let km = 0,
+		grenze = 1,
+		d = 'M' + xy[0][0].toFixed(1) + ' ' + xy[0][1].toFixed(1);
+	for (let i = 1; i < pts.length; i++) {
+		const s = kmZwischen(pts[i - 1], pts[i]);
+		while (s > 0 && km + s >= grenze) {
+			const a = (grenze - km) / s;
+			const x = xy[i - 1][0] + (xy[i][0] - xy[i - 1][0]) * a,
+				y = xy[i - 1][1] + (xy[i][1] - xy[i - 1][1]) * a;
+			d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+			teile.push(d);
+			marken.push({ x, y, km: grenze });
+			d = 'M' + x.toFixed(1) + ' ' + y.toFixed(1);
+			grenze++;
+		}
+		km += s;
+		d += 'L' + xy[i][0].toFixed(1) + ' ' + xy[i][1].toFixed(1);
+	}
+	if (d.includes('L')) teile.push(d);
+	return { teile, marken };
+}
+
+/** Kilometer-Marken: kleine Kreise mit Zahl; bei langen Strecken nur jeden 5./10. Kilometer */
+function kmMarken(/** @type {any} */ R, /** @type {{x:number, y:number, km:number}[]} */ marken, /** @type {number} */ w, /** @type {string} */ c) {
+	const gesamt = marken.length;
+	const schritt = gesamt <= 16 ? 1 : gesamt <= 60 ? 5 : 10;
+	const r = Math.max(w * 1.5, 7 / app.S.view.z);
+	let o = '<g class="route-marken">';
+	for (const m of marken) {
+		if (m.km % schritt) continue;
+		const zahl = String(m.km);
+		const fs = r * (zahl.length > 2 ? 0.82 : zahl.length > 1 ? 1 : 1.15);
+		o += `<circle cx="${m.x.toFixed(1)}" cy="${m.y.toFixed(1)}" r="${r.toFixed(2)}" fill="${c}" stroke="#fff" stroke-width="${(r * 0.22).toFixed(2)}"/>`;
+		o += `<text x="${m.x.toFixed(1)}" y="${(m.y + fs * 0.36).toFixed(2)}" text-anchor="middle" font-family="SgXB" font-size="${fs.toFixed(2)}" fill="#fff">${zahl}</text>`;
+	}
+	return o + '</g>';
+}
+
+/** Zielfahne (Karomuster) am Ende der Route @param {number[]} e @param {number} w @param {string} c */
+function zielFahne(e, w, c) {
+	const h = Math.max(w * 5, 22 / app.S.view.z),
+		b = h * 0.62,
+		q = b / 4,
+		x = e[0],
+		y = e[1];
+	let felder = '';
+	for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) if ((r + k) % 2 === 0) felder += `M${(x + k * q).toFixed(2)} ${(y - h + r * q).toFixed(2)}h${q.toFixed(2)}v${q.toFixed(2)}h${(-q).toFixed(2)}z`;
+	const st = (h * 0.07).toFixed(2);
+	return `<g class="route-ziel"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(w * 1.2).toFixed(2)}" fill="#fff" stroke="${c}" stroke-width="${(w * 0.7).toFixed(2)}"/><path d="M${x.toFixed(2)} ${y.toFixed(2)}V${(y - h).toFixed(2)}" stroke="${c}" stroke-width="${st}" stroke-linecap="round"/><rect x="${x.toFixed(2)}" y="${(y - h).toFixed(2)}" width="${b.toFixed(2)}" height="${(q * 2).toFixed(2)}" fill="#fff" stroke="${c}" stroke-width="${st}"/><path d="${felder}" fill="${c}"/></g>`;
 }
 
 /** Datei laden → Ausschnitt laden → Route setzen @param {File} file */
 async function loadFile(file) {
 	try {
 		if (file.size > 15e6) throw new Error('Datei zu groß');
-		const { pts: raw, name } = parseTrack(await file.text());
+		const { pts: raw, name, zeiten } = parseTrack(await file.text());
+		const lauf = tempoJeKm(raw, zeiten);
 		if (raw.length < 2) throw new Error('Keine Strecke gefunden – passend sind .gpx, .kml, .tcx oder .geojson');
 		const km = lengthKm(raw);
 		const pts = simplify(raw).map((p) => [+p[0].toFixed(5), +p[1].toFixed(5)]);
@@ -207,7 +348,11 @@ async function loadFile(file) {
 		if (!(await loadBounds(b, { maxW: 40000 }))) return;
 		change(() => {
 			const alt = app.S.route || {};
-			app.S.route = { pts, name: nm, km: +km.toFixed(2), c: alt.c || '#d64545', w: alt.w || 7, ends: alt.ends !== false, stil: alt.stil || 'voll' };
+			app.S.route = { pts, name: nm, km: +km.toFixed(2), c: alt.c || '#d64545', w: alt.w || 7, ends: alt.ends !== false, stil: alt.stil || 'voll', marken: !!alt.marken, dick: !!lauf && !(alt.tempo && alt.dick === false) };
+			if (lauf) Object.assign(app.S.route, { tempo: lauf.tempo, dauer: lauf.dauer, datum: lauf.datum });
+			// Lauf-Angaben übernehmen (nur, was noch leer ist)
+			const L = (app.S.lauf = { ...(app.S.lauf || {}) });
+			if (lauf && !L.zeit) L.zeit = zeitText(lauf.dauer);
 			app.S.motif = 'karte';
 			if (app.S.multi) app.S.multi.on = false;
 			app.S.title.text = nm.toUpperCase();
@@ -264,6 +409,8 @@ export function initRoute() {
 		});
 	};
 	$('routeEnds').addEventListener('change', (e) => change(() => (app.S.route = { ...app.S.route, ends: /** @type {HTMLInputElement} */ (e.target).checked })));
+	$('routeMarken').addEventListener('change', (e) => change(() => (app.S.route = { ...app.S.route, marken: /** @type {HTMLInputElement} */ (e.target).checked })));
+	$('routeTempo').addEventListener('change', (e) => change(() => (app.S.route = { ...app.S.route, dick: /** @type {HTMLInputElement} */ (e.target).checked })));
 	document.querySelectorAll('#routeStil button').forEach((b) =>
 		b.addEventListener('click', () => change(() => (app.S.route = { ...app.S.route, stil: /** @type {HTMLElement} */ (b).dataset.s })))
 	);
@@ -335,6 +482,14 @@ export function syncRoute() {
 	if (!R) return;
 	$('routeInfo').innerHTML = `<b>${esc(R.name)}</b> · ${km} km`;
 	/** @type {HTMLInputElement} */ ($('routeEnds')).checked = R.ends !== false;
+	/** @type {HTMLInputElement} */ ($('routeMarken')).checked = !!R.marken;
+	{
+		const t = /** @type {HTMLInputElement} */ ($('routeTempo'));
+		const geht = !!(R.tempo && R.tempo.length);
+		t.checked = geht && !!R.dick;
+		t.disabled = !geht;
+		/** @type {HTMLElement} */ (t.closest('label')).title = geht ? '' : 'Braucht eine GPS-Datei mit Zeitangaben (z. B. aus Strava, Garmin)';
+	}
 	document.querySelectorAll('#routeStil button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.s === (R.stil || 'voll')));
 	/** @type {HTMLInputElement} */ ($('routeW')).value = String(R.w || 7);
 	document.querySelectorAll('.rt-c').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.c === R.c));

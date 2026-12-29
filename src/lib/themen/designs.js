@@ -21,7 +21,7 @@
  *   fokusForm?: 'fleck'|'kreis'|'herz'|'raute', typoStil?: 'voll'|'umriss'|'schnitt', typoSchrift?: string, typoZeilen?: number,
  *   oben?: boolean, fadeFarbe?: string, titelFarbe?: string, subFarbe?: string, kontur?: string, himmel?: boolean|'album',
  *   bezirk?: boolean, absatz?: boolean, ohneSub?: boolean, koordFarbe?: string, koordKurz?: boolean,
- *   ausr?: 'mitte'|'links'|'rechts', ecke?: boolean, fadeVoll?: boolean, subLinien?: boolean, buendig?: boolean, balken?: number, koordDezimal?: boolean  // Text-Layouts des neuen Editors: Ausrichtung, weicher Schein nur in der Ecke
+ *   lauf?: 'leiste'|'zeit', ausr?: 'mitte'|'links'|'rechts', ecke?: boolean, fadeVoll?: boolean, subLinien?: boolean, buendig?: boolean, balken?: number, koordDezimal?: boolean  // Text-Layouts des neuen Editors: Ausrichtung, weicher Schein nur in der Ecke
  * }} Lay
  * @typedef {{
  *   name: string, desc: string,
@@ -83,6 +83,33 @@ export const DESIGNS = {
 		title: { size: 52, ls: 10, font: 'SgXB' },
 		sub: { size: 21, ls: 6, font: 'SgMD' },
 		gap: 18
+	},
+	// Lauf-Poster: Laufname oben links, Karte, darunter Balken mit Läufer:in und Zahlen (Strecke · Zeit · Startnummer)
+	'tl-lauf': {
+		name: 'Lauf: Zahlen unten', desc: 'Laufname oben, Karte mit Route, unten Balken mit Name, Strecke, Zeit und Startnummer.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 44 },
+		lay: { kind: 'top', textPad: 44, ausr: 'links', buendig: true, lauf: 'leiste' },
+		title: { size: 46, ls: 3, font: 'SgXB' },
+		sub: { size: 20, ls: 2, font: 'SgMD' },
+		gap: 16
+	},
+	// Lauf-Poster: Karte, darunter links Name/Lauf/Datum, rechts groß die Zielzeit
+	'tl-lauf-zeit': {
+		name: 'Lauf: große Zeit', desc: 'Karte mit Route, darunter links Name und Lauf, rechts groß die Zielzeit mit Strecke und Tempo.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 44 },
+		lay: { kind: 'below', textPad: 56, ausr: 'links', buendig: true, lauf: 'zeit' },
+		title: { size: 50, ls: 0, font: 'SgMD' },
+		sub: { size: 24, ls: 0, font: 'SgXB' },
+		gap: 20
+	},
+	// Weit gesperrter Titel auf der Karte, feine Linie darunter, Land + Koordinaten dezimal (nach Vorlage Lyon)
+	'tl-strich': {
+		name: 'Mit Strich', desc: 'Karte bis an den Rand, weit gesperrter Titel, feine Linie, darunter Land und Koordinaten.', nurNeu: true,
+		frame: { w: 0, r: 0, pad: 0 },
+		lay: { kind: 'over', fade: true, rule: true, coords: true, koordDezimal: true },
+		title: { size: 84, ls: 30, font: 'SgXB' },
+		sub: { size: 22, ls: 6, font: 'SgMD' },
+		gap: 30
 	},
 	'tl-oben': {
 		name: 'Oben auf der Karte', desc: 'Karte bis an den Rand, Text oben auf der Karte.', nurNeu: true,

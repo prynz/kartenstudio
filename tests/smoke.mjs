@@ -451,6 +451,31 @@ if (ONLINE)
 		ok(!!R2 && R2.pts.length === 6 && R2.km > 3, `GPS-Route geladen (${R2 ? R2.km : 0} km)`);
 		ok(await page.evaluate(() => !!document.querySelector('#liveKarte canvas')), 'Live-Karte bleibt aktiv');
 		await page.screenshot({ path: `${OUT}/neu-route-gpx.png` });
+		// Lauf-Poster: GPS-Datei mit Zeiten → Zielzeit, Tempo je Kilometer, Layout mit Zahlenleiste
+		let t = Date.parse('2026-09-07T09:00:00Z');
+		const lauf = [[11.405, 49.771], [11.41, 49.7735], [11.415, 49.776], [11.42, 49.7745], [11.428, 49.772], [11.43, 49.764], [11.418, 49.758], [11.41, 49.765], [11.405, 49.771]];
+		const gpx2 = `<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><name>Testlauf</name><trkseg>${lauf.map(([lo, la], i) => `<trkpt lat="${la}" lon="${lo}"><time>${new Date((t += i ? (i % 2 ? 150 : 260) * 1000 : 0)).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
+		await page.setInputFiles('#routeFile', { name: 'lauf.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx2) });
+		await page.waitForFunction(() => /TESTLAUF/.test(document.getElementById('poster')?.textContent || ''), null, { timeout: 30000 });
+		await page.waitForTimeout(1200);
+		const R3 = await page.evaluate(() => JSON.parse(localStorage.getItem('kartenstudio.entwurf.v1') || '{}')?.S || {});
+		ok(!!R3.route && Array.isArray(R3.route.tempo) && R3.route.tempo.length > 1 && !!R3.lauf && /^\d+:\d\d/.test(R3.lauf.zeit || ''), `Zeiten aus der GPS-Datei (Zeit ${R3.lauf && R3.lauf.zeit}, ${R3.route && R3.route.tempo ? R3.route.tempo.length : 0} km-Abschnitte)`);
+		await page.check('#routeMarken');
+		await page.waitForTimeout(300);
+		const teile = await page.evaluate(() => [document.querySelectorAll('#poster .route-marken circle').length, document.querySelectorAll('#poster .route-km').length, document.querySelectorAll('#poster .route-ziel').length]);
+		ok(teile[0] > 0 && teile[1] > 1 && teile[2] > 0, `Kilometer-Marken, Tempo-Abschnitte und Zielfahne im Poster (${teile.join('/')})`);
+		await page.evaluate(() => /** @type {any} */ (window).__bereich('layout'));
+		await page.click('[data-tl="tl-lauf"]');
+		await page.waitForSelector('#lfBox:not([hidden])', { timeout: 5000 });
+		await page.fill('[data-lf="laeufer"]', 'Anna Test');
+		await page.fill('[data-lf="nr"]', '42');
+		await page.waitForTimeout(400);
+		const txt = (await page.textContent('#poster #lauf')) || '';
+		ok(/ANNA TEST/.test(txt) && /#42/.test(txt) && /km/.test(txt), `Zahlenleiste: ${txt.replace(/\s+/g, ' ').trim()}`);
+		await page.click('[data-tl="tl-lauf-zeit"]');
+		await page.waitForTimeout(400);
+		ok(!!(await page.$('#poster .lauf-zeit')), 'Layout „große Zeit“ zeigt die Zielzeit');
+		await page.screenshot({ path: `${OUT}/neu-lauf.png` });
 	});
 
 if (ONLINE)
@@ -616,6 +641,23 @@ await run('Neuer Editor: Offline-Beispiel (Ziehen, Rückgängig, Format, PDF, Te
 	await page.click('#undo');
 	await page.waitForTimeout(600);
 	ok(await page.$eval('#nsBox [data-ls="stadtplan"]', (b) => b.classList.contains('on')), 'Rückgängig stellt den Stil „Stadtplan“ wieder her');
+	// Länderfarben: Kontinent-Chips + Suche
+	{
+		const sichtbar = () => page.$$eval('#nsGez [data-kat="flagge"] [data-ls]', (b) => b.filter((x) => !(/** @type {HTMLElement} */ (x).hidden)).map((x) => /** @type {HTMLElement} */ (x).dataset.ls));
+		const beliebt = await sichtbar();
+		await page.click('#nsGez [data-kont-wahl="afrika"]');
+		const afrika = await sichtbar();
+		await page.fill('#nsGez .ns-land-suche input', 'itali');
+		const such = await sichtbar();
+		await page.click('#nsBox [data-ls="flaggeIT"]');
+		await page.waitForTimeout(500);
+		const bild = await page.$eval('#nsBox [data-ls="flaggeIT"] img', (i) => /** @type {HTMLImageElement} */ (i).naturalWidth).catch(() => 0);
+		ok(beliebt.includes('flaggeDE') && beliebt.length === 6 && afrika.length > 40 && afrika.includes('flaggeKE') && such.join() === 'flaggeIT' && bild > 0, `Länderfarben: Beliebt ${beliebt.length}, Afrika ${afrika.length}, Suche „itali“ → ${such.join()}, Vorschaubild ${bild} px`);
+		ok(await page.evaluate(() => document.getElementById('liveKarte')?.style.background.includes('255, 255, 255') || false), 'Stil Italien gewählt (weißes Papier)');
+		await page.click('#undo');
+		await page.waitForTimeout(400);
+		await page.fill('#nsGez .ns-land-suche input', '');
+	}
 	// Format: das ganze Poster bekommt das Seitenverhältnis der Druckgröße
 	const verh = () => page.evaluate(() => { const v = document.getElementById('poster').getAttribute('viewBox').split(' ').map(Number); return v[3] / v[2]; });
 	await page.click('#wzSteps button[data-step="ort"]');
@@ -804,7 +846,7 @@ await run('Neuer Editor: Text-Layouts', { viewport: { width: 1440, height: 900 }
 	await page.waitForSelector('#landing', { state: 'hidden', timeout: 30000 });
 	await page.click('#wzSteps button[data-step="text"]');
 	await page.waitForSelector('#wzLayout [data-tl]', { state: 'visible', timeout: 10000 });
-	ok((await page.$$('#wzLayout [data-tl]')).length === 10, '10 Text-Layouts zur Auswahl');
+	{ const n = (await page.$$('#wzLayout [data-tl]')).length; ok(n === 13, `${n} Text-Layouts zur Auswahl (13 erwartet)`); }
 	ok(await page.$eval('#wzLayout [data-tl="stadtplan"]', (b) => b.classList.contains('on')), 'Standard: Text darunter');
 	await page.click('#wzLayout [data-tl="tl-ecke-or"]');
 	await page.waitForTimeout(700);

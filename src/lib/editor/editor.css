@@ -1223,6 +1223,16 @@ body.neu [data-dice]{display:none!important}
 .ns-cards .wz-card{display:block}
 .ns-cards .wz-card .th{aspect-ratio:1/1;min-height:0}
 .ns-cards .wz-card{aspect-ratio:auto;height:auto}
+/* Länderfarben: Kontinent-Chips + Suche */
+.ns-laender{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.ns-kont{display:flex;flex-wrap:wrap;gap:6px}
+.ns-kont button{padding:5px 11px;border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-ink);font:500 12.5px/1.2 var(--f-ui);cursor:pointer}
+.ns-kont button:hover{border-color:var(--c-line-2)}
+.ns-kont button.on{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-surface)}
+.ns-land-suche input{width:100%;padding:8px 12px;border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface);color:var(--c-ink);font:14px var(--f-ui)}
+.ns-land-suche input:focus{outline:2px solid var(--c-primary-soft);border-color:var(--c-primary)}
+.ns-cards .wz-card[hidden]{display:none}
+.ns-land-leer{margin:4px 0 8px;font-size:13px;color:var(--c-muted)}
 
 /* Acrylglas: glänzende Platte mit Lichtreflex und Abstand zur Wand */
 .mk-acryl .mk-paper{position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 1.6cqh 3.2cqh rgba(0,0,0,.28)}

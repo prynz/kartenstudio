@@ -7,6 +7,7 @@
 // Dazu das Extra „Höhenlinien“ (aus einem freien Höhenmodell im Browser berechnet).
 import { KONFIG } from '../konfig.js';
 import { asset } from '$app/paths';
+import { flaggenStile, kontinentVon } from './flaggen.js';
 import { stadtplanStil, STADTPLAN, STRASSEN_QUELLEN, HAUS_QUELLEN, kartenQuelle, feinerQuelle, DICHTE } from './stadtplan-stil.js';
 
 const NAVY = '#262c3a';
@@ -14,7 +15,7 @@ const NAVY = '#262c3a';
 /**
  * @typedef {{ id: string, name: string, desc: string, art: 'gezeichnet'|'landkarte', vorlage: string,
  *   archiv: string, farben?: import('./stadtplan-stil.js').Farben, url?: string, luftbild?: boolean, hoehe?: string,
- *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string, raster?: string, folie?: string[] }} LiveStil
+ *   hausRand?: string, papier?: string, schrift?: string, vignette?: string, verlauf?: string[], kartenRahmen?: string, abblenden?: string, gruppe?: string, raster?: string, folie?: string[], kontinent?: string, beliebt?: boolean }} LiveStil
  */
 
 /** Kategorien der gezeichneten Stile (Reihenfolge = Anzeige im Editor) */
@@ -24,6 +25,7 @@ export const STIL_KATEGORIEN = [
 	{ id: 'folie', name: 'Metallic-Folie', satz: 'Straßen, Wasser und Schrift in echter Gold- oder Silberfolie auf festem Karton – glänzt je nach Licht. Schon jetzt gestalten und ansehen, bestellbar bald.', bald: true },
 	{ id: 'natur', name: 'Erdtöne & Natur', satz: 'Warme, ruhige Farben aus der Natur – Terrakotta, Salbei, Mokka.' },
 	{ id: 'farbig', name: 'Farbig & verspielt', satz: 'Kräftige oder zarte Farben mit Charakter.' },
+	{ id: 'flagge', name: 'Länderfarben', satz: 'Genau die Farben der Nationalflagge – für Heimatliebe, Auswanderer und Fans.' },
 	{ id: 'effekte', name: 'Verläufe & Effekte', satz: 'Farbverläufe, Kreide, Blaudruck – besondere Looks.' },
 	{ id: 'topo', name: 'Topografie', satz: 'Höhenlinien als Motiv – für Berge, Seen und Wanderorte.' }
 ];
@@ -156,6 +158,11 @@ export const LIVE_STILE = [
 		id: 'bordeaux', gruppe: 'farbig', name: 'Bordeaux', desc: 'Weinrotes Land, Straßen und Wasser in Weiß – ruhig, grafisch und edel.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#ffffff', schrift: '#111111',
 		farben: { bg: '#7b3a48', gruen: null, wasser: '#ffffff', wasserRand: null, fluss: '#ffffff', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f7eef0', weg: '#e9d6da', bahn: '#e3cdd2', grenze: '#e9d6da', hoehe: 'rgba(255,255,255,.3)', b: { haupt: 1.1, mittel: 1, neben: 1.15, weg: 1.1 } }
 	},
+	// nach Vorlage Lauf-Poster (Minsk): kühles Graublau, dunkle Schiefer-Straßen – ruhige Bühne für eine rote Route
+	{
+		id: 'asphalt', gruppe: 'hell', name: 'Asphalt', desc: 'Kühles Graublau mit dunklen Schiefer-Straßen – ruhig und sportlich, perfekt für eine rote Laufroute.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3f4f6', schrift: '#16181d',
+		farben: { bg: '#c9cdd6', gruen: '#bfc5ce', wasser: '#5d6677', wasserRand: '#4c5464', fluss: '#5d6677', haus: '#bcc1cb', hausRand: '#aab0bb', haupt: '#3b404b', mittel: '#4a505c', neben: '#6c7280', weg: '#8c919c', bahn: '#7b808b', grenze: '#6c7280', hoehe: 'rgba(60,65,75,.3)', b: { haupt: 1.15, mittel: 1.1, neben: 1.05 } }
+	},
 	{
 		id: 'kontrast', gruppe: 'nacht', name: 'Kontrast', desc: 'Breite weiße Straßen auf Schwarz – grafisch und plakativ, Route in Pink setzt Akzente.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#121212', schrift: '#ffffff',
 		farben: { bg: '#121212', gruen: null, wasser: '#262626', wasserRand: '#5a5a5a', fluss: '#5a5a5a', haus: null, hausRand: null, haupt: '#ffffff', mittel: '#ffffff', neben: '#f2f2f2', weg: '#bdbdbd', bahn: '#8a8a8a', grenze: '#6a6a6a', hoehe: 'rgba(255,255,255,.25)', b: { haupt: 1.8, neben: 1.9, weg: 1.3 } }
@@ -191,6 +198,11 @@ export const LIVE_STILE = [
 	{
 		id: 'ocker', gruppe: 'natur', name: 'Ocker', desc: 'Senfgelbes Ocker mit dunkelbraunen Straßen und petrolfarbenem Wasser – warm, kräftig, im Stil der 70er.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f4ead6', schrift: '#7a5418',
 		farben: { bg: '#d9a441', gruen: '#cf9b3c', wasser: '#2f4a48', fluss: '#2f4a48', haus: '#cf9a3a', hausRand: '#c18c31', haupt: '#3a2a18', mittel: '#4a3720', neben: '#6e5430', weg: '#a57d3a', bahn: '#6e5430', grenze: '#6e5430', hoehe: 'rgba(58,42,24,.3)', b: { haupt: 1.05, neben: 0.9, weg: 1, haus: 0.5 } }
+	},
+	// nach Vorlage Lyon-Poster: helles Creme, Straßen in Violett bis Graublau, Flüsse sonnengelb
+	{
+		id: 'fliedergold', gruppe: 'farbig', name: 'Flieder & Gold', desc: 'Helles Creme, feine Straßen in Violett und Graublau, Flüsse in sonnigem Gelb – leicht und elegant.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f6f3ea', schrift: '#3a2a78',
+		farben: { bg: '#f6f3ea', gruen: '#f0ede3', wasser: '#f1d98b', wasserRand: '#e6c76a', fluss: '#ecd07c', haus: '#e9e6de', hausRand: '#d8d4cb', haupt: '#4a3d92', mittel: '#6357a8', neben: '#7d84a8', weg: '#aeb3c6', bahn: '#8c7fc0', grenze: '#8c7fc0', hoehe: 'rgba(58,42,120,.25)', b: { haupt: 0.85, mittel: 0.9, neben: 0.85, weg: 0.9 } }
 	},
 	{
 		id: 'lavendel', gruppe: 'farbig', name: 'Lavendel', desc: 'Zartes Lavendel mit tiefvioletten Straßen und hellem Wasser – verträumt und frisch.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#f3f0f9', schrift: '#3e2f6b',
@@ -244,6 +256,36 @@ export const LIVE_STILE = [
 		folie: ['bg', 'hoehe'],
 		farben: { bg: '#c8a14f', gruen: null, wasser: '#14223b', fluss: '#14223b', haus: null, hausRand: null, haupt: '#14223b', mittel: '#14223b', neben: '#1d2b47', weg: '#2c3a57', bahn: '#14223b', grenze: '#14223b', hoehe: '#c8a14f', b: { haupt: 1.1, mittel: 1, neben: 0.85, weg: 0.8 } }
 	},
+	// ---------- Länderfarben: nur die offiziellen Flaggenfarben (+ hellere/dunklere Stufen davon) ----------
+	// Quellen: DE Bundesregierung 2020 (Schwarz #000000, Rot #FF0000, Gold #FFCC00) · HU MSZ 1361:2009 (#CE2939, #477050)
+	// FR Gestaltungssystem des Staates (#000091, #E1000F) · ES Real Decreto 441/1981, CIELAB → sRGB (#AD1519, #FABD00)
+	// SE Förordning 1983:826, NCS 4055-R95B / 0580-Y10R → übliche Bildschirmwerte (#006AA7, #FECC02)
+	// JP Gesetz 1999 nennt nur „tiefes Rot“ → übliche Bildschirmfarbe #BC002D (≈ Pantone 193 C)
+	// Nur zwei Flaggenfarben (Japan): Rot für das Auffällige, Grautöne + zarte Rot-Stufen für den Rest
+	{
+		id: 'flaggeDE', gruppe: 'flagge', name: 'Deutschland', desc: 'Schwarz, Rot, Gold – goldene Straßen auf Schwarz, Wasser in Rot.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#000000', schrift: '#FFCC00',
+		farben: { bg: '#000000', gruen: '#141100', wasser: '#FF0000', wasserRand: '#FF0000', fluss: '#FF0000', haus: null, hausRand: '#3d3100', haupt: '#FFCC00', mittel: '#FFCC00', neben: '#b38f00', weg: '#5c4a00', bahn: '#FF0000', grenze: '#FF0000', hoehe: 'rgba(255,204,0,.25)', b: { haupt: 1.2, mittel: 1.1, haus: 0.6 } }
+	},
+	{
+		id: 'flaggeHU', gruppe: 'flagge', name: 'Ungarn', desc: 'Rot, Weiß, Grün – rote Straßen auf Weiß, Wasser und Parks in Grün.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#FFFFFF', schrift: '#CE2939',
+		farben: { bg: '#FFFFFF', gruen: '#dae2dc', wasser: '#477050', wasserRand: '#477050', fluss: '#477050', haus: '#f5f7f5', hausRand: '#c8d4cb', haupt: '#CE2939', mittel: '#CE2939', neben: '#477050', weg: '#a3b8a8', bahn: '#477050', grenze: '#477050', hoehe: 'rgba(71,112,80,.3)', b: { haupt: 1.15, mittel: 1.05, neben: 0.9 } }
+	},
+	{
+		id: 'flaggeFR', gruppe: 'flagge', name: 'Frankreich', desc: 'Blau, Weiß, Rot – blaue Straßen auf Weiß, Hauptstraßen und Wasser in Rot.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#FFFFFF', schrift: '#000091',
+		farben: { bg: '#FFFFFF', gruen: '#ececf6', wasser: '#000091', wasserRand: '#000091', fluss: '#000091', haus: '#f6f6fb', hausRand: '#cfcfe6', haupt: '#E1000F', mittel: '#000091', neben: '#000091', weg: '#8c8cc8', bahn: '#E1000F', grenze: '#E1000F', hoehe: 'rgba(0,0,145,.3)', b: { haupt: 1.2, mittel: 1, neben: 0.8 } }
+	},
+	{
+		id: 'flaggeES', gruppe: 'flagge', name: 'Spanien', desc: 'Rot und Gelb – rote Straßen auf sonnigem Gelb, Wasser in Rot.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#FABD00', schrift: '#AD1519',
+		farben: { bg: '#FABD00', gruen: '#f0b000', wasser: '#AD1519', wasserRand: '#AD1519', fluss: '#AD1519', haus: '#f3b400', hausRand: '#d99a00', haupt: '#AD1519', mittel: '#AD1519', neben: '#c0450f', weg: '#de8a06', bahn: '#AD1519', grenze: '#AD1519', hoehe: 'rgba(173,21,25,.3)', b: { haupt: 1.2, mittel: 1.05, neben: 0.9 } }
+	},
+	{
+		id: 'flaggeSE', gruppe: 'flagge', name: 'Schweden', desc: 'Blau und Gelb – gelbe Straßen auf Schwedenblau, Wasser in tieferem Blau.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#006AA7', schrift: '#FECC02',
+		farben: { bg: '#006AA7', gruen: '#0a6299', wasser: '#004b78', wasserRand: '#004b78', fluss: '#004b78', haus: null, hausRand: '#2b84b8', haupt: '#FECC02', mittel: '#FECC02', neben: '#bfb43a', weg: '#4f93a8', bahn: '#FECC02', grenze: '#FECC02', hoehe: 'rgba(254,204,2,.3)', b: { haupt: 1.2, mittel: 1.05, neben: 0.9 } }
+	},
+	{
+		id: 'flaggeJP', gruppe: 'flagge', name: 'Japan', desc: 'Rot und Weiß – rote Hauptstraßen auf Weiß, der Rest in ruhigem Grau, Wasser zart gerötet.', art: 'gezeichnet', vorlage: 'stadtplan', archiv: '', papier: '#FFFFFF', schrift: '#BC002D',
+		farben: { bg: '#FFFFFF', gruen: '#f2eeee', wasser: '#f6dde2', wasserRand: '#e7a3b0', fluss: '#e7a3b0', haus: '#f3f2f2', hausRand: '#d9d6d6', haupt: '#BC002D', mittel: '#BC002D', neben: '#8f8a8b', weg: '#c9c4c5', bahn: '#6e6869', grenze: '#BC002D', hoehe: 'rgba(188,0,45,.25)', b: { haupt: 1.25, mittel: 1.05, neben: 0.85 } }
+	},
 	// ---------- Topografie: Höhenlinien sind das Motiv, Straßen nur angedeutet ----------
 	{
 		id: 'topoNacht', gruppe: 'topo', name: 'Topografie Nacht', desc: 'Helle Höhenlinien auf Schwarz, Hauptstraßen in mattem Gold – wie eine Reliefkarte bei Nacht.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0d0f12', schrift: '#f1ede4',
@@ -267,6 +309,13 @@ export const LIVE_STILE = [
 	{ id: 'farbig', name: 'Farbig', desc: 'Kräftige Farben für Straßen, Wasser und Grün – fröhlich und lebendig.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'bright', url: 'bright', hoehe: 'rgba(140,110,70,.45)' },
 	{ id: 'luftbild', name: 'Luftbild (Bayern)', desc: 'Amtliches Luftbild, 40 cm genau – bisher nur in Bayern verfügbar.', art: 'landkarte', vorlage: 'stadtplan', archiv: 'satellit', url: 'liberty', luftbild: true, hoehe: 'rgba(255,255,255,.4)' }
 ];
+
+// Länderfarben: von Hand abgestimmte Länder zuerst („Beliebt“), dann alle übrigen automatisch aus den Flaggenfarben
+for (const s of LIVE_STILE) if (s.gruppe === 'flagge') Object.assign(s, { beliebt: true, kontinent: kontinentVon(s.id.slice(6)) });
+LIVE_STILE.push(...flaggenStile(new Set(LIVE_STILE.map((s) => s.id))));
+
+/** Anzahl der Kartenstile ohne die Länderfarben (für Texte wie „60 Kartenstile“) */
+export const STIL_ANZAHL = LIVE_STILE.filter((s) => s.gruppe !== 'flagge').length;
 
 /** Stil nach Schlüssel (unbekannt → Stadtplan) @param {string} [id] */
 export const liveStil = (id) => LIVE_STILE.find((s) => s.id === id) || LIVE_STILE[0];
