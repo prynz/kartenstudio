@@ -12,7 +12,6 @@ import { ebenenSync } from './ebenen.js';
 import { ansichtenSync } from './ansichten.js';
 import { folieSync } from './folie.js';
 import { leinwandSync } from './leinwand.js';
-import { istNeu } from './modus.js';
 
 /**
  * Größe der Vorschaufläche merken (ResizeObserver), statt sie bei jedem Zeichnen abzufragen –
@@ -44,9 +43,9 @@ export function zoom() {
   const padX = narrow ? 32 : 80,
     padY = narrow ? (dock ? 78 : 26) : dock ? 136 : 150; // PC: unten Platz für die Werkzeuge am Poster
   // Neuer Editor: Platz für die Größenangabe unten/rechts (beidseitig, damit das Poster mittig bleibt)
-  const mass = istNeu() && app.S.print && !B.contains('mk-on') ? (narrow ? 44 : 64) : 0;
+  const mass = app.S.print && !B.contains('mk-on') ? (narrow ? 44 : 64) : 0;
   // Ansichten-Leiste: PC rechts, Handy unten (beidseitig Platz, damit das Poster mittig bleibt)
-  const leiste = istNeu() && !!app.S.print && B.contains('wiz-on') && !B.contains('mk-on');
+  const leiste = !!app.S.print && B.contains('wiz-on') && !B.contains('mk-on');
   const lx = leiste && !narrow ? 150 : 0,
     ly = leiste && narrow ? 100 : 0;
   const base = Math.max(narrow ? 60 : 240, Math.min(F.w - padX - mass - lx, (F.h - padY - mass - ly) * g.W / g.H));

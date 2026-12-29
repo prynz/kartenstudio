@@ -18,7 +18,6 @@
 	import { cubicInOut } from 'svelte/easing';
 	import { updateHinweis } from '#lib/update.js';
 	import { messungStarten } from '#lib/messung.js';
-	import { istNeu } from '#lib/editor/modus.js';
 	import { startseiteBewegung, gleiten } from '#lib/startseite/bewegung.ts';
 	import { resolve, asset } from '$app/paths';
 	import { PREISE, FESTPREISE, fmt } from '#lib/shop/preise.js';
@@ -837,13 +836,13 @@
 			if (!navigator.webdriver && Date.now() - zuletzt > AKTION_PAUSE) aktionUhr = setTimeout(aktionPruefen, 14000);
 		} catch (e) {}
 		// Neuer Editor (Standard) oder alter Editor (…/#alt)
-		document.body.classList.toggle('neu', istNeu());
+		document.body.classList.add('neu');
 		let bereit = false;
 		let laedt: Promise<void> | null = null;
 		let warteKlick: HTMLElement | null = null;
 		// Beispiel-Streifen sofort zeichnen – braucht keinen Editor-Code (alter Editor: macht das die Galerie)
 		const streifen = document.getElementById('bspStrip');
-		if (streifen && istNeu() && !streifen.childElementCount) streifen.innerHTML = streifenHTML();
+		if (streifen && !streifen.childElementCount) streifen.innerHTML = streifenHTML();
 		// Editor erst laden, wenn jemand etwas will: Taste, Fokus (z. B. Suchfeld) oder Antippen eines Bedienelements.
 		// NICHT beim bloßen Scrollen/Wischen – das Laden blockiert das Handy sonst mitten im Scrollen.
 		const EREIGNISSE = ['keydown'];
@@ -963,7 +962,6 @@
 <div class="wz-unten">
 <button type="button" class="wz-rail" data-bsp-open data-tip="Beispiele" aria-label="Beispiele ansehen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></button>
 <button type="button" class="wz-rail" data-adv-open data-tip="Alle Einstellungen" aria-label="Alle Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-<button type="button" class="wz-rail" id="railTour" data-tip="Rundgang" aria-label="Rundgang starten"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></button>
 <button type="button" class="wz-rail" id="railHilfe" data-tip="Hilfe" aria-label="Hilfe-Chat öffnen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.4v.4"/><circle cx="12" cy="16.6" r=".4" fill="currentColor"/></svg></button>
 </div>
 </nav>
@@ -984,7 +982,6 @@
 </div>
 <div class="oa-akt">
 <button type="button" id="wzPick"><span class="oa-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span><b>Auf der Landkarte wählen</b><small>Ausschnitt genau festlegen</small></button>
-<button type="button" id="wzWider"><span class="oa-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg></span><b>Größere Gegend laden</b><small>Inseln, Seen, Regionen bis 40 km</small></button>
 </div>
 <div id="oaDetails">
 <div class="lab">Kartendetails</div>
@@ -1071,65 +1068,6 @@
 <label class="tog wz-tog fx-tog"><input type="checkbox" id="nsHoehen"><span>Höhenlinien<small>Berge und Täler als feine Linien – schön bei Wander- und Bergorten</small></span></label>
 </div>
 </div>
-<div class="fav-box" id="favBox" hidden><div class="lab">Deine Favoriten <i id="favN"></i><button type="button" class="wz-link fav-cmp" id="favCmp" hidden>Vergleichen ›</button></div><div class="fav-grid" id="favGrid"></div></div>
-<div class="lab">Art des Posters</div>
-<div class="tabs2 wz-mode wz-mode3" id="wzMode"><button data-m="art">Gezeichnet</button><button data-m="std">Landkarte</button><button data-m="sterne">Sternenhimmel</button><button data-m="koord">Koordinaten</button><button data-m="wolke">Wortwolke</button></div>
-<div class="lab wz-farblab" id="wzFarbLab">Farbstil</div>
-<div class="wz-kat" id="wzStilKat" role="tablist" aria-label="Gruppen der Farbstile"></div>
-<div class="wz-cards kurz" id="wzStyles"></div>
-<div class="wz-cards wz-bases hidden" id="wzBases"></div>
-<div class="wz-koord hidden" id="wzKoord">
-<p class="wz-hint">Große Koordinaten, der Ortsname und dein eigener Text – ganz ohne Karte. Den Ortsnamen änderst du im Schritt „Text“.</p>
-<label class="wz-field"><span>Dein Text <i>optional</i></span><textarea id="koordText" class="inp" rows="5" maxlength="600" placeholder="Eine kleine Geschichte zu diesem Ort …"></textarea></label>
-<div class="lab">Ausrichtung</div>
-<div class="wz-chips" id="koordAlign"><button type="button" data-a="links">Linksbündig</button><button type="button" data-a="mitte">Zentriert</button></div>
-</div>
-<div class="wz-wolke hidden" id="wzWolke">
-<p class="wz-hint">Namen, Daten und Wörter füllen eine Form. Wichtige Wörter mit <b>*</b> markieren – sie werden groß.</p>
-<label class="wz-field"><span>Wörter (mit Komma getrennt)</span><textarea id="wolkeText" class="inp" rows="4" maxlength="800" placeholder="Emil*, 11.02.2025*, Mama, Papa, Liebe …"></textarea></label>
-<div class="lab">Form</div>
-<div class="wz-chips" id="wolkeForm"></div>
-<label class="tog wz-tog"><input type="checkbox" id="wolkeSchrift"><span>Schreibschrift untermischen</span></label>
-</div>
-<div class="wz-sky hidden" id="wzSky">
-<p class="wz-hint">So stand der Himmel über <b id="skyPlace">deinem Ort</b> – aus echten Sterndaten berechnet.</p>
-<div class="wz-row2"><label class="wz-field"><span>Datum</span><input id="skyDate" class="inp" type="date"></label>
-<label class="wz-field"><span>Uhrzeit</span><input id="skyTime" class="inp" type="time" step="300"></label></div>
-<div class="lab">Himmelsfarbe</div>
-<div class="mk-sw" id="skyThemes"></div>
-<div class="lab">Anzeigen</div>
-<label class="tog wz-tog"><input type="checkbox" id="skyLines"><span>Sternbilder verbinden</span></label>
-<label class="tog wz-tog"><input type="checkbox" id="skyNames"><span>Namen der Sternbilder</span></label>
-<label class="tog wz-tog"><input type="checkbox" id="skyMw"><span>Milchstraße</span></label>
-<label class="tog wz-tog"><input type="checkbox" id="skyGrid"><span>Gitternetz &amp; Himmelsrichtungen</span></label>
-<label class="tog wz-tog"><input type="checkbox" id="skyReal"><span>Echte Sternfarben</span></label>
-</div>
-</section>
-<section class="wz-pane" data-step="design">
-<h3>Design</h3>
-<div class="wz-kat" id="wzDesignKat" role="tablist" aria-label="Gruppen der Designs"></div>
-<div class="wz-cards wz-designs kurz" id="wzDesigns"></div>
-<div class="hidden" id="wzFokus"><div class="lab">Fokus anpassen</div>
-<div class="wz-sublab">Form</div><div class="wz-chips" id="wzFokusForm"><button type="button" data-v="fleck">Fleck</button><button type="button" data-v="kreis">Kreis</button><button type="button" data-v="herz">Herz</button><button type="button" data-v="raute">Raute</button></div>
-<div class="wz-sublab">Farbe</div><div class="wz-chips wz-farben" id="wzFokusFarben"><button type="button" data-c="" title="Wie der Stil">Stil</button><button type="button" data-c="#cf2e2e" style="--c:#cf2e2e" aria-label="Rot"></button><button type="button" data-c="#262c3a" style="--c:#262c3a" aria-label="Navy"></button><button type="button" data-c="#d8a93b" style="--c:#d8a93b" aria-label="Gold"></button><button type="button" data-c="#2440d8" style="--c:#2440d8" aria-label="Blau"></button><button type="button" data-c="#2f8f5b" style="--c:#2f8f5b" aria-label="Grün"></button><button type="button" data-c="#f08aa8" style="--c:#f08aa8" aria-label="Rosa"></button><label class="wz-eigen" title="Eigene Farbe"><input type="color" id="wzFokusEigen" aria-label="Eigene Farbe für den Fokus"></label></div>
-<div class="row wz-kipp"><span class="k">Größe</span><input type="range" id="wzFokusGr" min="0.12" max="0.5" step="0.01" aria-label="Größe des Fokus"></div>
-<div class="row wz-kipp"><span class="k">Waagrecht</span><input type="range" id="wzFokusX" min="0.1" max="0.9" step="0.01" aria-label="Fokus nach links oder rechts"></div>
-<div class="row wz-kipp"><span class="k">Senkrecht</span><input type="range" id="wzFokusY" min="0.1" max="0.9" step="0.01" aria-label="Fokus nach oben oder unten"></div>
-</div>
-<div class="hidden" id="wzForm"><div class="lab">Eigene Form</div>
-<div class="wz-form"><svg id="wzFormBild" viewBox="0 0 100 100" aria-hidden="true"></svg><div><label class="btn primary wz-hoch"><input type="file" id="wzFormDatei" accept="image/*" hidden>Bild hochladen</label><button type="button" class="wz-link hidden" id="wzFormWeg">Wieder Buchstabe</button></div></div>
-<p class="wz-hint">Am besten eine <b>Silhouette</b>, ein Logo oder ein <b>freigestelltes Foto</b> (durchsichtiger Hintergrund). Tipp iPhone: In „Fotos“ das Motiv lange gedrückt halten → „Teilen“ → „Bild sichern“ – dann ist der Hintergrund schon weg.</p>
-<div class="hidden" id="wzFormBildOpt"><label class="tog wz-tog"><input type="checkbox" id="wzFormUm"><span>Umkehren (Hintergrund wird zur Form)</span></label>
-<div class="row wz-kipp" id="wzFormSchwRow"><span class="k">Schwelle</span><input type="range" id="wzFormSchw" min="10" max="245" step="1" aria-label="Hell/Dunkel-Schwelle"></div></div>
-<div class="wz-sublab">… oder ein Buchstabe, eine Zahl</div><div class="wz-zeile"><input id="wzFormText" class="inp" type="text" maxlength="6" autocomplete="off" placeholder="z. B. B, ♥ oder 25"><button type="button" class="btn" id="wzFormTextGo">Übernehmen</button></div>
-</div>
-<div class="hidden" id="wzTypo"><div class="lab">Typografie anpassen</div>
-<div class="wz-sublab">Stil</div><div class="wz-chips" id="wzTypoStil"><button type="button" data-v="voll">Gefüllt</button><button type="button" data-v="umriss">Umriss</button><button type="button" data-v="schnitt">Karte in Buchstaben</button></div>
-<div class="wz-sublab">Schrift</div><div class="wz-chips" id="wzTypoSchrift"><button type="button" data-v="SgXB"><b style="font-family:SgXB">Fett</b></button><button type="button" data-v="SgMD"><span style="font-family:SgMD">Fein</span></button><button type="button" data-v="SgBR"><span style="font-family:SgBR;font-size:17px">Pinsel</span></button><button type="button" data-v="SgSC"><span style="font-family:SgSC;font-size:19px">Schrift</span></button><button type="button" data-v="SgFR"><span style="font-family:SgFR">Fraktur</span></button></div>
-<div class="wz-sublab">Zeilen</div><div class="wz-chips" id="wzTypoZeilen"><button type="button" data-v="0">Auto</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div>
-<div class="wz-sublab">Farbe der Buchstaben</div><div class="wz-chips wz-farben" id="wzTypoFarben"><button type="button" data-c="" title="Wie der Stil">Stil</button><button type="button" data-c="#ffffff" style="--c:#ffffff" aria-label="Weiß"></button><button type="button" data-c="#1b1f2a" style="--c:#1b1f2a" aria-label="Schwarz"></button><button type="button" data-c="#cf2e2e" style="--c:#cf2e2e" aria-label="Rot"></button><button type="button" data-c="#262c3a" style="--c:#262c3a" aria-label="Navy"></button><button type="button" data-c="#d8a93b" style="--c:#d8a93b" aria-label="Gold"></button><button type="button" data-c="#2440d8" style="--c:#2440d8" aria-label="Blau"></button><button type="button" data-c="#2f8f5b" style="--c:#2f8f5b" aria-label="Grün"></button><button type="button" data-c="#f08aa8" style="--c:#f08aa8" aria-label="Rosa"></button><label class="wz-eigen" title="Eigene Farbe"><input type="color" id="wzTypoEigen" aria-label="Eigene Farbe für die Buchstaben"></label></div>
-<div class="row wz-kipp"><span class="k">Deckkraft</span><input type="range" id="wzTypoDeck" min="0.2" max="1" step="0.05" aria-label="Deckkraft der Buchstaben"></div>
-</div>
 </section>
 <section class="wz-pane" data-step="text">
 <h3>Text</h3>
@@ -1138,25 +1076,12 @@
 <div class="tl-box" id="wzLayoutBox"><div class="lab">Text-Layout</div>
 <p class="wz-hint">Wo soll der Text stehen? Unter der Karte, darauf oder groß in einer Ecke.</p>
 <div class="tl-raster" id="wzLayout" role="radiogroup" aria-label="Text-Layout"></div></div>
-<div class="lab" data-nur-alt>Schriften</div>
-<div class="wz-chips wz-fonts" id="wzFonts"><button type="button" data-t="SgXB" data-s="SgFR"><b style="font-family:SgXB">AB</b> <span style="font-family:SgFR">Fraktur</span></button><button type="button" data-t="SgXB" data-s="SgMD"><b style="font-family:SgXB">AB</b> <span style="font-family:SgMD">Modern</span></button><button type="button" data-t="SgXB" data-s="SgSC"><b style="font-family:SgXB">AB</b> <span style="font-family:SgSC;font-size:17px">Schrift</span></button><button type="button" data-t="SgSC" data-s="SgMD"><b style="font-family:SgSC;font-size:19px;font-weight:400">Schreibschrift</b></button><button type="button" data-t="SgBR" data-s="SgMD"><b style="font-family:SgBR;font-size:18px;font-weight:400">Pinsel</b></button></div>
 <label class="wz-field"><span>Datum oder Widmung <i>optional</i></span><input id="wzNote" class="inp" type="text" autocomplete="off" placeholder="z. B. 12.06.2021 · Hier hat alles begonnen"></label>
 <div class="wz-ideen" id="wzNoteIdeen"></div>
 <label class="tog wz-tog"><input type="checkbox" id="wzCoords"><span>Koordinaten anzeigen</span></label>
-<div class="hidden" id="wzInfo"><div class="lab">Zusatztexte <i>für dieses Design</i></div>
-<label class="wz-field" data-info="kopf"><span>Kopfzeile <i>leer = Untertitel</i></span><input id="wzInfoKopf" class="inp" type="text" autocomplete="off" placeholder="z. B. Orte in Franken"></label>
-<label class="wz-field" data-info="nr"><span>Nummer <i>optional</i></span><input id="wzInfoNr" class="inp" type="text" autocomplete="off" placeholder="z. B. 03/10"></label>
-<label class="wz-field" data-info="kicker"><span>Kleine Zeile über dem Titel</span><input id="wzInfoKicker" class="inp" type="text" autocomplete="off" placeholder="z. B. Stadtplan · Am"></label>
-<label class="wz-field" data-info="absatz"><span>Text oben <i>leer = Vorschlag</i></span><textarea id="wzInfoAbsatz" class="inp" rows="3" placeholder="Wofür ist dein Ort bekannt? Ein paar Sätze …"></textarea></label>
-<label class="wz-field" data-info="fakten"><span>Fakten <i>eine pro Zeile, leer = automatisch</i></span><textarea id="wzInfoFakten" class="inp" rows="4" placeholder="Einwohner: 1.240&#10;Höhe: 420 m&#10;Erstmals erwähnt: 1124"></textarea></label>
-</div>
 </section>
 <section class="wz-pane" data-step="extras">
 <h3>Extras</h3>
-<div class="lab" data-nur-alt>Orte markieren</div>
-<p class="wz-hint" data-nur-alt>Herz, Pin oder Stern ins Poster setzen, an die richtige Stelle ziehen und auf Wunsch beschriften – z. B. „Unser erstes Date“.</p>
-<div class="wz-pinadd" id="wzPinAdd" data-nur-alt></div>
-<div class="wz-pins" id="wzPins" data-nur-alt></div>
 <div class="wz-sublab hidden" id="wzPinTextLab">Beschriftung zeigen</div>
 <div class="oa-seg wz-pintext hidden" id="wzPinText" role="group" aria-label="Beschriftung zeigen"><button type="button" data-v="karte">An der Markierung</button><button type="button" data-v="legende">Nummern + Legende unten</button></div>
 <div class="wz-haus" id="wzHausBox">
@@ -1164,26 +1089,6 @@
 <p class="wz-hint">Euer Zuhause, die Kirche, das Elternhaus: antippen, und das Gebäude leuchtet in der Markierungsfarbe.</p>
 <div class="wz-haus-akt"><button type="button" class="btn sm" id="wzHaus" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Haus im Poster antippen</span></button><button type="button" class="btn sm ghost hidden" id="wzHausWeg">Alle entfernen</button></div>
 <small class="wz-haus-info" id="wzHausInfo" aria-live="polite"></small>
-</div>
-<div class="wz-sublab" id="wzPinColLab" data-nur-alt>Farbe der Markierungen</div>
-<div class="mk-sw wz-pincol" id="wzPinCol" data-nur-alt></div>
-<div data-nur-alt>
-<div class="lab">Oberfläche &amp; Licht</div>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxPaper"><span>Papier-Struktur<small>Feine Körnung wie auf Naturpapier</small></span></label>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxVig"><span>Vignette<small>Ränder leicht abdunkeln – lenkt den Blick zur Mitte</small></span></label>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxGlow"><span>Leuchten<small>Weicher Lichtschein in der Mitte</small></span></label>
-<div class="wz-3d" id="wz3d">
-<div class="lab">Gelände</div>
-<div class="wz-hoehe" id="wzHoehe"><label class="tog wz-tog fx-tog"><input type="checkbox" id="hoehenOn"><span>Höhenlinien<small id="hoehenInfo"></small></span></label></div>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxRelief"><span>Relief<small>Berge und Täler als Licht und Schatten</small></span></label>
-<label class="tog wz-tog fx-tog nur-std"><input type="checkbox" id="fxGelaende"><span>Gelände plastisch<small>Berge echt in 3D (nur Landkarten-Stile)</small></span></label>
-<div class="lab">3D-Ansicht</div>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxH3d"><span>3D-Häuser<small>Gebäude wachsen in die Höhe</small></span></label>
-<label class="tog wz-tog fx-tog"><input type="checkbox" id="fxSchatten"><span>Häuser mit Schatten<small>Flacher Schatten – dezenter als 3D</small></span></label>
-<div class="row wz-kipp"><span class="k">Perspektive</span><input type="range" id="fxKipp" min="0" max="60" step="5" aria-label="Perspektive kippen"><output id="fxKippV">aus</output></div>
-<div class="row wz-kipp"><span class="k">Drehen</span><input type="range" id="fxDreh" min="-180" max="180" step="15" aria-label="Karte drehen"><output id="fxDrehV">Nord</output></div>
-<p class="wz-hint" id="wz3dHint">Gelände und 3D gibt es nur für Karten – nicht bei Sternenhimmel, Koordinaten, Wortwolke oder mehreren Orten.</p>
-<p class="wz-hint nur-std" id="wz3dStd">Echte 3D-Ansicht: Kamera kippen und drehen, Gebäude und Berge in 3D. Markierungen lassen sich dabei nicht verschieben.</p></div>
 </div>
 </section>
 <section class="wz-pane" data-step="produkt">
@@ -1374,8 +1279,6 @@
 <i class="pt-trenn" aria-hidden="true"></i>
 <button type="button" class="pt" id="ptFit" title="Einpassen" aria-label="Poster einpassen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
 <i class="pt-trenn" aria-hidden="true"></i>
-<button type="button" class="pt fav-btn" id="favBtn" title="Diesen Entwurf merken" aria-label="Entwurf merken"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span>Merken</span></button>
-<button type="button" class="pt" id="ptVgl" hidden title="Favoriten nebeneinander vergleichen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="7" height="14" rx="1.5"/><rect x="13.5" y="5" width="7" height="14" rx="1.5"/></svg><span>Vergleichen</span></button>
 </div>
 <div class="rt-fang" id="rtFang" hidden aria-hidden="true"></div>
 <div class="rt-editor" id="rtEditor" hidden role="toolbar" aria-label="Route zeichnen"><span class="rt-ed-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg></span><div class="rt-ed-txt"><b>Route zeichnen</b><span id="rtEdInfo">Tippe Punkt für Punkt auf die Karte</span></div><button type="button" class="rt-ed-modus an" id="rtEdModus" aria-pressed="true" title="Umschalten: Route folgt den Wegen der Karte oder verläuft als gerade Linie"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg><span id="rtEdModusT">Wege folgen</span></button><button type="button" class="pt" id="rtEdZurueck" title="Letzten Abschnitt zurücknehmen" aria-label="Letzten Abschnitt zurücknehmen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="rt-ed-ok" id="rtEdFertig">Fertig</button></div>
@@ -1674,9 +1577,6 @@
 </section>
 </div>
 
-<div class="bsp-ov" id="favOverlay" hidden><div class="bsp-panel fav-panel" role="dialog" aria-modal="true" aria-labelledby="favTitel">
-<div class="bsp-ph"><div><b id="favTitel">Favoriten vergleichen</b><small>Antippen übernimmt den Entwurf.</small></div><button class="ibtn" id="favClose" aria-label="Schließen">✕</button></div>
-<div class="fav-cmpgrid" id="favCmpGrid"></div></div></div>
 <div class="bsp-ov" id="bspOverlay" hidden><div class="bsp-panel" role="dialog" aria-modal="true" aria-labelledby="bspTitel">
 <div class="bsp-ph"><div><b id="bspTitel">Beispiele zur Inspiration</b><small>Antippen übernimmt den Look für deinen Ort – Stil, Design und Motiv.</small></div><button class="ibtn" id="bspClose" aria-label="Schließen">✕</button></div>
 <div class="bsp-grid" id="bspGrid"></div></div></div>

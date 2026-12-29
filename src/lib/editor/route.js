@@ -9,7 +9,6 @@ import { MW } from './basis.js';
 import { netz, fang, weg } from './wege.js';
 import { loadBounds } from './laden.js';
 import { liveAn, liveWege } from './neu.js';
-import { istNeu } from './modus.js';
 import { msg } from './ansicht.js';
 import { merc } from '../karte/overpass.js';
 import { mercInv } from '../karte/raster.js';
@@ -204,7 +203,7 @@ async function loadFile(file) {
 		const kmTxt = `${km.toFixed(1).replace('.', ',')} km`;
 		/** @type {any} */ (window)._place = { name: nm, region: kmTxt, lon: (b.w + b.e) / 2, lat: (b.n + b.s) / 2 };
 		// neuer Editor: danach im Bereich „Markieren“ bleiben (dort ist die Route)
-		app.nachLadenSchritt = istNeu() ? 'route' : 'extras';
+		app.nachLadenSchritt = 'route';
 		if (!(await loadBounds(b, { maxW: 40000 }))) return;
 		change(() => {
 			const alt = app.S.route || {};
@@ -223,7 +222,7 @@ async function loadFile(file) {
 export function initRoute() {
 	// Neuer Editor: Route gehört zum Bereich „Markieren“ (unter „Haus hervorheben“)
 	const box = document.getElementById('wzHausBox');
-	if (istNeu() && box && !$('rtFeat').closest('#ebListe')) box.after($('rtFeat'));
+	if (box && !$('rtFeat').closest('#ebListe')) box.after($('rtFeat'));
 	const inp = /** @type {HTMLInputElement} */ ($('routeFile'));
 	$('routeBtn').onclick = () => inp.click();
 	inp.addEventListener('change', () => {

@@ -8,7 +8,6 @@ import { sizeInfo } from './ortswahl.js';
 import { loadBounds } from '../editor/laden.js';
 import { merc } from './overpass.js';
 import { mercInv } from './raster.js';
-import { istNeu } from '../editor/modus.js';
 import { liveBounds } from './ausschnitt.js';
 
 /** Untertitel-Vorschlag aus den Ortsdaten: Landkreis ohne „Landkreis“, sonst Stadt/Bundesland */
@@ -27,7 +26,7 @@ export function regionOf(p) {
  * @param {number} [breite] feste Breite in Metern (z. B. für Beispiele)
  */
 export function placeBounds(p, lon, lat, a, breite) {
-  if (istNeu() && !(breite > 0)) return liveBounds(p, lon, lat, a);
+  if (!(breite > 0)) return liveBounds(p, lon, lat, a);
   const small = /^(village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling|farm|house|street)$/.test(p.osm_value || p.type || '');
   const tiny = /^(hamlet|isolated_dwelling|farm|house|street|neighbourhood)$/.test(p.osm_value || p.type || '');
   let wm = tiny ? 750 : small ? 1300 : 2500;

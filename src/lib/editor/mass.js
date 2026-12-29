@@ -2,7 +2,6 @@
 // Größenangabe am Poster (unten Breite, rechts Höhe in cm) + Drehknopf Hoch ↔ Quer
 // – wie man es von Druckshops kennt. Nur im neuen Editor, nicht in der Wandansicht.
 import { app } from './app.js';
-import { istNeu } from './modus.js';
 import { paper } from './druck.js';
 import { sperreSync, sperreUmschalten } from './sperre.js';
 
@@ -61,7 +60,7 @@ function bauen() {
 export function massSync() {
 	const P = app.poster;
 	if (!P) return;
-	const p = istNeu() && app.S ? paper(app.S) : null;
+	const p = app.S ? paper(app.S) : null;
 	if (!p) {
 		if (el) el.hidden = true;
 		return;

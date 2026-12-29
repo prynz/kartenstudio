@@ -2,7 +2,6 @@
 // Bewusst ohne Editor-Code: Die Startseite zeichnet den Streifen sofort, der Editor wird erst bei Bedarf geladen.
 import { asset } from '$app/paths';
 import { BEISPIELE, BEISPIELE_NEU } from './liste.js';
-import { istNeu } from '../editor/modus.js';
 import { liveStil } from '../karte/live-stile.js';
 import { ORTE } from '../seo/orte.js';
 import { SORTIMENT, euro } from '../shop/katalog.js';
@@ -10,8 +9,8 @@ import { SORTIMENT, euro } from '../shop/katalog.js';
 /** @param {string} s */
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Beispiele passend zum Editor (neu: Live-Kartenstile) @returns {any[]} */
-export const liste = () => (istNeu() ? BEISPIELE_NEU : BEISPIELE);
+/** Beispiele des Editors (Live-Kartenstile) @returns {any[]} */
+export const liste = () => BEISPIELE_NEU;
 
 /**
  * Eine Karte der Galerie (alter oder neuer Editor)

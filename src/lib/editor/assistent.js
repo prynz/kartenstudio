@@ -1,25 +1,17 @@
 // Geführter Ablauf („Assistent“): Ort → Ausschnitt → Stil → Design → Text → Fertig.
 // Es ist immer nur ein Schritt sichtbar. Alle Detailregler aus dem Prototyp
 // bleiben unter „Erweiterte Einstellungen“ erreichbar.
-import { schriftenDa } from './basis.js';
-import { fokusOpt, akzent } from '../themen/layouts.js';
-import { typoOpt, geo, aktuelleForm } from './zeichnen.js';
+import { geo, aktuelleForm } from './zeichnen.js';
 import { sheetZeigen, sheetOffen } from './sheet.js';
-import { textImPoster, favoritenZeichnen } from './direkt.js';
-import { tourAnbieten, tourStarten } from './tour.js';
 import { asset } from '$app/paths';
 import { app as appUntyped } from './app.js';
-import { alsBild, buildSVG, karteSchwer, render, vorschauSVG } from './zeichnen.js';
-import { begin, change, clampView, commit, newState } from './zustand.js';
+import { karteSchwer, render } from './zeichnen.js';
+import { begin, change, clampView, commit } from './zustand.js';
 import { openSec } from './seitenleiste.js';
 import { setTool, sliderToZ, zToSlider } from './bedienung.js';
 import { STRASSEN, extZmin } from './zustand.js';
-import { dotsHTML } from './seitenleiste.js';
 import { PRESETS as PRESETS_UNTYPED } from '../themen/vorlagen.js';
-import { BASES, inBayern } from '../themen/standard.js';
 import { DESIGNS, applyDesign } from '../themen/designs.js';
-import { STIL_GRUPPEN, DESIGN_GRUPPEN } from '../themen/sammlungen.js';
-import { ensureRaster } from '../karte/raster.js';
 import { attachSearch } from '../karte/suche.js';
 import { pickPlace } from '../karte/ortswahl-start.js';
 import { initStilNeu, syncStilNeu } from './stil-neu.js';
@@ -39,29 +31,21 @@ import { revealSection } from './sheet.js';
 import { FRAMES, PRODUCTS, ROOMS, SHIRTS, WALLS, product, renderMockup, scheduleMockup } from './mockup.js';
 import { msg, zoom } from './ansicht.js';
 import { SIZES, fitPrint, paper, paperOrFree, quality, exportDpi } from './druck.js';
-import { PIN_SHAPES } from './zeichnen.js';
 import { shareLink } from './entwurf.js';
 import { ANLAESSE } from '../themen/anlaesse.js';
-import { initMulti, multiOn, syncMulti } from './mehrere.js';
-import { initForm, syncForm } from './form-ui.js';
+import { multiOn } from './mehrere.js';
 import { beispielNachLaden } from '../beispiele/galerie.js';
-import { istNeu } from './modus.js';
 import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
 import { initWandFoto, initWandFotoUi, syncWandFoto } from './wandfoto.js';
 import { setAn, setWahl } from './himmelset.js';
 import { orteAuswahl, orteKandidaten, ORTE_MAX } from './orteset.js';
 import { fehlendeBilder } from './meine.js';
 import { meinStandort } from '../karte/suche.js';
-import { defView, vLimits } from './zustand.js';
+import { defView } from './zustand.js';
 import { initRoute, syncRoute } from './route.js';
 import { preis, lieferung } from '../shop/preise.js';
 import { initGift } from '../shop/geschenk.js';
-import { SKY_THEMES, defaultSky, loadSky, skyLabel } from '../themen/himmel.js';
-import { STORY_BEISPIEL } from '../themen/koordinaten.js';
-import { WOLKE_FORMEN, wolkeBeispiel } from '../themen/wolke.js';
-import { loadBounds } from './laden.js';
-import { visRect } from './zustand.js';
-import { mercInv } from '../karte/raster.js';
+import { loadSky } from '../themen/himmel.js';
 import { viewCenterLL } from './seitenleiste.js';
 import { esc } from './basis.js';
 import { saveDraftSoon } from './entwurf.js';
@@ -111,7 +95,7 @@ const all = (sel) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll
  */
 export function goStep(ziel, animate = true) {
 	// Neuer Editor: auch Zeilen der Ebenen-Liste (z. B. „title“, „route“) sind Ziele
-	let next = schrittVon(ziel) || (istNeu() ? ebenenSchrittVon(ziel) : '');
+	let next = schrittVon(ziel) || ebenenSchrittVon(ziel);
 	if (!next) return;
 	// Neuer Editor: ausgeblendete Bereiche (Stil, Design, Extras) → zum ersten Bereich
 	if (!STEPS.includes(next)) next = STEPS[0];
@@ -162,12 +146,10 @@ export function goStep(ziel, animate = true) {
 		document.querySelector('.wz-panes')?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 	}
 	setMockup(next === 'fertig' && !advOpen);
-	// Neuer Editor: eine Ebenen-Liste statt einzelner Bereiche; nur „Fertig“ ist ein eigener Schritt
-	if (istNeu()) {
-		if (next === 'fertig') ebenenVerbergen();
-		else ebenenZeigen(ziel, animate);
-		neuKopf(next === 'fertig');
-	}
+	// Eine Ebenen-Liste statt einzelner Bereiche; nur „Fertig“ ist ein eigener Schritt
+	if (next === 'fertig') ebenenVerbergen();
+	else ebenenZeigen(ziel, animate);
+	neuKopf(next === 'fertig');
 	syncWizard();
 }
 
@@ -222,8 +204,8 @@ function setProduct(patch) {
 	change(() => {
 		const S = app.S;
 		S.product = { ...product(S), ...patch };
-		// Neuer Editor: Druckprodukte gibt es nur in festen Größen (wie beim Druckdienst)
-		if (istNeu()) {
+		// Druckprodukte gibt es nur in festen Größen (wie beim Druckdienst)
+		{
 			const t = S.product.type;
 			if (!SORTIMENT[t]) S.product.type = 'gerahmt';
 			if (!RAHMEN[/** @type {keyof typeof RAHMEN} */ (S.product.frame)]) S.product.frame = 'schwarz';
@@ -258,7 +240,7 @@ function syncProduct() {
 	/** @type {HTMLInputElement} */ ($('mkModel')).checked = !!P.model;
 	/** @type {HTMLInputElement} */ ($('mkSet')).checked = !!P.set;
 	/** @type {HTMLElement} */ ($('mkMat').closest('label')).classList.toggle('hidden', P.type !== 'gerahmt');
-	if (istNeu()) {
+	{
 		// Größen: nur die, die es für dieses Produkt gibt (kein „Frei“)
 		all('#wzProd button').forEach((b) => b.classList.toggle('hidden', !SORTIMENT[/** @type {string} */ (b.dataset.t)]));
 		all('[data-sizes] button').forEach((b) => b.classList.toggle('hidden', !hatGroesse(P.type, /** @type {string} */ (b.dataset.k))));
@@ -372,8 +354,8 @@ function syncOrt() {
 		/** @type {HTMLButtonElement} */ (b).disabled = fest;
 	});
 	$('wzAusrInfo').classList.toggle('hidden', !fest);
-	// Neuer Editor: Größen passend zur Ausrichtung (Rechteck/Quadrat) und in der richtigen Lage beschriften
-	if (istNeu()) {
+	// Größen passend zur Ausrichtung (Rechteck/Quadrat) und in der richtigen Lage beschriften
+	{
 		const q = !!(S.print && S.print.q);
 		all('.oa-groessen button').forEach((b) => {
 			const z = /** @type {any} */ (SIZES)[/** @type {string} */ (b.dataset.k)];
@@ -390,7 +372,7 @@ let motivVorher;
 export function syncWizard() {
 	const S = app.S;
 	if (!S) return;
-	if (istNeu()) {
+	{
 		syncStilNeu();
 		syncTextLayout();
 		syncMotivNeu();
@@ -401,50 +383,6 @@ export function syncWizard() {
 			requestAnimationFrame(() => markierung());
 		}
 	}
-	const sky = S.motif === 'sterne';
-	const koord = S.motif === 'koord';
-	const wolke = S.motif === 'wolke';
-	const std = S.mode === 'std' && !sky && !koord && !wolke;
-	const motiv = sky ? 'sterne' : koord ? 'koord' : wolke ? 'wolke' : S.mode;
-	all('#wzMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === motiv));
-	$('wzWolke').classList.toggle('hidden', !wolke);
-	if (wolke && S.wolke) {
-		const ta = /** @type {HTMLTextAreaElement} */ ($('wolkeText'));
-		if (document.activeElement !== ta) ta.value = S.wolke.text || '';
-		all('#wolkeForm button').forEach((b) => b.classList.toggle('on', b.dataset.f === S.wolke.form));
-		/** @type {HTMLInputElement} */ ($('wolkeSchrift')).checked = !!S.wolke.schrift;
-	}
-	// Beim Koordinaten-Poster bleiben die Farbthemen sichtbar (sie bestimmen Hintergrund und Schrift)
-	$('wzStyles').classList.toggle('hidden', std || sky);
-	$('wzStilKat').classList.toggle('hidden', std || sky);
-	$('wzFarbLab').classList.toggle('hidden', std || sky);
-	$('wzKoord').classList.toggle('hidden', !koord);
-	if (koord && S.koord) {
-		const ta = /** @type {HTMLTextAreaElement} */ ($('koordText'));
-		if (document.activeElement !== ta) ta.value = S.koord.text || '';
-		all('#koordAlign button').forEach((b) => b.classList.toggle('on', b.dataset.a === (S.koord.align || 'links')));
-	}
-	$('wzBases').classList.toggle('hidden', !std);
-	$('wzSky').classList.toggle('hidden', !sky);
-	$('wzHoehe').classList.toggle('hidden', std || sky || koord || wolke);
-	const ho = !!(S.hoehen && S.hoehen.on);
-	/** @type {HTMLInputElement} */ ($('hoehenOn')).checked = ho;
-	const C = app.DATA && app.DATA._contours;
-	$('hoehenInfo').textContent = !ho ? 'Zeigt das Gelände als feine Linien – besonders schön in hügeligen Orten.' : C ? (C.max - C.min < 12 ? `Hier ist es recht flach (${C.min}–${C.max} m) – kaum Linien.` : `Höhe ${C.min}–${C.max} m, eine Linie alle ${C.interval} m.`) : 'Höhendaten werden geladen …';
-	if (sky && S.sky) syncSky(S.sky);
-	all('#wzStyles button').forEach((b) => b.classList.toggle('on', !std && b.dataset.p === S.preset));
-	all('#wzBases button').forEach((b) => b.classList.toggle('on', std && b.dataset.b === S.base));
-	// Luftbilder gibt es bisher nur für Bayern
-	if (app.DATA) {
-		const [lon, lat] = viewCenterLL();
-		const ok = inBayern(lon, lat);
-		all('[data-b="satellit"]').forEach((b) => {
-			/** @type {HTMLButtonElement} */ (b).disabled = !ok;
-			b.title = ok ? 'Amtliches Luftbild (40 cm) – Bayerische Vermessungsverwaltung' : 'Luftbilder gibt es bisher nur für Orte in Bayern';
-		});
-	}
-	all('#wzDesigns button').forEach((b) => b.classList.toggle('on', b.dataset.d === (S.design || 'poster')));
-	all('#wzFmt button').forEach((b) => b.classList.toggle('on', Math.abs(+(b.dataset.a || 0) - S.view.a) < 0.01));
 	const t = /** @type {HTMLInputElement} */ ($('wzTitle')),
 		u = /** @type {HTMLInputElement} */ ($('wzSub'));
 	if (document.activeElement !== t) t.value = S.title.text;
@@ -464,62 +402,11 @@ export function syncWizard() {
 		/** @type {HTMLElement} */ (i.closest('label')).classList.toggle('dis', i.disabled);
 	});
 	$('wzFree').classList.toggle('hidden', !!pr);
-	// Zusatztexte nur bei Designs, die sie zeigen
-	const kind = (S.lay && S.lay.kind) || '';
-	const absatz = !!(S.lay && S.lay.absatz);
-	const zeigInfo = { kopf: kind === 'steckbrief', nr: kind === 'steckbrief', kicker: kind === 'steckbrief' || kind === 'kasten', fakten: kind === 'steckbrief', absatz };
-	$('wzInfo').classList.toggle('hidden', kind !== 'steckbrief' && kind !== 'kasten' && !absatz);
-	all('#wzInfo [data-info]').forEach((l) => l.classList.toggle('hidden', !(/** @type {any} */ (zeigInfo)[/** @type {string} */ (l.dataset.info)])));
-	[['wzInfoKopf', 'kopf'], ['wzInfoNr', 'nr'], ['wzInfoKicker', 'kicker'], ['wzInfoFakten', 'fakten'], ['wzInfoAbsatz', 'absatz']].forEach(([id, k]) => {
-		const e = /** @type {HTMLInputElement} */ ($(id));
-		if (document.activeElement !== e) e.value = (S.info && S.info[k]) || '';
-	});
-	$('wzFokus').classList.toggle('hidden', !(S.lay && S.lay.fokus));
-	if (S.lay && S.lay.fokus) {
-		const F = fokusOpt(geo());
-		all('#wzFokusFarben button').forEach((b) => b.classList.toggle('on', (b.dataset.c || '') === ((S.info && S.info.fokus) || '')));
-		all('#wzFokusForm button').forEach((b) => b.classList.toggle('on', b.dataset.v === F.form));
-		/** @type {[string, number][]} */ ([['wzFokusGr', F.gr], ['wzFokusX', F.x], ['wzFokusY', F.y]]).forEach(([id, v]) => {
-			if (document.activeElement !== $(id)) /** @type {HTMLInputElement} */ ($(id)).value = String(v);
-		});
-		/** @type {HTMLInputElement} */ ($('wzFokusEigen')).value = akzent(S).length === 7 ? akzent(S) : '#cf2e2e';
-	}
-	$('wzTypo').classList.toggle('hidden', kind !== 'typo');
-	if (kind === 'typo') {
-		const T = typoOpt();
-		all('#wzTypoStil button').forEach((b) => b.classList.toggle('on', b.dataset.v === T.stil));
-		all('#wzTypoSchrift button').forEach((b) => b.classList.toggle('on', b.dataset.v === T.schrift));
-		all('#wzTypoZeilen button').forEach((b) => b.classList.toggle('on', +(b.dataset.v || 0) === T.zeilen));
-		all('#wzTypoFarben button').forEach((b) => b.classList.toggle('on', (b.dataset.c || '') === T.farbe));
-		if (document.activeElement !== $('wzTypoDeck')) /** @type {HTMLInputElement} */ ($('wzTypoDeck')).value = String(T.deck >= 0 ? T.deck : 0.85);
-		$('wzTypoDeck').closest('.row')?.classList.toggle('hidden', T.stil === 'schnitt');
-	}
 	const n = /** @type {HTMLInputElement} */ ($('wzNote'));
 	if (document.activeElement !== n) n.value = (S.note && S.note.text) || '';
 	syncPins();
-	syncMulti();
-	syncForm();
-	all('#wzFonts button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.title.font && b.dataset.s === S.sub.font));
 	syncRoute();
-	/** @type {HTMLInputElement} */ ($('fxPaper')).checked = !!(S.fx && S.fx.paper);
-	/** @type {HTMLInputElement} */ ($('fxVig')).checked = !!(S.fx && S.fx.vig);
-	/** @type {HTMLInputElement} */ ($('fxGlow')).checked = !!(S.fx && S.fx.glow);
-	/** @type {HTMLInputElement} */ ($('fxSchatten')).checked = !!(S.fx && S.fx.schatten);
-	/** @type {HTMLInputElement} */ ($('fxH3d')).checked = !!(S.fx && S.fx.h3d);
-	$('fxSchatten').closest('label')?.classList.toggle('hidden', !!(S.fx && S.fx.h3d) || S.mode === 'std');
-	/** @type {HTMLInputElement} */ ($('fxRelief')).checked = !!(S.fx && S.fx.relief);
-	const kp = (S.fx && +S.fx.kipp) || 0;
-	if (document.activeElement !== $('fxKipp')) /** @type {HTMLInputElement} */ ($('fxKipp')).value = String(kp);
-	$('fxKippV').textContent = kp ? kp + '°' : 'aus';
-	const nur2d = (S.motif && S.motif !== 'karte') || multiOn();
-	$('wz3d').classList.toggle('aus', !!nur2d);
-	$('wz3d').classList.toggle('std', S.mode === 'std');
-	/** @type {HTMLInputElement} */ ($('fxGelaende')).checked = !!(S.fx && S.fx.gelaende);
-	const dr = (S.fx && +S.fx.dreh) || 0;
-	if (document.activeElement !== $('fxDreh')) /** @type {HTMLInputElement} */ ($('fxDreh')).value = String(dr);
-	$('fxDrehV').textContent = dr ? (dr > 0 ? dr + '° ↻' : -dr + '° ↺') : 'Nord';
 	all('[data-occ] button').forEach((b) => b.classList.toggle('on', b.dataset.k === S.occasion));
-	if (step === 'stil') favoritenZeichnen();
 	if (step === 'fertig') {
 		syncFinish();
 		scheduleMockup();
@@ -591,7 +478,7 @@ export function wizardAfterLoad() {
 		const k = app.occasionPending;
 		app.occasionPending = '';
 		applyOccasion(k, false);
-		if (istNeu()) {
+		{
 			// Neues Zuhause: direkt „Haus antippen“, sonst zur Widmung (Datum ergänzen)
 			const N = ANLAESSE[k].neu;
 			if (N.haus) {
@@ -599,13 +486,13 @@ export function wizardAfterLoad() {
 				hausWahlSetzen(true);
 				syncPins();
 			} else goStep(N.note ? 'text' : N.pin ? 'extras' : 'stil', false);
-		} else if (!advOpen) goStep(ANLAESSE[k].note ? 'text' : 'stil', false);
+		}
 		return;
 	}
 	// Beispiel aus der Galerie geöffnet → dessen Look anwenden
 	if (beispielNachLaden()) return;
 	// Auf der Startseite gewählt (Navigation „Gestalten“): 2er-Set mit Sternenhimmel bzw. eigene Wand → direkt zu „Fertig“
-	if (app.setPending && istNeu()) {
+	if (app.setPending) {
 		const was = String(app.setPending);
 		app.setPending = '';
 		// Sternenhimmel über dem gesuchten Ort bzw. ein Sternzeichen (Startseite) → Motiv setzen, Bereich Stil
@@ -633,7 +520,7 @@ export function wizardAfterLoad() {
 		return;
 	}
 	// Kartenstil auf der Startseite vorgemerkt (Chips „Kartenstile“) → jetzt anwenden
-	if (app.stilPending && istNeu()) {
+	if (app.stilPending) {
 		const id = app.stilPending;
 		app.stilPending = '';
 		change(() => stilSetzen(app.S, id));
@@ -646,8 +533,6 @@ export function wizardAfterLoad() {
 	const naechster = app.nachLadenSchritt;
 	app.nachLadenSchritt = '';
 	if (!advOpen) goStep(naechster || (bleib ? 'ausschnitt' : 'stil'), false);
-	// Der Rundgang beschreibt den alten Editor
-	if (!istNeu()) tourAnbieten();
 }
 
 /**
@@ -657,136 +542,20 @@ export function wizardAfterLoad() {
 export function applyOccasion(k, anim = true) {
 	const A = ANLAESSE[k];
 	if (!A || !app.S) return;
-	if (istNeu()) {
-		const N = A.neu;
-		const lauf = () =>
-			change(() => {
-				const S = app.S;
-				stilSetzen(S, N.stil);
-				S.note = { on: !!N.note, text: N.note, auto: false };
-				S.pins = N.pin ? [{ i: N.pin, x: +S.view.cx.toFixed(2), y: +S.view.cy.toFixed(2), ...(N.label ? { label: N.label } : {}) }] : [];
-				S.pinColor = N.pinColor;
-				S.pinText = 'karte';
-				S.occasion = k;
-			});
-		anim ? smooth(lauf) : lauf();
-		syncOccasion();
-		msg(N.pin ? `Vorlage „${A.name}“ – Markierung im Poster an die richtige Stelle ziehen` : N.note ? `Vorlage „${A.name}“ – Tipp: Datum in der Widmung ergänzen` : `Vorlage „${A.name}“ angewendet`, 'ok');
-		return;
-	}
-	const run = () =>
+	const N = A.neu;
+	const lauf = () =>
 		change(() => {
-			const keep = app.S;
-			app.S = newState(PRESETS[A.preset] ? A.preset : 'umriss', keep);
-			app.S.mode = 'art';
-			pickDesign(app.S, A.design);
-			app.S.note = { on: true, text: A.note };
-			app.S.pins = A.pin ? [{ i: A.pin, x: +app.S.view.cx.toFixed(2), y: +app.S.view.cy.toFixed(2) }] : [];
-			app.S.pinColor = A.pinColor;
-			app.S.fx = { paper: false, vig: false, ...(A.fx || {}) };
-			if (A.bg) app.S.bg = A.bg;
-			app.S.occasion = k;
+			const S = app.S;
+			stilSetzen(S, N.stil);
+			S.note = { on: !!N.note, text: N.note, auto: false };
+			S.pins = N.pin ? [{ i: N.pin, x: +S.view.cx.toFixed(2), y: +S.view.cy.toFixed(2), ...(N.label ? { label: N.label } : {}) }] : [];
+			S.pinColor = N.pinColor;
+			S.pinText = 'karte';
+			S.occasion = k;
 		});
-	anim ? smooth(run) : run();
+	anim ? smooth(lauf) : lauf();
 	syncOccasion();
-	if (A.pin) msg(`Vorlage „${A.name}“ – Markierung im Poster an die richtige Stelle ziehen`, 'ok');
-	else msg(`Vorlage „${A.name}“ angewendet`, 'ok');
-}
-
-/* ---------- Koordinaten-Poster ---------- */
-export function enableKoord() {
-	smooth(() =>
-		change(() => {
-			const S = app.S;
-			S.motif = 'koord';
-			S.mode = 'art';
-			const [lon, lat] = viewCenterLL();
-			if (!S.koord) S.koord = { lat: +lat.toFixed(5), lon: +lon.toFixed(5), text: STORY_BEISPIEL, align: 'links' };
-			// Formen wie Kreis/Herz/Typografie passen nicht zu einem Textposter
-			const D = /** @type {any} */ (DESIGNS)[S.design || 'poster'];
-			if (!D || D.aspect || (D.lay && D.lay.kind === 'typo')) pickDesign(S, 'minimal');
-		})
-	);
-	// Zeilenumbruch misst die Schrift – nach dem Laden der Schriften einmal neu zeichnen
-	document.fonts.load('40px SgXB').then(() => document.fonts.load('20px SgMD')).then(() => render());
-}
-
-/* ---------- Wortwolke ---------- */
-export function enableWolke() {
-	smooth(() =>
-		change(() => {
-			const S = app.S;
-			S.motif = 'wolke';
-			S.mode = 'art';
-			if (!S.wolke) S.wolke = { text: wolkeBeispiel((app.DATA && app.DATA.place) || 'Heimat', (app.DATA && app.DATA.region) || ''), form: 'herz', schrift: true };
-			const D = /** @type {any} */ (DESIGNS)[S.design || 'poster'];
-			if (!D || D.aspect || (D.lay && D.lay.kind === 'typo')) pickDesign(S, 'galerie');
-		})
-	);
-	Promise.all(['SgXB', 'SgMD', 'SgSC', 'SgBR', 'SgBE'].map((f) => document.fonts.load('30px ' + f))).then(() => render());
-}
-
-/** Ausschnitt um die aktuelle Mitte 2,5-mal größer neu laden (bis 40 km) */
-async function gegendVergroessern() {
-	if (!app.DATA) return;
-	const P = app.DATA.proj,
-		v = visRect();
-	const mx = P.x0 + (v[0] + v[2]) / 2 / P.sc,
-		my = P.y0 + (v[1] + v[3]) / 2 / P.sc;
-	const lat = mercInv(mx, my)[1];
-	let hw = ((v[2] - v[0]) / P.sc) * 1.25,
-		hh = ((v[3] - v[1]) / P.sc) * 1.25;
-	// Höchstens 40 km breit
-	const maxHalb = 20000 / (40075016.7 * Math.cos((lat * Math.PI) / 180));
-	if (hw > maxHalb) {
-		hh *= maxHalb / hw;
-		hw = maxHalb;
-	}
-	const [w, n] = mercInv(mx - hw, my - hh),
-		[e, s] = mercInv(mx + hw, my + hh);
-	msg('Größere Gegend wird geladen – bei großen Gebieten nur Straßen und Wasser', 'busy');
-	await loadBounds({ w, n, e, s }, { maxW: 40000 });
-}
-
-/* ---------- Sternenhimmel ---------- */
-/** Motiv „Sternenhimmel“ einschalten: Ort/Zeit setzen, runde Form, Datum als Widmung */
-export function enableSky() {
-	loadSky();
-	smooth(() =>
-		change(() => {
-			const S = app.S;
-			S.motif = 'sterne';
-			const [lon, lat] = viewCenterLL();
-			if (!S.sky) S.sky = defaultSky(lat, lon);
-			const D = /** @type {any} */ (DESIGNS)[S.design || 'poster'];
-			if (!D || !D.aspect) pickDesign(S, 'kreiskoord');
-			if (!S.note || !S.note.text || S.note.auto) S.note = { on: true, text: skyLabel(S.sky), auto: true };
-		})
-	);
-}
-/** @param {Record<string, any>} patch */
-function setSky(patch) {
-	change(() => {
-		const S = app.S;
-		S.sky = { ...S.sky, ...patch };
-		if (S.note && S.note.auto) S.note.text = skyLabel(S.sky);
-	});
-}
-/** @param {any} sky */
-function syncSky(sky) {
-	const d = /** @type {HTMLInputElement} */ ($('skyDate')),
-		t = /** @type {HTMLInputElement} */ ($('skyTime'));
-	if (document.activeElement !== d) d.value = sky.date;
-	if (document.activeElement !== t) t.value = `${String(Math.floor(sky.min / 60)).padStart(2, '0')}:${String(sky.min % 60).padStart(2, '0')}`;
-	all('.sky-sw').forEach((b) => b.classList.toggle('on', b.dataset.k === sky.theme));
-	/** @type {[string,string,boolean][]} */ ([
-		['skyLines', 'lines', true],
-		['skyNames', 'names', false],
-		['skyMw', 'mw', true],
-		['skyGrid', 'grid', false],
-		['skyReal', 'real', false]
-	]).forEach(([id, k, def]) => (/** @type {HTMLInputElement} */ ($(id)).checked = sky[k] ?? def));
-	$('skyPlace').textContent = (app.DATA && app.DATA.place) || 'deinem Ort';
+	msg(N.pin ? `Vorlage „${A.name}“ – Markierung im Poster an die richtige Stelle ziehen` : N.note ? `Vorlage „${A.name}“ – Tipp: Datum in der Widmung ergänzen` : `Vorlage „${A.name}“ angewendet`, 'ok');
 }
 
 /** Auswahlzustand der Anlass-Knöpfe (Startseite + Assistent) */
@@ -795,7 +564,7 @@ function syncOccasion() {
 	all('[data-occ] button').forEach((b) => b.classList.toggle('on', b.dataset.k === cur));
 	const A = ANLAESSE[app.occasionPending || ''];
 	const lq = /** @type {HTMLInputElement|null} */ (document.getElementById('lq'));
-	if (lq) lq.placeholder = A ? A.ask : istNeu() ? 'Ort, Adresse oder Land' : 'Dorf, Stadt oder Adresse, z. B. Siegritz';
+	if (lq) lq.placeholder = A ? A.ask : 'Ort, Adresse oder Land';
 }
 
 /**
@@ -807,9 +576,6 @@ export function wizardOpenSec(name) {
 	if (!wizOn()) return false;
 	if (name === 'text') {
 		goStep('text');
-		// Titel/Untertitel gleich im Poster bearbeiten
-		const k = app.curText;
-		if (k === 'title' || k === 'sub') requestAnimationFrame(() => textImPoster(k));
 		return true;
 	}
 	showAdvanced(true);
@@ -856,178 +622,11 @@ export function smooth(fn) {
 	app.poster.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 260, easing: EASE });
 }
 
-/** Wartende Auswahl je Gruppe (Stile, Designs …) – in Klick-Reihenfolge @type {Map<Element, () => void>} */
-const wahl = new Map();
-let wahlPlan = 0,
-	letzteWahl = 0;
-/**
- * Auswahl (Stil, Design) beim schnellen Durchklicken: Der Knopf ist sofort markiert, gezeichnet
- * wird je Gruppe nur die zuletzt gewählte Variante – Zwischenschritte, die man nie sehen würde, entfallen.
- * Die weiche Überblendung gibt es nur bei einzelnen, ruhigen Klicks (sonst stottert sie).
- * @param {HTMLElement} knopf @param {() => void} fn
- */
-export function waehle(knopf, fn) {
-	const gruppe = knopf.parentElement || knopf;
-	gruppe.querySelectorAll('.on').forEach((/** @type {Element} */ x) => x.classList.remove('on'));
-	knopf.classList.add('on');
-	wahl.delete(gruppe);
-	wahl.set(gruppe, fn);
-	if (wahlPlan) return;
-	wahlPlan = requestAnimationFrame(() => {
-		wahlPlan = 0;
-		const fns = [...wahl.values()];
-		wahl.clear();
-		if (!fns.length) return;
-		const jetzt = performance.now();
-		const ruhig = jetzt - letzteWahl > 700;
-		letzteWahl = jetzt;
-		const alle = () => fns.forEach((f) => f());
-		if (ruhig) smooth(alle);
-		else alle();
-	});
-}
-
-/** Gruppen je Liste: p = Farbstile, d = Designs */
-const GRUPPEN = /** @type {Record<string, import('../themen/sammlungen.js').Gruppe[]>} */ ({ p: STIL_GRUPPEN, d: DESIGN_GRUPPEN });
-const LISTE = /** @type {Record<string, [string, string]>} */ ({ p: ['wzStilKat', 'wzStyles'], d: ['wzDesignKat', 'wzDesigns'] });
-/** Karten je Gruppe in der Übersicht („Alle“) – eine Reihe */
-const REIHE = 3;
-
-/**
- * Karten nach Gruppen ordnen: Überschrift (Name, ein Satz, „Alle N ›“) und darunter die Karten.
- * In der Übersicht zeigt jede Gruppe eine Reihe; „Alle N“ klappt die Gruppe auf.
- * @param {string} attr
- */
-function gruppieren(attr) {
-	const B = $(LISTE[attr][1]);
-	GRUPPEN[attr].forEach((g) => {
-		const kopf = document.createElement('div');
-		kopf.className = 'wz-gr';
-		kopf.dataset.g = g.id;
-		const karten = g.keys.map((k) => /** @type {HTMLElement|null} */ (B.querySelector(`:scope > button[data-${attr}="${k}"]`))).filter((x) => !!x);
-		kopf.innerHTML = `<div><b>${g.name}${g.neu ? ' <i>Neu</i>' : ''}</b><small>${g.desc}</small></div>` + (karten.length > REIHE ? `<span class="wz-gr-mehr" role="button" tabindex="0" aria-expanded="false">Alle ${karten.length} ›</span>` : '');
-		B.appendChild(kopf);
-		karten.forEach((b, i) => {
-			const k = /** @type {HTMLElement} */ (b);
-			k.dataset.g = g.id;
-			k.classList.toggle('zu', i >= REIHE);
-			B.appendChild(k);
-		});
-	});
-	B.classList.add('kurz', 'gruppiert');
-	const auf = (/** @type {HTMLElement} */ m) => {
-		const id = /** @type {HTMLElement} */ (m.closest('.wz-gr')).dataset.g;
-		const offen = m.getAttribute('aria-expanded') !== 'true';
-		m.setAttribute('aria-expanded', String(offen));
-		m.textContent = offen ? 'Weniger ‹' : `Alle ${B.querySelectorAll(`:scope > button[data-g="${id}"]`).length} ›`;
-		/** @type {HTMLElement[]} */
-		const neu = [];
-		all(`#${B.id} > button[data-g="${id}"]`).forEach((b, i) => {
-			if (i >= REIHE) {
-				b.classList.toggle('zu', !offen);
-				if (offen) neu.push(b);
-			}
-		});
-		if (offen && !reducedMotion()) neu.forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: i * 18, easing: EASE, fill: 'backwards' }));
-	};
-	B.addEventListener('click', (e) => {
-		const m = /** @type {HTMLElement} */ (e.target).closest('.wz-gr-mehr');
-		if (m) auf(/** @type {HTMLElement} */ (m));
-	});
-	B.addEventListener('keydown', (e) => {
-		const m = /** @type {HTMLElement} */ (e.target).closest('.wz-gr-mehr');
-		if (m && (e.key === 'Enter' || e.key === ' ')) {
-			e.preventDefault();
-			auf(/** @type {HTMLElement} */ (m));
-		}
-	});
-}
-
-/**
- * Gruppe wählen ('' = Übersicht aller Gruppen). Gibt es die Gruppe auch in der anderen Liste
- * (Themenwelt wie „Sunset City“), wird sie dort mit ausgewählt.
- * @param {string} id @param {string} [nur] 'p' oder 'd' – Liste, in der gewählt wurde
- */
-export function weltWaehlen(id, nur) {
-	['p', 'd'].forEach((attr) => {
-		const G = GRUPPEN[attr];
-		const hat = !id || G.some((g) => g.id === id);
-		if (nur && nur !== attr && (!id || !hat)) return;
-		const wahl = hat ? id : '';
-		const [kat, box] = LISTE[attr];
-		all(`#${kat} button`).forEach((b) => {
-			const an = (b.dataset.w || '') === wahl;
-			b.classList.toggle('on', an);
-			b.setAttribute('aria-selected', String(an));
-		});
-		const B = $(box);
-		// Übersicht: je Gruppe eine Reihe · Gruppe gewählt: nur diese, ganz
-		B.classList.toggle('kurz', !wahl);
-		all(`#${box} > [data-g]`).forEach((b) => b.classList.toggle('nk', !!wahl && b.dataset.g !== wahl));
-		if (wahl && !reducedMotion()) B.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 220, easing: EASE });
-	});
-}
-
-/** Zufällige, aber stimmige Kombination aus Stil und Design */
-export function surprise() {
-	const S = app.S;
-	if (!S) return;
-	const pick = (/** @type {string[]} */ arr, /** @type {string} */ not) => {
-		const a = arr.filter((x) => x !== not);
-		return a[Math.floor(Math.random() * a.length)];
-	};
-	const pk = pick(Object.keys(PRESETS), S.preset);
-	const dk = pick(Object.keys(DESIGNS).filter((k) => !(/** @type {any} */ (DESIGNS)[k].nurNeu)), S.design || 'poster');
-	smooth(() =>
-		change(() => {
-			app.S = newState(pk, S);
-			app.S.mode = 'art';
-			pickDesign(app.S, dk);
-		})
-	);
-	msg(`Überraschung: ${PRESETS[pk].name} · ${/** @type {any} */ (DESIGNS)[dk].name}`, 'ok');
-}
-
 /** Pins-Liste (mit Beschriftung) und Farbwahl abgleichen */
 function syncPins() {
 	const S = app.S;
 	const pins = S.pins || [];
-	const box = $('wzPins');
-	// Aufbau nur neu, wenn sich Anzahl/Form/Farbe ändert – nicht beim Tippen der Beschriftung
-	const html = pins
-		.map(
-			(/** @type {any} */ p, /** @type {number} */ i) =>
-				`<div class="wz-pin"><svg viewBox="-20 -34 40 50" width="18" height="18" aria-hidden="true"><path d="${(/** @type {any} */ (PIN_SHAPES)[p.i] || PIN_SHAPES.herz).d}" fill="${esc(S.pinColor || '#d64545')}" fill-rule="evenodd"/></svg><input class="inp" type="text" maxlength="40" data-pt="${i}" placeholder="Beschriftung, z. B. Unser erstes Date" aria-label="Beschriftung der Markierung ${i + 1}" autocomplete="off"><button type="button" data-rm="${i}" aria-label="Markierung ${i + 1} entfernen">✕</button></div>`
-		)
-		.join('');
-	if (box.dataset.h !== html) {
-		box.innerHTML = html;
-		box.dataset.h = html;
-		all('#wzPins [data-rm]').forEach((b) => (b.onclick = () => change(() => app.S.pins.splice(+(b.dataset.rm || 0), 1))));
-		all('#wzPins [data-pt]').forEach((el) => {
-			const inp = /** @type {HTMLInputElement} */ (el);
-			const i = +(inp.dataset.pt || 0);
-			inp.addEventListener('focus', () => begin());
-			inp.addEventListener('input', () => {
-				const P = app.S.pins[i];
-				if (!P) return;
-				P.label = inp.value.slice(0, 40);
-				if (!P.label) delete P.label;
-				render();
-			});
-			inp.addEventListener('blur', () => commit());
-		});
-	}
-	all('#wzPins [data-pt]').forEach((el) => {
-		const inp = /** @type {HTMLInputElement} */ (el);
-		const P = pins[+(inp.dataset.pt || 0)];
-		if (P && document.activeElement !== inp && inp.value !== (P.label || '')) inp.value = P.label || '';
-	});
 	const beschriftet = pins.some((/** @type {any} */ p) => p.label);
-	$('wzPins').classList.toggle('hidden', !pins.length);
-	const farbeZeigen = !!pins.length || !!(S.haeuser && S.haeuser.length);
-	$('wzPinCol').classList.toggle('hidden', !farbeZeigen);
-	$('wzPinColLab').classList.toggle('hidden', !farbeZeigen);
 	$('wzPinText').classList.toggle('hidden', !beschriftet);
 	$('wzPinTextLab').classList.toggle('hidden', !beschriftet);
 	const hw = $('wzHaus');
@@ -1035,7 +634,6 @@ function syncPins() {
 	hw.setAttribute('aria-pressed', String(!!app.hausWahl));
 	/** @type {HTMLElement} */ (hw.querySelector('span')).textContent = app.hausWahl ? 'Fertig mit Antippen' : 'Haus im Poster antippen';
 	all('#wzPinText button').forEach((b) => b.classList.toggle('on', b.dataset.v === (S.pinText === 'legende' ? 'legende' : 'karte')));
-	all('.wz-pc').forEach((b) => b.classList.toggle('on', b.dataset.c === (S.pinColor || '#d64545')));
 	const nh = (S.haeuser || []).length;
 	$('wzHausInfo').textContent = nh ? `${nh} ${nh === 1 ? 'Haus' : 'Häuser'} hervorgehoben · erneut antippen entfernt` : '';
 	$('wzHausWeg').classList.toggle('hidden', !nh);
@@ -1104,8 +702,8 @@ function markierung(ziel) {
 }
 
 export function initWizard() {
-	// Neuer Editor: Ort → Stil → Text → Fertig (Designs und Effekte werden schrittweise neu gebaut)
-	if (istNeu()) {
+	// Ort → Stil → Text → Fertig
+	{
 		document.body.classList.add('neu');
 		initStilNeu(smooth);
 		initFarbenNeu();
@@ -1144,7 +742,6 @@ export function initWizard() {
 	);
 	// Leiste: Hilfe öffnet den Chat; Markierung bei Größenänderung mitnehmen
 	$('railHilfe').onclick = () => $('chatBtn').click();
-	$('railTour').onclick = () => tourStarten();
 	// … auch wenn die Leiste erst sichtbar wird (nach der Startseite) oder sich ihre Größe ändert
 	if ('ResizeObserver' in window) new ResizeObserver(() => markierung()).observe($('wzSteps'));
 	else addEventListener('resize', () => requestAnimationFrame(() => markierung()));
@@ -1190,9 +787,9 @@ export function initWizard() {
 		}
 	});
 	/** @type {any} */ (window).__bereich = (/** @type {string} */ s) => goStep(s);
-	$('wzBack').onclick = () => (istNeu() ? goStep(ebenenSchritt()) : goStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]));
+	$('wzBack').onclick = () => goStep(ebenenSchritt());
 	$('wzNext').onclick = () => {
-		if (step !== 'fertig') return goStep(istNeu() ? 'fertig' : STEPS[STEPS.indexOf(step) + 1]);
+		if (step !== 'fertig') return goStep('fertig');
 		// Letzter Schritt: Produkt → Herunterladen → Teilen → zurück zum Poster (Handy: Feld zuklappen)
 		const t = $('wiz').dataset.fz || 'produkt';
 		if (t === 'produkt') fertigReiter('laden');
@@ -1230,7 +827,6 @@ export function initWizard() {
 	$('ptIn').onclick = () => zSetz(+zr.value * 1.25);
 	$('ptOut').onclick = () => zSetz(+zr.value / 1.25);
 	$('ptProz').onclick = $('ptFit').onclick = () => zSetz(100);
-	$('ptVgl').onclick = () => $('favCmp').click();
 	// Kopfzeile: Ortsname führt zum Bereich „Ort“
 	$('hdrProjekt').onclick = () => {
 		if (advOpen) showAdvanced(false);
@@ -1238,7 +834,6 @@ export function initWizard() {
 		sheetZeigen(true);
 	};
 	$('advBack').onclick = () => showAdvanced(false);
-	all('[data-dice]').forEach((b) => (b.onclick = surprise));
 	$('wzPick').onclick = () => {
 		app.bleibAusschnitt = true;
 		openPicker(false);
@@ -1297,33 +892,15 @@ export function initWizard() {
 					change(() => {
 						const S = app.S,
 							o = b.dataset.o;
-						// Neuer Editor: immer eine echte Druckgröße (Quadrat ↔ Rechteck wechselt die Größe)
-						if (istNeu()) {
-							const z = S.print && /** @type {any} */ (SIZES)[S.print.k];
-							const quad = z && z.w === z.h;
-							const gross = z && Math.max(z.w, z.h) >= 50;
-							if (o === 'quadrat') S.print = { k: quad ? S.print.k : gross ? '50x50' : '30x30', q: false };
-							else S.print = { k: z && !quad ? S.print.k : gross ? '50x70' : '30x40', q: o === 'quer' };
-							const t = product(S).type;
-							if (!hatGroesse(t, S.print.k)) S.print.k = standardGroesse(t);
-							fitPrint(S);
-							clampView(S.view);
-							return;
-						}
-						const pr = S.print && /** @type {any} */ (SIZES)[S.print.k];
-						const quadratDruck = pr && pr.w === pr.h;
-						if (pr && !quadratDruck && o !== 'quadrat') {
-							S.print.q = o === 'quer';
-							fitPrint(S);
-						} else {
-							S.print = null;
-							const r = o === 'hoch' ? 4 / 3 : o === 'quer' ? 3 / 4 : 1;
-							for (let i = 0; i < 3; i++) {
-								const g = geo();
-								const a = (g.W * r - (g.H - g.MH)) / 1004;
-								if (Number.isFinite(a)) S.view.a = Math.max(0.4, Math.min(2.4, +a.toFixed(4)));
-							}
-						}
+						// Immer eine echte Druckgröße (Quadrat ↔ Rechteck wechselt die Größe)
+						const z = S.print && /** @type {any} */ (SIZES)[S.print.k];
+						const quad = z && z.w === z.h;
+						const gross = z && Math.max(z.w, z.h) >= 50;
+						if (o === 'quadrat') S.print = { k: quad ? S.print.k : gross ? '50x50' : '30x30', q: false };
+						else S.print = { k: z && !quad ? S.print.k : gross ? '50x70' : '30x40', q: o === 'quer' };
+						const t = product(S).type;
+						if (!hatGroesse(t, S.print.k)) S.print.k = standardGroesse(t);
+						fitPrint(S);
 						clampView(S.view);
 					})
 				))
@@ -1331,64 +908,6 @@ export function initWizard() {
 	$('wzZIn').onclick = () => $('zIn').click();
 	$('wzZOut').onclick = () => $('zOut').click();
 	$('wzReset').onclick = () => $('vReset').click();
-
-	// 3 Stil
-	Object.entries(PRESETS).forEach(([k, p]) => {
-		const b = card(document.createElement('button'), `<div class="th" style="background:${p.bg === 'none' ? '#fff' : p.bg}"><img src="${vorschauBild('stil', k)}" alt="" loading="lazy" decoding="async"></div><span class="nm">${p.name}</span>`);
-		b.dataset.p = k;
-		b.title = p.desc || '';
-		b.onclick = () =>
-			waehle(b, () =>
-				change(() => {
-					const keep = app.S;
-					app.S = newState(k, keep);
-					app.S.mode = 'art';
-				})
-			);
-		$('wzStyles').appendChild(b);
-	});
-	Object.entries(BASES).forEach(([k, p]) => {
-		const b = card(document.createElement('button'), `${dotsHTML(p.dots)}<span class="nm">${p.name}</span>`);
-		b.dataset.b = k;
-		b.onclick = () => {
-			change(() => {
-				app.S.mode = 'std';
-				app.S.base = k;
-			});
-			ensureRaster();
-		};
-		$('wzBases').appendChild(b);
-	});
-	all('#wzMode button').forEach(
-		(b) =>
-			(b.onclick = () => {
-				const m = /** @type {string} */ (b.dataset.m);
-				if (m === 'sterne') return enableSky();
-				if (m === 'koord') return enableKoord();
-				if (m === 'wolke') return enableWolke();
-				smooth(() =>
-					change(() => {
-						app.S.motif = 'karte';
-						app.S.mode = m;
-					})
-				);
-				if (app.S.mode === 'std') ensureRaster();
-			})
-	);
-
-	// Gruppen: Chips über den Listen (alle sichtbar, umbrechend) + Überschriften in den Listen
-	// (erst nachdem alle Karten erzeugt sind – das passiert weiter unten)
-	setTimeout(() => {
-		gruppieren('p');
-		gruppieren('d');
-	}, 0);
-	['p', 'd'].forEach((attr) => {
-		const [kat] = LISTE[attr];
-		$(kat).innerHTML =
-			`<button type="button" role="tab" aria-selected="true" data-w="" class="on">Alle</button>` +
-			GRUPPEN[attr].map((g) => `<button type="button" role="tab" aria-selected="false" data-w="${g.id}" title="${g.desc}">${g.name}${g.neu ? ' <i>Neu</i>' : ''}</button>`).join('');
-		all(`#${kat} button`).forEach((b) => (b.onclick = () => weltWaehlen(/** @type {string} */ (b.dataset.w), attr)));
-	});
 
 	// Wie viel vom Ort? (statt + / −)
 	all('#wzUmfang button').forEach(
@@ -1432,79 +951,6 @@ export function initWizard() {
 	// Mein Standort (Startseite und Schritt „Ort“)
 	['lgeo', 'wgeo'].forEach((id) => ($(id).onclick = () => meinStandort(pickPlace, (t) => t && msg(t, t.includes('…') ? 'busy' : 'err'))));
 
-	// Wortwolke
-	{
-		const ta = /** @type {HTMLTextAreaElement} */ ($('wolkeText'));
-		ta.addEventListener('input', () => {
-			begin();
-			app.S.wolke = { ...app.S.wolke, text: ta.value.slice(0, 800) };
-			render();
-		});
-		ta.addEventListener('change', () => commit());
-		Object.entries(WOLKE_FORMEN).forEach(([k, name]) => {
-			const b = document.createElement('button');
-			b.type = 'button';
-			b.dataset.f = k;
-			b.textContent = name;
-			b.onclick = () => smooth(() => change(() => (app.S.wolke = { ...app.S.wolke, form: k })));
-			$('wolkeForm').appendChild(b);
-		});
-		$('wolkeSchrift').addEventListener('change', (e) => change(() => (app.S.wolke = { ...app.S.wolke, schrift: /** @type {HTMLInputElement} */ (e.target).checked })));
-	}
-	$('wzWider').onclick = () => {
-		app.bleibAusschnitt = true;
-		gegendVergroessern();
-	};
-
-	// Koordinaten-Poster
-	{
-		const ta = /** @type {HTMLTextAreaElement} */ ($('koordText'));
-		ta.addEventListener('input', () => {
-			begin();
-			app.S.koord = { ...app.S.koord, text: ta.value.slice(0, 600) };
-			render();
-		});
-		ta.addEventListener('change', () => commit());
-		all('#koordAlign button').forEach((b) => (b.onclick = () => change(() => (app.S.koord = { ...app.S.koord, align: b.dataset.a }))));
-	}
-	$('hoehenOn').addEventListener('change', (e) => change(() => (app.S.hoehen = { ...(app.S.hoehen || {}), on: /** @type {HTMLInputElement} */ (e.target).checked })));
-
-	// Sternenhimmel
-	Object.entries(SKY_THEMES).forEach(([k, T]) => {
-		const s = document.createElement('button');
-		s.type = 'button';
-		s.className = 'mk-swatch sky-sw';
-		s.dataset.k = k;
-		s.title = T.name;
-		s.innerHTML = `<i style="background:radial-gradient(circle at 35% 35%,${T.star} 0 6%,transparent 7%),radial-gradient(circle at 68% 60%,${T.star} 0 4%,transparent 5%),${T.bg}"></i><span>${T.name}</span>`;
-		s.onclick = () => setSky({ theme: k });
-		$('skyThemes').appendChild(s);
-	});
-	$('skyDate').addEventListener('change', (e) => {
-		const v = /** @type {HTMLInputElement} */ (e.target).value;
-		if (/^\d{4}-\d{2}-\d{2}$/.test(v)) setSky({ date: v });
-	});
-	$('skyTime').addEventListener('change', (e) => {
-		const m = /** @type {HTMLInputElement} */ (e.target).value.match(/^(\d{1,2}):(\d{2})/);
-		if (m) setSky({ min: +m[1] * 60 + +m[2] });
-	});
-	/** @type {[string,string][]} */ ([
-		['skyLines', 'lines'],
-		['skyNames', 'names'],
-		['skyMw', 'mw'],
-		['skyGrid', 'grid'],
-		['skyReal', 'real']
-	]).forEach(([id, key]) => $(id).addEventListener('change', (e) => setSky({ [key]: /** @type {HTMLInputElement} */ (e.target).checked })));
-
-	// 4 Design
-	Object.entries(DESIGNS).forEach(([k, D]) => {
-		if (/** @type {any} */ (D).nurNeu) return;
-		const b = card(document.createElement('button'), `<div class="dth"><img src="${vorschauBild('design', k)}" alt="" loading="lazy" decoding="async"></div><span class="nm">${D.name}</span>`);
-		b.dataset.d = k;
-		b.title = D.desc;
-		b.onclick = () => waehle(b, () => change(() => pickDesign(app.S, k)));
-		$('wzDesigns').appendChild(b);
-	});
 
 	// 5 Text
 	/** @param {string} id @param {(v:string)=>void} set */
@@ -1523,35 +969,6 @@ export function initWizard() {
 	};
 	textInput('wzTitle', (v) => (app.S.title.text = v));
 	textInput('wzSub', (v) => (app.S.sub.text = v));
-	// Zusatztexte für Steckbrief/Kasten
-	/** @type {[string, string][]} */ ([['wzInfoKopf', 'kopf'], ['wzInfoNr', 'nr'], ['wzInfoKicker', 'kicker'], ['wzInfoFakten', 'fakten'], ['wzInfoAbsatz', 'absatz']]).forEach(([id, k]) =>
-		textInput(id, (v) => (app.S.info = { ...(app.S.info || {}), [k]: v }))
-	);
-	// Fokus & Typografie anpassen
-	const setInfo = (/** @type {string} */ k, /** @type {any} */ v) => (app.S.info = { ...(app.S.info || {}), [k]: v });
-	const setTypo = (/** @type {string} */ k, /** @type {any} */ v) => (app.S.typo = { ...(app.S.typo || {}), [k]: v });
-	all('#wzFokusFarben button').forEach((b) => (b.onclick = () => smooth(() => change(() => setInfo('fokus', b.dataset.c || '')))));
-	all('#wzFokusForm button').forEach((b) => (b.onclick = () => smooth(() => change(() => setInfo('fokusForm', b.dataset.v)))));
-	all('#wzTypoStil button').forEach((b) => (b.onclick = () => smooth(() => change(() => setTypo('stil', b.dataset.v)))));
-	all('#wzTypoSchrift button').forEach((b) => (b.onclick = () => smooth(() => change(() => setTypo('schrift', b.dataset.v)))));
-	all('#wzTypoZeilen button').forEach((b) => (b.onclick = () => smooth(() => change(() => setTypo('zeilen', +(b.dataset.v || 0))))));
-	all('#wzTypoFarben button').forEach((b) => (b.onclick = () => smooth(() => change(() => setTypo('farbe', b.dataset.c || '')))));
-	/** Schieberegler/Farbwähler: live zeichnen, ein Rückgängig-Schritt je Bewegung */
-	const regler = (/** @type {string} */ id, /** @type {(v: string) => void} */ set) => {
-		const e = /** @type {HTMLInputElement} */ ($(id));
-		e.addEventListener('input', () => {
-			begin();
-			set(e.value);
-			render();
-		});
-		e.addEventListener('change', () => commit());
-	};
-	regler('wzFokusGr', (v) => setInfo('fokusGr', +v));
-	regler('wzFokusX', (v) => setInfo('fokusX', +v));
-	regler('wzFokusY', (v) => setInfo('fokusY', +v));
-	regler('wzFokusEigen', (v) => setInfo('fokus', v));
-	regler('wzTypoDeck', (v) => setTypo('deck', +v));
-	regler('wzTypoEigen', (v) => setTypo('farbe', v));
 	$('wzCoords').addEventListener('change', (e) =>
 		change(() => (app.S.lay = { ...(app.S.lay || {}), coords: /** @type {HTMLInputElement} */ (e.target).checked }))
 	);
@@ -1634,7 +1051,7 @@ export function initWizard() {
 		const m = /** @type {HTMLInputElement} */ (e.target).value.match(/^(\d{2}):(\d{2})/);
 		if (m) setAendern({ min: +m[1] * 60 + +m[2] });
 	});
-	swatches('mkFrameSw', istNeu() ? { ...FRAMES, eiche: { ...FRAMES.eiche, name: RAHMEN.eiche } } : FRAMES, 'frame');
+	swatches('mkFrameSw', { ...FRAMES, eiche: { ...FRAMES.eiche, name: RAHMEN.eiche } }, 'frame');
 	swatches('mkShirtSw', SHIRTS, 'shirt');
 	swatches('mkWallSw', WALLS, 'wall');
 	$('mkMat').addEventListener('change', (e) => setProduct({ mat: /** @type {HTMLInputElement} */ (e.target).checked }));
@@ -1659,7 +1076,7 @@ export function initWizard() {
 				);
 				// anderes Seitenverhältnis → der Ausschnitt ändert sich mit: kurz darauf hinweisen
 				const nach = k === 'frei' ? null : paper({ print: { k, q: !!(app.S.print && app.S.print.q) } });
-				if (istNeu() && vorher && nach && Math.abs(vorher.w / vorher.h - nach.w / nach.h) > 0.01) msg(`${String(nach.w).replace('.', ',')} × ${String(nach.h).replace('.', ',')} cm hat ein anderes Seitenverhältnis – prüfe kurz den Kartenausschnitt`, 'ok');
+				if (vorher && nach && Math.abs(vorher.w / vorher.h - nach.w / nach.h) > 0.01) msg(`${String(nach.w).replace('.', ',')} × ${String(nach.h).replace('.', ',')} cm hat ein anderes Seitenverhältnis – prüfe kurz den Kartenausschnitt`, 'ok');
 			};
 			box.appendChild(b);
 		});
@@ -1676,8 +1093,6 @@ export function initWizard() {
 		)
 	);
 
-	initMulti();
-	initForm();
 	initRoute();
 	initGift();
 
@@ -1688,7 +1103,7 @@ export function initWizard() {
 			b.type = 'button';
 			b.dataset.k = k;
 			b.dataset.fuer = (A.fuer || []).join(' ');
-			b.title = istNeu() ? A.neu.desc : A.desc;
+			b.title = A.neu.desc;
 			b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${A.icon}</svg><span>${A.name}</span>`;
 			b.onclick = () => {
 				if (app.DATA) applyOccasion(k);
@@ -1704,102 +1119,11 @@ export function initWizard() {
 		})
 	);
 
-	// Effekte (Design-Schritt)
-	/** @param {string} id @param {'paper'|'vig'|'glow'|'schatten'|'relief'|'h3d'|'gelaende'} key */
-	const fxToggle = (id, key) =>
-		$(id).addEventListener('change', (e) => change(() => (app.S.fx = { ...(app.S.fx || {}), [key]: /** @type {HTMLInputElement} */ (e.target).checked })));
-	fxToggle('fxPaper', 'paper');
-	fxToggle('fxVig', 'vig');
-	fxToggle('fxGlow', 'glow');
-	fxToggle('fxSchatten', 'schatten');
-	fxToggle('fxH3d', 'h3d');
-	fxToggle('fxGelaende', 'gelaende');
-	fxToggle('fxRelief', 'relief');
-	const kipp = /** @type {HTMLInputElement} */ ($('fxKipp'));
-	kipp.addEventListener('input', () => {
-		begin();
-		app.S.fx = { ...(app.S.fx || {}), kipp: +kipp.value };
-		render();
-	});
-	kipp.addEventListener('change', () => commit());
-	const dreh = /** @type {HTMLInputElement} */ ($('fxDreh'));
-	dreh.addEventListener('input', () => {
-		begin();
-		app.S.fx = { ...(app.S.fx || {}), dreh: +dreh.value };
-		render();
-	});
-	dreh.addEventListener('change', () => commit());
 	$('softproof').addEventListener('change', (e) => document.body.classList.toggle('softproof', /** @type {HTMLInputElement} */ (e.target).checked));
-
-	// Schrift-Paare (Titel + Untertitel)
-	all('#wzFonts button').forEach(
-		(b) =>
-			(b.onclick = () =>
-				smooth(() =>
-					change(() => {
-						const S = app.S;
-						const tf = /** @type {string} */ (b.dataset.t),
-							sf = /** @type {string} */ (b.dataset.s);
-						const was = S.title.font;
-						S.title.font = tf;
-						S.title.fontDesign = false;
-						S.sub.font = sf;
-						const t = S.title.text || '';
-						// Schreibschrift sieht nur in normaler Schreibweise gut aus, Blockschrift in Großbuchstaben
-						if (tf === 'SgSC' && was !== 'SgSC') {
-							if (t === t.toUpperCase()) S.title.text = t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (/** @type {string} */ m, /** @type {string} */ a, /** @type {string} */ c) => a + c.toUpperCase());
-							S.title.lsPrev = S.title.ls;
-							S.title.ls = 0;
-							S.title.size = Math.round(S.title.size * 1.5);
-						} else if (tf !== 'SgSC' && was === 'SgSC') {
-							S.title.text = t.toUpperCase();
-							S.title.ls = S.title.lsPrev ?? 14;
-							S.title.size = Math.round(S.title.size / 1.5);
-						}
-					})
-				))
-	);
 
 	// Widmung / Datum
 	textInput('wzNote', (v) => (app.S.note = { ...(app.S.note || {}), on: true, text: v, auto: false }));
 
-	// Markierungen
-	Object.entries(PIN_SHAPES).forEach(([k, P]) => {
-		const b = document.createElement('button');
-		b.type = 'button';
-		b.className = 'btn sm';
-		b.innerHTML = `<svg viewBox="-20 -34 40 50" width="16" height="16"><path d="${P.d}" fill="currentColor" fill-rule="evenodd"/></svg>+ ${P.name}`;
-		b.onclick = () =>
-			change(() => {
-				const S = app.S;
-				S.pins = S.pins || [];
-				if (S.pins.length >= 20) return;
-				// Neue Markierung in die Mitte, leicht versetzt, damit sie nicht übereinander liegen
-				const off = (S.pins.length % 5) * 14 / S.view.z;
-				S.pins.push({ i: k, x: +(S.view.cx + off).toFixed(2), y: +(S.view.cy + off).toFixed(2) });
-				msg('Markierung gesetzt – im Poster an die richtige Stelle ziehen', 'ok');
-			});
-		$('wzPinAdd').appendChild(b);
-	});
-	[
-		['#d64545', 'Rot'],
-		['#262c3a', 'Navy'],
-		['#c9a227', 'Gold'],
-		['#2f6fe4', 'Blau'],
-		['#1f6f43', 'Grün'],
-		['#ffffff', 'Weiß'],
-		['#1c1c1e', 'Schwarz']
-	].forEach(([c, name]) => {
-		const s = document.createElement('button');
-		s.type = 'button';
-		s.className = 'mk-swatch wz-pc';
-		s.dataset.c = c;
-		s.title = name;
-		s.setAttribute('aria-label', 'Farbe der Markierungen: ' + name);
-		s.innerHTML = `<i style="background:${c}"></i><span>${name}</span>`;
-		s.onclick = () => change(() => (app.S.pinColor = c));
-		$('wzPinCol').appendChild(s);
-	});
 	// Beschriftung an der Markierung oder als Legende
 	all('#wzPinText button').forEach((b) => (b.onclick = () => change(() => (app.S.pinText = b.dataset.v === 'legende' ? 'legende' : 'karte'))));
 	// Haus hervorheben: Antipp-Modus an/aus (das Antippen selbst übernimmt neu.js)

@@ -3,7 +3,6 @@
 import { schriftenDa } from '../editor/basis.js';
 import { app as appUntyped } from '../editor/app.js';
 import { liste, streifenHTML } from './streifen.js';
-import { istNeu } from '../editor/modus.js';
 import { stilSetzen } from '../editor/neu.js';
 import { ORTE } from '../seo/orte.js';
 import { change, newState } from '../editor/zustand.js';
@@ -121,8 +120,7 @@ export function beispielNachLaden() {
 	app.beispielPending = '';
 	const B = liste().find((b) => b.id === id);
 	if (!B) return false;
-	if (istNeu()) lookNeu(B, true);
-	else lookAnwenden(B, true);
+	lookNeu(B, true);
 	goStep('stil', false);
 	msg(`Beispiel „${B.titel}“ – alles lässt sich anpassen`, 'ok');
 	return true;
@@ -140,8 +138,8 @@ function overlayZu() {
 
 export function initGalerie() {
 	// Startseite: Beispiel mit Ort öffnen
-	// Startseite hat den Streifen schon gezeichnet (ohne Editor) – nur der alte Editor braucht dessen Farbthemen
-	if (!istNeu() || !$('bspStrip').childElementCount) $('bspStrip').innerHTML = streifenHTML(PRESETS);
+	// Startseite hat den Streifen schon gezeichnet (ohne Editor)
+	if (!$('bspStrip').childElementCount) $('bspStrip').innerHTML = streifenHTML(PRESETS);
 	$('bspStrip').addEventListener('click', (e) => {
 		const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
 		if (b) beispielOeffnen(/** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.id));
@@ -154,7 +152,7 @@ export function initGalerie() {
 		const B = liste().find((x) => x.id === /** @type {HTMLElement} */ (b).dataset.id);
 		if (!B) return;
 		overlayZu();
-		smooth(() => (istNeu() ? lookNeu(B, false) : lookAnwenden(B, false)));
+		smooth(() => lookNeu(B, false));
 		msg(`Look „${B.titel}“ für deinen Ort übernommen`, 'ok');
 	});
 	document.querySelectorAll('[data-bsp-open]').forEach((b) => /** @type {HTMLElement} */ (b).addEventListener('click', overlayAuf));

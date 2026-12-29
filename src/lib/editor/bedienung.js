@@ -9,7 +9,6 @@ import { inTeilB, karte2Von, view2Setzen, zuKarteB } from './karte2.js';
 import { msg } from './ansicht.js';
 import { openSec, panel } from './seitenleiste.js';
 import { karteGesperrt, markierModus, sperrHinweis } from './sperre.js';
-import { istNeu } from './modus.js';
 import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
 import { fangKarte, fangPin, fangPruefen, linien, linienAus } from './ausrichten.js';
 
@@ -84,7 +83,7 @@ export function endDrag(ev) {
     if (d.k2) return;
     // Werkzeuge am Poster (Färben, Markierung, Entfernen) – werkzeuge.js
     // Markierung außerhalb des Markierungsmodus angetippt → Modus öffnen (Radierer entfernt direkt)
-    const pt = !d.moved && istNeu() && !markierModus() && d.t && d.t.closest && d.t.closest('#poster [data-pin]');
+    const pt = !d.moved && !markierModus() && d.t && d.t.closest && d.t.closest('#poster [data-pin]');
     if (pt) {
       const i = +pt.dataset.pin;
       if ((app.werkzeug || 'hand') === 'radierer' && app.pinTippen) {

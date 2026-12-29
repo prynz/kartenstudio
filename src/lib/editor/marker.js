@@ -8,7 +8,6 @@ import { begin, commit, change, clampView, visRect } from './zustand.js';
 import { render, PIN_SHAPES } from './zeichnen.js';
 import { toSvg, svgToMap } from './bedienung.js';
 import { msg } from './ansicht.js';
-import { istNeu } from './modus.js';
 import { kartenXY } from './neu.js';
 import { ausrichten } from './ausrichten.js';
 import { mercInv } from '../karte/raster.js';
@@ -196,8 +195,9 @@ function bauen() {
 <p class="mk2-leer">Noch keine Markierung. Tipp: Gesetzte Markierungen im Poster einfach mit der Maus oder dem Finger verschieben.</p>
 <div class="mk2-stil"><div class="mk2-farben" role="radiogroup" aria-label="Farbe der Markierungen">${FARBEN.map(([c, n]) => `<button type="button" role="radio" data-farbe="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('')}<label class="mk2-eigen" title="Eigene Farbe"><input type="color" aria-label="Eigene Farbe"></label></div>
 <label class="mk2-groesse"><span>Größe</span><input type="range" min="60" max="160" step="10" aria-label="Größe der Markierungen"></label></div>`;
-	const erste = pane.querySelector('.lab');
-	pane.insertBefore(box, erste || pane.firstChild);
+	// gleich unter die Überschrift des Bereichs (vor „Haus hervorheben“)
+	const kopf = pane.querySelector(':scope > h3');
+	pane.insertBefore(box, kopf ? kopf.nextSibling : pane.firstChild);
 
 	// Suche
 	const inp = /** @type {HTMLInputElement} */ (box.querySelector('.mk2-suche input'));
@@ -347,7 +347,6 @@ export function markerSync() {
 }
 
 export function initMarker() {
-	if (!istNeu()) return;
 	bauen();
 	document.body.classList.add('mk2-an');
 }

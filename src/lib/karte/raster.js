@@ -6,7 +6,6 @@ import { KONFIG } from '../konfig.js';
 import { app } from '../editor/app.js';
 import { BASES } from '../themen/standard.js';
 import { liveAn } from '../editor/neu.js';
-import { istNeu } from '../editor/modus.js';
 import { MW } from '../editor/basis.js';
 import { msg } from '../editor/ansicht.js';
 import { render } from '../editor/zeichnen.js';
@@ -98,7 +97,7 @@ export async function ensureRaster() {
   // Neuer Editor: Live-Karte statt vorgerechnetem Bild
   // Neuer Editor mit Sternenhimmel/Sternzeichen: gar keine Karte nötig (sonst würde im Hintergrund
   // unnötig eine Landkarte gerechnet und „Karte fertig“ gemeldet)
-  if (liveAn() || (istNeu() && app.S.motif && app.S.motif !== 'karte')) {
+  if (liveAn() || (app.S.motif && app.S.motif !== 'karte')) {
     render();
     return;
   }

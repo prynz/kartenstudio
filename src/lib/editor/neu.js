@@ -10,7 +10,6 @@ import { gebietVon, gebietEbenen } from './gebiet.js';
 import { karte2Aktiv, karte2Rahmen, karte2Von, mitteB } from './karte2.js';
 import { app as appUntyped } from './app.js';
 import { MW } from './basis.js';
-import { istNeu } from './modus.js';
 import { loadMaplibre } from '../karte/ortswahl.js';
 import { mercInv } from '../karte/raster.js';
 import { buildSVG, geo, alsBild } from './zeichnen.js';
@@ -34,7 +33,7 @@ export const REF = 800 * DICHTE;
 /** Läuft gerade der neue Editor mit Live-Karte? */
 export function liveAn() {
 	const S = app.S;
-	return istNeu() && !!S && !!app.DATA && S.mode === 'std' && S.base === 'stadtplan' && (!S.motif || S.motif === 'karte') && !(S.multi && S.multi.on);
+	return !!S && !!app.DATA && S.mode === 'std' && S.base === 'stadtplan' && (!S.motif || S.motif === 'karte') && !(S.multi && S.multi.on);
 }
 
 /**
@@ -42,7 +41,7 @@ export function liveAn() {
  * @param {any} S
  */
 export function neuAnwenden(S) {
-	if (!istNeu() || !S) return S;
+	if (!S) return S;
 	S.mode = 'std';
 	S.base = 'stadtplan';
 	// Motiv: Live-Karte, Sternenhimmel über dem Ort oder ein Sternzeichen/Sternbild

@@ -4,7 +4,6 @@
 // Ohne Shop-Server (KONFIG.shopApi leer) kann man schon sammeln, aber noch nicht bezahlen.
 import { bildFreigabe } from '../editor/qualitaet-ui.js';
 import { app as appUntyped } from '../editor/app.js';
-import { istNeu } from '../editor/modus.js';
 import { KONFIG } from '../konfig.js';
 import { SORTIMENT, RAHMEN, LAENDER, GUTSCHEIN, euro, steuerHinweis, lieferText, postenPreis, istGutschein, gutscheinAbzug, gutscheinFormat, setPreis, setRabattFuer, setRabattText, FOLIE, folieVon, KANTEN, kanteVon } from './katalog.js';
 import { initGutschein, gutscheinOeffnen, dankeGutscheine, karteLaden } from './gutschein.js';
@@ -342,7 +341,6 @@ async function danke(id, s, ausKasse = false) {
 }
 
 export function initKorb() {
-	if (!istNeu()) return;
 	const w = /** @type {any} */ (window);
 	// Korb-Knopf in der Kopfzeile
 	const rechts = document.querySelector('.hdr-rechts');

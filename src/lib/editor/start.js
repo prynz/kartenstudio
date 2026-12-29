@@ -31,6 +31,10 @@ import { saveDraft } from './entwurf.js';
 
 let started = false;
 export function start() {
+	// Den alten Editor gibt es nicht mehr (Paket D) – einen früher gemerkten Wechsel vergessen
+	try {
+		localStorage.removeItem('kartenstudio.alteditor');
+	} catch {}
   if (started) return;
   started = true;
   // Schriftdaten für Export/Vorschaubilder im Leerlauf nachladen (nicht beim ersten Anzeigen)

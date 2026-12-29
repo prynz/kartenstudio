@@ -4,7 +4,6 @@
 // pinBei() = gemeinsamer Fangbereich fürs Überfahren UND Anfassen (bedienung.js): nur das Symbol
 // selbst plus ein schmaler Rand, nicht mehr ein großer Kreis drumherum.
 import { app } from './app.js';
-import { istNeu } from './modus.js';
 import { markierModus } from './sperre.js';
 
 let aktiv = -1;
@@ -78,7 +77,7 @@ function finden(ev) {
 /** aus bedienung.js bei jeder Mausbewegung ohne laufendes Ziehen */
 export function pinHover(ev) {
 	if (ev.pointerType && ev.pointerType !== 'mouse') return;
-	if (!istNeu() || app.tool !== 'move' || !app.S || !(app.S.pins || []).length) return weg();
+	if (app.tool !== 'move' || !app.S || !(app.S.pins || []).length) return weg();
 	// Außerhalb des Markierungsmodus: nur Zeigefinger-Hand (antippen öffnet den Modus), kein Lichthof
 	if (!markierModus()) {
 		setzen(-1);

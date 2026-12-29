@@ -3,17 +3,15 @@
 // Automatisch gesperrt, solange „Markierungen“ offen ist (oder das Markierungs-Werkzeug aktiv),
 // von Hand über das Schloss oben links am Poster (mass.js).
 import { app } from './app.js';
-import { istNeu } from './modus.js';
 
 /** Automatische Sperre gerade aktiv? */
 export function autoSperre() {
-	if (!istNeu() || !document.body.classList.contains('eb-liste-an')) return app.werkzeug === 'pin';
+	if (!document.body.classList.contains('eb-liste-an')) return app.werkzeug === 'pin';
 	return !!document.querySelector('#ebListe .eb-ebene[data-id="pins"].offen') || app.werkzeug === 'pin';
 }
 
-/** Markierungsmodus: nur dann lassen sich Symbole im Poster verschieben (alter Editor: immer) */
+/** Markierungsmodus: nur dann lassen sich Symbole im Poster verschieben */
 export function markierModus() {
-	if (!istNeu()) return true;
 	return autoSperre();
 }
 
@@ -121,7 +119,7 @@ export function sperrHinweis() {
 
 /** Darf die Karte gerade NICHT bewegt werden? */
 export function karteGesperrt() {
-	if (!istNeu() || !app.S) return false;
+	if (!app.S) return false;
 	if (app.karteFest) return true;
 	return autoSperre() && !app.autoFrei;
 }
@@ -146,7 +144,7 @@ export function sperreSync() {
 	if (warAuto && !auto) app.autoFrei = false;
 	warAuto = auto;
 	const fest = karteGesperrt();
-	bandSync(istNeu() && auto && !!app.DATA);
+	bandSync(auto && !!app.DATA);
 	document.body.classList.toggle('karte-fest', fest);
 	const b = document.querySelector('.pm-sperre');
 	if (!b) return;

@@ -5,7 +5,6 @@
 // keine Videos von außen: ein Bild des Posters (wie die Wandansicht) in CSS-Szenen.
 import './ansichten.css';
 import { app } from './app.js';
-import { istNeu } from './modus.js';
 import { alsBild, buildSVG, geo } from './zeichnen.js';
 import { product, FRAMES, wallScene } from './mockup.js';
 import { liveAn, karteBild, karteBildLive } from './neu.js';
@@ -63,7 +62,7 @@ let leiste = null,
 /** Sichtbar nur im neuen Editor mit geladenem Poster, nicht in der Produkt-Wandansicht */
 function sichtbar() {
 	const B = document.body.classList;
-	return istNeu() && !!app.DATA && !!app.S && B.contains('wiz-on') && !B.contains('mk-on');
+	return !!app.DATA && !!app.S && B.contains('wiz-on') && !B.contains('mk-on');
 }
 
 /** Schlüssel des Posterbilds: alles außer der Produktwahl (+ Folie) */

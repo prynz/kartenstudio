@@ -3,7 +3,6 @@
 // Ring und Monogramm glänzen in Gold, Silber oder Roségold. Am Bildschirm wandert ab und zu
 // ein Lichtreflex darüber; Export und Druckdatei zeigen den Metallverlauf ruhig.
 import { app } from './app.js';
-import { istNeu } from './modus.js';
 import { FOLIE, FOLIE_AUFPREIS, FOLIE_PRODUKTE, folieVon, euro } from '../shop/katalog.js';
 import { product } from './mockup.js';
 import { change } from './zustand.js';
@@ -19,7 +18,7 @@ const STOPS = {
 
 /** Aktuelle Folie ('' = keine) */
 export function folieAn() {
-	return istNeu() && app.S ? folieVon(product(app.S)) : '';
+	return app.S ? folieVon(product(app.S)) : '';
 }
 
 /**

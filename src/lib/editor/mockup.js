@@ -12,7 +12,6 @@ import { viewCenterLL } from './seitenleiste.js';
 import { defaultSky, loadSky, skyLabel, skyReady } from '../themen/himmel.js';
 import { wandFoto, fotoSzene } from './wandfoto.js';
 import { setAn, setWahl, himmelBild } from './himmelset.js';
-import { istNeu } from './modus.js';
 import { entwurfBild } from './meine.js';
 import { orteAuswahl, platzhalterBild } from './orteset.js';
 
@@ -128,7 +127,7 @@ let timer = 0;
 const HIMMEL = { key: '', url: '' };
 let himmelLauf = 0;
 /** 2er-Set Karte + Sternenhimmel zeigen? (neuer Editor, Wandbild-Produkte) @param {any} P */
-const zweier = (P) => istNeu() && setAn() && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
+const zweier = (P) => setAn() && /^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type);
 /** Platzhalter-Bilder für Entwürfe ohne Vorschaubild (je Entwurf einmal) @type {Map<string, string>} */
 const PLATZ = new Map();
 /**
@@ -136,7 +135,7 @@ const PLATZ = new Map();
  * @param {any} P @returns {{ alt: string, url: () => string }[] | null}
  */
 function partner(P) {
-	if (!istNeu() || !/^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type)) return null;
+	if (!/^(poster|gerahmt|leinwand|alu|acryl)$/.test(P.type)) return null;
 	if (setAn()) return [{ alt: 'Sternenhimmel', url: () => HIMMEL.url }];
 	const o = orteAuswahl();
 	if (!o.length) return null;

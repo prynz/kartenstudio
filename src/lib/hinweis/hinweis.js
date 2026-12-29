@@ -339,7 +339,7 @@ function darfFragen() {
 	const a = document.activeElement;
 	if (a && a.matches('input, textarea, select, [contenteditable]')) return false;
 	if (Date.now() - zuletztBedient < 4000) return false;
-	if (document.querySelector('[role=dialog]:not([hidden]):not(.hidden), .tour-blase, #korb:not(.hidden), #meine:not(.hidden), #chat.open')) return false;
+	if (document.querySelector('[role=dialog]:not([hidden]):not(.hidden), #korb:not(.hidden), #meine:not(.hidden), #chat.open')) return false;
 	return true;
 }
 
