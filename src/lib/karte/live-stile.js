@@ -75,6 +75,11 @@ export const LIVE_STILE = [
 		farben: { bg: '#050403', gruen: '#080604', wasser: '#0b0806', fluss: '#1c140a', haus: '#1f160a', hausRand: '#4a3416', haupt: '#ffdc94', mittel: '#f3bd62', neben: '#c88d3c', weg: '#5e4320', bahn: '#4a3416', grenze: '#4a3416', hoehe: 'rgba(255,210,130,.25)', glut: '#ffb648', b: { haupt: 0.8, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.7 } }
 	},
 	{
+		// Variante nach Vorlage Namur: wie Stadtlichter, aber Flüsse/Seen als silbern schimmernde Fläche
+		id: 'stadtlichterSilber', gruppe: 'nacht', name: 'Stadtlichter Silberwasser', desc: 'Goldene Lichter auf Schwarz, Flüsse und Seen silbern schimmernd – wie Mondlicht auf dem Wasser.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#050403', schrift: '#f1d79a', vignette: '#050403',
+		farben: { bg: '#050403', gruen: '#080604', wasser: '#8c9196', wasserRand: '#c9ced3', fluss: '#b4b9be', haus: '#1f160a', hausRand: '#4a3416', haupt: '#ffdc94', mittel: '#f3bd62', neben: '#c88d3c', weg: '#5e4320', bahn: '#4a3416', grenze: '#4a3416', hoehe: 'rgba(255,210,130,.25)', glut: '#ffb648', b: { haupt: 0.8, mittel: 0.85, neben: 0.95, weg: 1.1, haus: 0.7 } }
+	},
+	{
 		id: 'neon', gruppe: 'farbig', name: 'Neon', desc: 'Violette Straßen, pinke Hauptachsen und türkises Wasser auf Nachtschwarz – Synthwave-Look.', art: 'gezeichnet', vorlage: 'schwarzweiss', archiv: '', papier: '#0a0c18', schrift: '#3fe6f0',
 		farben: { bg: '#0a0c18', gruen: '#0d1020', wasser: '#0c2733', fluss: '#22d3e6', haus: null, hausRand: '#2c2358', haupt: '#ff6fb5', mittel: '#e66ad6', neben: '#8b55ff', weg: '#4a318f', bahn: '#1fb8c9', grenze: '#3b2f70', hoehe: 'rgba(139,85,255,.35)', b: { haupt: 1.15, neben: 0.95, mittel: 1.05, weg: 1.1, haus: 0.6 } }
 	},
