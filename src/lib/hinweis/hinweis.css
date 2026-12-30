@@ -317,6 +317,13 @@ body.mk-on .hw-tab {
 	color: var(--c-primary);
 }
 
+/* Versteckt heißt versteckt – sonst gewinnt display:flex der Teile (Band blieb nach dem Antippen stehen) */
+.hw-band[hidden],
+.hw-rahmen[hidden],
+.hw-fenster[hidden],
+.hw-frage[hidden] {
+	display: none !important;
+}
 /* „Stelle zeigen“: Band oben + Rahmen um das Ziel */
 body.hw-zeigt,
 body.hw-zeigt * {

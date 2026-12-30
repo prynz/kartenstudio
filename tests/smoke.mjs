@@ -1567,6 +1567,12 @@ await run('Neuer Editor: Feedback mit Stelle (Hinweis)', { viewport: { width: 14
 	await page.mouse.click(pb.x + pb.width * 0.5, pb.y + pb.height * 0.3);
 	await page.waitForTimeout(400);
 	ok(((await page.textContent('.hw-stelle-gew b')) || '').includes('Im Poster'), 'Stelle im Poster erkannt');
+	ok(!(await page.isVisible('.hw-band')) && !(await page.isVisible('.hw-rahmen')), 'Leiste „Tippe auf die Stelle“ verschwindet nach dem Antippen');
+	await page.click('[data-hw-zeigen]');
+	await page.waitForSelector('.hw-band', { state: 'visible' });
+	await page.click('.hw-band [data-hw-abbrechen]');
+	await page.waitForTimeout(200);
+	ok(!(await page.isVisible('.hw-band')) && (await page.isVisible('.hw-fenster')), 'Abbrechen schließt die Leiste, Fenster bleibt offen');
 	ok((await page.evaluate(() => JSON.stringify(window.__ksKontext()))) === vorher, 'Antippen beim Zeigen ändert nichts am Poster');
 	await page.click('[data-hw-senden]');
 	await page.waitForSelector('.hw-danke', { timeout: 8000 });
