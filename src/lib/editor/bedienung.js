@@ -7,7 +7,7 @@ import { begin, change, clampView, commit, defView, eff, vLimits, visRect } from
 import { drawSel, geo, render, renderView } from './zeichnen.js';
 import { inTeilB, karte2Von, view2Setzen, zuKarteB } from './karte2.js';
 import { msg } from './ansicht.js';
-import { openSec, panel } from './seitenleiste.js';
+import { openSec } from './seitenleiste.js';
 import { karteGesperrt, markierModus, sperrHinweis } from './sperre.js';
 import { pinBei, pinHover, RAND, weg as pinHoverWeg } from './pinhover.js';
 import { fangKarte, fangPin, fangPruefen, linien, linienAus } from './ausrichten.js';
@@ -124,7 +124,6 @@ export function endDrag(ev) {
       } else if (['frame', 'bar', 'bgmap'].includes(id)) openSec('rahmen');else openSec('elemente');
     }
     drawSel();
-    panel();
     return;
   }
   const a = svgToMap(toSvg(Math.min(d.x, ev.clientX), Math.min(d.y, ev.clientY))),
@@ -150,7 +149,6 @@ export function endDrag(ev) {
   });
   if (app.sel.size) openSec('elemente');
   drawSel();
-  panel();
   if (app.sel.size) msg(`${app.sel.size} Elemente markiert`, 'ok');
 }
 export function setTool(t) {
@@ -170,12 +168,6 @@ export function zToSlider(v) {
 export function sliderToZ(val, v) {
   const L = vLimits(v);
   return L.zmin * Math.pow(L.zmax / L.zmin, val / 100);
-}
-export function syncTools() {
-  if (!app.S) return;
-  $('vZoom').value = zToSlider(app.S.view);
-  const o = [...$('aspect2').options].find(o => Math.abs(+o.value - app.S.view.a) < 0.01);
-  if (o) $('aspect2').value = o.value;
 }
 export const zStep = f => change(() => {
   app.S.view.z *= f;
@@ -411,30 +403,5 @@ export function initEditorBedienung() {
   });
   $('toolSel').onclick = () => setTool('sel');
   $('toolMove').onclick = () => setTool('move');
-  $('vZoom').addEventListener('input', e => {
-    begin();
-    app.S.view.z = sliderToZ(+e.target.value, app.S.view);
-    clampView(app.S.view);
-    render();
-  });
-  $('vZoom').addEventListener('change', () => commit());
-  $('zIn').onclick = () => zStep(1.2);
-  $('zOut').onclick = () => zStep(1 / 1.2);
-  $('aspect2').addEventListener('change', e => change(() => {
-    app.S.view.a = +e.target.value;
-    clampView(app.S.view);
-  }));
-  $('vReset').onclick = () => change(() => {
-    app.S.view = defView();
-    clampView(app.S.view);
-  });
-  $('desel').onclick = () => {
-    app.sel.clear();
-    app.selCls = null;
-    drawSel();
-    panel();
-  };
-  
-  /* ---------- Eigenschaften ---------- */
 }
 

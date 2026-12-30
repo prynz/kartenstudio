@@ -10,8 +10,6 @@ import { initKarteOrtswahlStart } from '../karte/ortswahl-start.js';
 import { initEditorLaden } from './laden.js';
 import { initEditorZeichnen } from './zeichnen.js';
 import { initEditorBedienung } from './bedienung.js';
-import { initEditorSeitenleiste } from './seitenleiste.js';
-import { initEditorFarben } from './farben.js';
 import { initEditorAnsicht } from './ansicht.js';
 import { initExportExport } from '../export/export.js';
 import { initEditorBeispiel } from './beispiel.js';
@@ -50,8 +48,6 @@ export function start() {
   initEditorLaden();
   initEditorZeichnen();
   initEditorBedienung();
-  initEditorSeitenleiste();
-  initEditorFarben();
   initEditorAnsicht();
   initExportExport();
   initEditorBeispiel();

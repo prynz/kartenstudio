@@ -4,7 +4,6 @@
 import { app } from './app.js';
 import { $ } from './basis.js';
 import { drawSel, geo, render } from './zeichnen.js';
-import { mapSel, panel } from './seitenleiste.js';
 import { setTool } from './bedienung.js';
 import { snap, updUndo } from './zustand.js';
 import { massSync } from './mass.js';
@@ -111,10 +110,6 @@ export function initEditorAnsicht() {
       app.sel.clear();
       app.selCls = null;
       drawSel();
-      panel();
-    } else if ((e.key === 'Delete' || e.key === 'Backspace') && (mapSel().length || app.selCls)) {
-      e.preventDefault();
-      $('mHide').click();
     }
   });
   document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => {

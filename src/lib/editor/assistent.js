@@ -7,7 +7,7 @@ import { app as appUntyped } from './app.js';
 import { karteSchwer, render } from './zeichnen.js';
 import { begin, change, clampView, commit } from './zustand.js';
 import { openSec } from './seitenleiste.js';
-import { setTool, sliderToZ, zToSlider } from './bedienung.js';
+import { setTool, sliderToZ, zStep, zToSlider } from './bedienung.js';
 import { STRASSEN, extZmin } from './zustand.js';
 import { PRESETS as PRESETS_UNTYPED } from '../themen/vorlagen.js';
 import { DESIGNS, applyDesign } from '../themen/designs.js';
@@ -76,14 +76,8 @@ const SATZ = {
 	extras: 'Herzen und Pins, Effekte und 3D – alles freiwillig.',
 	fertig: 'Produkt und Größe wählen, herunterladen oder teilen.'
 };
-/** Welcher Abschnitt der erweiterten Einstellungen passt zu welchem Schritt */
-/** @type {Record<string,string>} */
-const ADV_FOR = { ort: 'ausschnitt', stil: 'stil', design: 'rahmen', text: 'text', extras: 'elemente', fertig: 'farben' };
-
 let step = 'stil';
-let advOpen = false;
 
-const wizOn = () => !advOpen;
 /** @param {string} sel */
 const all = (sel) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(sel)]);
 
@@ -144,7 +138,7 @@ export function goStep(ziel, animate = true) {
 		if (side) side.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 		document.querySelector('.wz-panes')?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 	}
-	setMockup(next === 'fertig' && !advOpen);
+	setMockup(next === 'fertig');
 	// Eine Ebenen-Liste statt einzelner Bereiche; nur „Fertig“ ist ein eigener Schritt
 	if (next === 'fertig') ebenenVerbergen();
 	else ebenenZeigen(ziel, animate);
@@ -242,7 +236,6 @@ function syncProduct() {
 	all('.mk-opt').forEach((o) => o.classList.toggle('hidden', !(o.dataset.for || '').split(' ').includes(P.type)));
 	/** @type {HTMLInputElement} */ ($('mkMat')).checked = !!P.mat;
 	/** @type {HTMLInputElement} */ ($('mkModel')).checked = !!P.model;
-	/** @type {HTMLInputElement} */ ($('mkSet')).checked = !!P.set;
 	/** @type {HTMLElement} */ ($('mkMat').closest('label')).classList.toggle('hidden', P.type !== 'gerahmt');
 	{
 		// Größen: nur die, die es für dieses Produkt gibt (kein „Frei“)
@@ -304,26 +297,6 @@ function syncProduct() {
 	$('orderLabel').textContent = `Bestellen · ${pr.text}`;
 	$('priceShip').textContent = P.type === 'download' ? 'Kein Versand nötig · ' + lieferung('download') : `Versand in Deutschland kostenlos · ${lieferung(P.type)}`;
 }
-
-/** Assistent ↔ erweiterte Einstellungen umschalten. @param {boolean} on */
-function showAdvanced(on) {
-	advOpen = on;
-	setMockup(!on && step === 'fertig');
-	$('wiz').classList.toggle('hidden', on);
-	$('adv').classList.toggle('hidden', !on);
-	document.body.classList.toggle('wiz-on', !on);
-	// Im Assistenten lässt sich die Karte direkt im Poster verschieben; Auswählen gibt es in den erweiterten Einstellungen
-	setTool(on ? 'sel' : 'move');
-	if (on) {
-		sheetZeigen(true);
-		openSec(ADV_FOR[step] || 'stil');
-		$('side').scrollTo({ top: 0 });
-	}
-	const box = on ? $('adv') : $('wiz');
-	if (!reducedMotion()) box.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE });
-	if (app.DATA) render();
-}
-
 
 /* ---------- Anzeige mit dem Zustand abgleichen ---------- */
 /** Bereich „Ort“: Zoom, Umfang, Kartendetails, Ortsnamen, Ausrichtung */
@@ -480,7 +453,7 @@ export function wizardAfterLoad() {
 		const [lon, lat] = viewCenterLL();
 		app.S.sky = { ...app.S.sky, lat: +lat.toFixed(4), lon: +lon.toFixed(4) };
 	}
-	setTool(advOpen ? 'sel' : 'move');
+	setTool('move');
 	// Anlass vor der Suche gewählt → jetzt anwenden und direkt zum Text (Datum eintragen)
 	if (app.occasionPending) {
 		app.beispielPending = '';
@@ -509,7 +482,7 @@ export function wizardAfterLoad() {
 			const id = was.split(':')[1] || '';
 			(was === 'sterne' ? loadSky() : ladeSternbilder()).then(() => {
 				change(() => motivSetzen(app.S, was === 'sterne' ? 'sterne' : 'sternbild', { id }));
-				if (!advOpen) goStep('stil', false);
+				goStep('stil', false);
 				// Rückmeldung passend zum Motiv (statt der allgemeinen Karten-Meldung)
 				if (was === 'sterne') msg(`Sternenhimmel über ${app.DATA.place || 'deinem Ort'} – wähle jetzt Datum und Uhrzeit`, 'ok');
 				else {
@@ -522,7 +495,7 @@ export function wizardAfterLoad() {
 		}
 		if (was === 'himmel') change(() => (app.S.set2 = { ...setWahl(), an: true }));
 		if (was === 'leinwand') setProduct({ type: 'leinwand' });
-		if (!advOpen) {
+		{
 			goStep('fertig', false);
 			fertigReiter('produkt');
 		}
@@ -533,7 +506,7 @@ export function wizardAfterLoad() {
 		const id = app.stilPending;
 		app.stilPending = '';
 		change(() => stilSetzen(app.S, id));
-		if (!advOpen) goStep('stil', false);
+		goStep('stil', false);
 		return;
 	}
 	// Wer gerade am Ausschnitt arbeitet (z. B. „Größere Gegend laden“), bleibt dort
@@ -541,7 +514,7 @@ export function wizardAfterLoad() {
 	app.bleibAusschnitt = false;
 	const naechster = app.nachLadenSchritt;
 	app.nachLadenSchritt = '';
-	if (!advOpen) goStep(naechster || (bleib ? 'ausschnitt' : 'stil'), false);
+	goStep(naechster || (bleib ? 'ausschnitt' : 'stil'), false);
 }
 
 /**
@@ -577,18 +550,13 @@ function syncOccasion() {
 }
 
 /**
- * Wird aufgerufen, wenn im Poster etwas angeklickt wurde, das einen Abschnitt öffnen will.
- * Im Assistenten: Text → Schritt „Text“, alles andere → erweiterte Einstellungen.
+ * Wird aufgerufen, wenn im Poster etwas angeklickt wurde, das einen Abschnitt öffnen will:
+ * Text → Schritt „Text“, sonst nichts (die alten erweiterten Einstellungen gibt es nicht mehr).
  * @param {string} name
  */
 export function wizardOpenSec(name) {
-	if (!wizOn()) return false;
-	if (name === 'text') {
-		goStep('text');
-		return true;
-	}
-	showAdvanced(true);
-	return false;
+	if (name === 'text') goStep('text');
+	return true;
 }
 
 /**
@@ -740,9 +708,8 @@ export function initWizard() {
 		(b) =>
 			(b.onclick = () => {
 				const t = /** @type {string} */ (b.dataset.step);
-				if (advOpen) showAdvanced(false);
 				// Handy: aktives Werkzeug nochmal antippen schließt die Einstellungen (Poster wieder groß)
-				else if (t === step && sheetOffen() && matchMedia('(max-width: 900px)').matches) return sheetZeigen(false);
+				if (t === step && sheetOffen() && matchMedia('(max-width: 900px)').matches) return sheetZeigen(false);
 				goStep(t);
 				sheetZeigen(true);
 			})
@@ -789,7 +756,6 @@ export function initWizard() {
 		if (e.ctrlKey || e.metaKey || e.altKey || !app.DATA || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return;
 		const n = +e.key;
 		if (n >= 1 && n <= STEPS.length) {
-			if (advOpen) showAdvanced(false);
 			goStep(STEPS[n - 1]);
 		}
 	});
@@ -806,11 +772,8 @@ export function initWizard() {
 	};
 	all('#fertigTabs button').forEach((b) => (b.onclick = () => fertigReiter(/** @type {string} */ (b.dataset.t))));
 	fertigReiter('produkt');
-	$('wzAdv').onclick = () => showAdvanced(true);
-	all('[data-adv-open]').forEach((b) => (b.onclick = () => showAdvanced(true)));
 	// Kopfzeile am Handy: „Fertig“ führt direkt zu Produkt, Preis und Download
 	$('hdrFertig').onclick = () => {
-		if (advOpen) showAdvanced(false);
 		goStep('fertig');
 		sheetZeigen(true);
 	};
@@ -836,11 +799,9 @@ export function initWizard() {
 	$('ptProz').onclick = $('ptFit').onclick = () => zSetz(100);
 	// Kopfzeile: Ortsname führt zum Bereich „Ort“
 	$('hdrProjekt').onclick = () => {
-		if (advOpen) showAdvanced(false);
 		goStep('ort');
 		sheetZeigen(true);
 	};
-	$('advBack').onclick = () => showAdvanced(false);
 	$('wzPick').onclick = () => {
 		app.bleibAusschnitt = true;
 		openPicker(false);
@@ -912,9 +873,13 @@ export function initWizard() {
 					})
 				))
 	);
-	$('wzZIn').onclick = () => $('zIn').click();
-	$('wzZOut').onclick = () => $('zOut').click();
-	$('wzReset').onclick = () => $('vReset').click();
+	$('wzZIn').onclick = () => zStep(1.2);
+	$('wzZOut').onclick = () => zStep(1 / 1.2);
+	$('wzReset').onclick = () =>
+		change(() => {
+			app.S.view = defView();
+			clampView(app.S.view);
+		});
 
 	// Wie viel vom Ort? (statt + / −)
 	all('#wzUmfang button').forEach(
@@ -1149,7 +1114,6 @@ export function initWizard() {
 
 	// Raum und Model (Produkt)
 	swatches('mkRoomSw', ROOMS, 'room');
-	$('mkSet').addEventListener('change', (e) => setProduct({ set: /** @type {HTMLInputElement} */ (e.target).checked }));
 	$('mkModel').addEventListener('change', (e) => setProduct({ model: /** @type {HTMLInputElement} */ (e.target).checked }));
 
 	// Teilen

@@ -139,7 +139,6 @@ export function sizeInfo() {
 export function initKarteOrtswahl() {
   $('pClose').onclick = closePicker;
   $('pCancel').onclick = closePicker;
-  ['openPicker2', 'openPicker3'].forEach(id => $(id).onclick = () => openPicker(true));
   document.querySelectorAll('#fmt1 button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#fmt1 button').forEach(x => x.classList.toggle('on', x === b));
     $('aspect').value = b.dataset.a;

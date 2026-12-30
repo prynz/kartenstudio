@@ -9,7 +9,7 @@ import { RASTER, rasterKey, detailRaster, scheduleDetail, std3d, kameraBild, kam
 import { fitPrint } from './druck.js';
 import { clampView } from './zustand.js';
 import { SICHTBAR_MAX, dichte, eff, vT, visRect } from './zustand.js';
-import { dms, panel, viewCenterLL } from './seitenleiste.js';
+import { dms, viewCenterLL } from './seitenleiste.js';
 import { LAY_DEFAULT, lum } from '../themen/designs.js';
 import { syncWizard } from './assistent.js';
 import { loadSky, skyReady, skySVG } from '../themen/himmel.js';
@@ -18,7 +18,6 @@ import { inkColor } from '../themen/designs.js';
 import { auslaufFarbe, auslaufLaenge, auslaufStaerke } from './auslauf.js';
 import { einsatzSVG, absatzSVG, fokusSVG, lupeSVG, gitterSVG, kompassSVG, masseSVG, schriftfeldSVG, tabelleSVG, steckbriefSVG, kastenSVG, leuchtenSVG } from '../themen/layouts.js';
 import { routeSVG, routeStrich } from './route.js';
-import { syncTools } from './bedienung.js';
 import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
@@ -636,7 +635,6 @@ export function renderView() {
   // Klickflächen: mit eigener Kartenebene erst beim Neuzeichnen (während des Ziehens klickt niemand)
   if (MC.hits && !inner.style.willChange) MC.hits.setAttribute('transform', t);
   if (app.sel.size || app.selCls) drawSel();
-  syncTools();
   liveSync();
   clearTimeout(fullTimer);
   fullTimer = window.setTimeout(vollNachZiehen, 140);
@@ -1400,10 +1398,8 @@ export function render() {
     if (e) e.style.cursor = 'pointer';
   });
   drawSel();
-  panel();
   syncWizard();
   zoom();
-  syncTools();
   if (app.S.mode === 'std' && !liveAn()) scheduleDetail();
   liveSync();
 }
@@ -1493,7 +1489,6 @@ export function drawSel() {
     });
     txt = Object.entries(c).map(([k, v]) => v > 1 ? `${v}× ${k}` : k).join(', ');
   }
-  $('selinfo').textContent = txt;
 }
 /* ---------- Zeigerbedienung: Klick, Rahmen aufziehen, Verschieben, Zoomen ---------- */
 

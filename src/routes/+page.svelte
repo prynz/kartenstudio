@@ -37,14 +37,6 @@
 		['urlaub', 'Urlaub', 'Kräftiges Blau mit goldenem Stern'],
 		['verein', 'Verein & Firma', 'Schwarz-weiß, Punkt am Vereinsheim']
 	];
-	const MOTIVE = [
-		['bamberg-sterne', 'Sternenhimmel', 'Der echte Himmel über deinem Ort an deinem Datum'],
-		['erlangen-koord', 'Koordinaten', 'Große Koordinaten mit deiner Geschichte'],
-		['kulmbach-geburt', 'Wortwolke', 'Namen und Daten in Herz, Kreis oder Haus'],
-		['bamberg-typo', 'Typografie', 'Der Ortsname in riesigen Buchstaben'],
-		['pottenstein-hoehen', 'Höhenlinien', 'Berge und Täler als feine Linien'],
-		['lindau-insel', 'Insel & See', 'Land und Wasser als klare Silhouette']
-	];
 	// Sortiment (neuer Editor): Wandbilder nach shop/katalog.js
 	const PROD = [
 		['poster', 'Poster', 'Mattes Premium-Papier, A4 bis 70 × 100'],
@@ -961,7 +953,6 @@
 <button data-step="fertig" class="wz-fertig" data-tip="Fertig" data-key="6" aria-label="Fertig"><svg class="wz-ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" class="wz-ring-bg"/><circle cx="28" cy="28" r="26" class="wz-ring-fg" id="wzRing" pathLength="100" stroke-dasharray="0 100"/></svg><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg><span>Fertig</span></button>
 <div class="wz-unten">
 <button type="button" class="wz-rail" data-bsp-open data-tip="Beispiele" aria-label="Beispiele ansehen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg></button>
-<button type="button" class="wz-rail" data-adv-open data-tip="Alle Einstellungen" aria-label="Alle Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
 <button type="button" class="wz-rail" id="railHilfe" data-tip="Hilfe" aria-label="Hilfe-Chat öffnen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.4v.4"/><circle cx="12" cy="16.6" r=".4" fill="currentColor"/></svg></button>
 </div>
 </nav>
@@ -989,13 +980,12 @@
 <div class="oa-linien" data-nur-neu><div class="oa-sub">Linienstärke</div><div class="oa-seg oa-seg-3" id="wzLinien" role="radiogroup" aria-label="Linienstärke"><button type="button" role="radio" aria-checked="false" data-ln="fein"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke-width="1"/></svg>Fein</button><button type="button" role="radio" aria-checked="true" data-ln="normal"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke-width="2"/></svg>Normal</button><button type="button" role="radio" aria-checked="false" data-ln="kraeftig"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke-width="3.4"/></svg>Kräftig</button></div><p class="oa-hinweis">Drei druckgeprüfte Stufen – auch „Fein“ bleibt im Druck sichtbar.</p></div>
 <label class="tog wz-tog oa-tog"><input type="checkbox" id="wzOrtsnamen"><span>Ortsnamen anzeigen <small id="wzOrtsnamenInfo"></small></span></label>
 </div>
-<div class="lab" id="wzFormatLab"><span data-nur-alt>Ausrichtung</span><span data-nur-neu>Format &amp; Größe</span></div>
+<div class="lab" id="wzFormatLab">Format &amp; Größe</div>
 <div class="oa-seg oa-seg-3" id="wzAusr" role="group" aria-label="Ausrichtung"><button type="button" data-o="hoch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/></svg>Hochformat</button><button type="button" data-o="quadrat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>Quadrat</button><button type="button" data-o="quer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="17" height="10" rx="1.5"/></svg>Querformat</button></div>
 <div class="wz-chips wz-sizes oa-groessen" data-sizes data-nur-neu aria-label="Druckgröße in cm"></div>
 <p class="wz-hint oa-format-info" data-nur-neu>Das Format bestimmt den Kartenausschnitt – deshalb wählst du es hier. Material und Rahmen kommen am Schluss.</p>
 <p class="wz-hint hidden" id="wzAusrInfo">Diese Form hat ein festes Seitenverhältnis.</p>
 
-<div class="lab" data-nur-alt>Besondere Karten</div>
 <div class="oa-feat" id="rtFeat">
 <div class="oa-feat-kopf"><span class="oa-ic oa-rt"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg></span><div><b>Route &amp; Wanderung</b><small>Deine Tour als Linie auf dem Poster – Wanderung, Lauf, Radtour oder Roadtrip.</small></div></div>
 <div class="oa-feat-knoepfe"><button type="button" class="btn primary" id="routeBtn">GPS-Datei laden</button><button type="button" class="btn" id="routeDraw"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg>Selbst zeichnen</button></div>
@@ -1137,7 +1127,6 @@
 <details class="wz-more mk-opt" data-for="poster gerahmt leinwand alu acryl folie aufsteller"><summary>Vorschau anpassen: Raum, Wandfarbe</summary>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu acryl folie aufsteller"><div class="lab">Raum</div><div class="mk-sw mk-rooms" id="mkRoomSw"></div></div>
 <div class="mk-opt" data-for="poster gerahmt leinwand alu folie aufsteller"><div class="lab">Wandfarbe</div><div class="mk-sw" id="mkWallSw"></div></div>
-<div class="mk-opt" data-for="poster gerahmt leinwand alu" data-nur-alt><label class="tog wz-tog"><input type="checkbox" id="mkSet"><span>Als 3er-Set zeigen (Koordinaten · Karte · Sternenhimmel)</span></label></div>
 </details>
 <p class="wz-hint mk-note">Bestellen kommt bald – die Druckdatei gibt es schon jetzt unter „Herunterladen“.</p>
 </div>
@@ -1170,106 +1159,13 @@
 <p class="wz-hint">Dein Entwurf wird automatisch in diesem Browser gemerkt. Mit dem Link kannst du ihn auf einem anderen Gerät öffnen oder jemandem zeigen.</p>
 </div>
 </section>
-<button type="button" class="wz-link wz-alllink" data-adv-open>Alle Einstellungen für den Feinschliff ›</button>
 </div>
 <div class="wz-foot">
 <button class="wz-back" id="wzBack" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-<button class="wz-advbtn" id="wzAdv" title="Alle Detailregler: Linien, einzelne Häuser, Farben tauschen …"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg><span>Erweitert</span></button>
 <button class="wz-next" id="wzNext"><span class="nx"><small id="wzNextSmall">Weiter</small><b id="wzNextLabel">Gestalten</b></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 </div>
 
-<!-- Erweiterte Einstellungen: alle Detailregler aus dem Prototyp -->
-<div class="adv hidden" id="adv">
-<button class="adv-back" id="advBack">‹ Zurück zum Assistenten</button>
-<div class="place"><div class="pin">⌖</div><div style="flex:1;min-width:0"><b id="placeName">Noch kein Ort gewählt</b><span id="placeInfo">Suche einen Ort, um zu starten</span></div><button class="btn sm" id="openPicker2">Ändern</button></div>
-
-<div class="sec open" data-s="ausschnitt"><button class="sh"><span class="num">01</span><span class="tt">Ausschnitt</span><span class="sum" id="sumA"></span><span class="chev">▾</span></button><div class="sb">
-<div class="lab">Format</div>
-<div class="seg" id="fmt2"><button data-a="0.8805">8 : 7</button><button data-a="1">1 : 1</button><button data-a="1.25">4 : 5</button><button data-a="1.3333">3 : 4</button><button data-a="0.6667">3 : 2</button></div>
-<select id="aspect2" class="hidden"><option value="0.8805">8 : 7</option><option value="1">1 : 1</option><option value="1.25">4 : 5</option><option value="1.3333">3 : 4</option><option value="0.6667">3 : 2</option></select>
-<div class="lab">Kartenzoom</div>
-<div class="row"><button class="btn sm" id="zOut" title="Herauszoomen">−</button><input id="vZoom" type="range" min="0" max="100" step="1"><button class="btn sm" id="zIn" title="Hineinzoomen">+</button></div>
-<div class="hint">Feinjustieren: Werkzeug <b>✋ Verschieben</b> unten in der Vorschau wählen, Karte ziehen, mit dem Mausrad zoomen.</div>
-<div class="row" style="margin-top:12px"><button class="btn sm" id="vReset">Ausschnitt zurücksetzen</button><button class="btn sm ghost" id="openPicker3">Anderen Ort wählen</button></div>
-</div></div>
-
-<div class="sec" data-s="stil"><button class="sh"><span class="num">02</span><span class="tt">Stil</span><span class="sum" id="sumS"></span><span class="chev">▾</span></button><div class="sb">
-<div class="tabs2" id="modeTabs"><button data-m="art">Künstlerisch</button><button data-m="std">Standard</button></div>
-<div id="artBox">
-<div class="hint" style="margin:8px 0 10px">Gezeichnete Karte – jedes Haus und jede Straße bleibt einzeln bearbeitbar. Ideal für Druck.</div>
-<div class="styles" id="styles"></div>
-<div class="tdesc" id="themeDesc"></div>
-<details class="cust"><summary>Eigene Farben</summary>
-<div class="cgrid">
-<label><input type="color" id="cBg">Hintergrund</label><label><input type="color" id="cHaus">Gebäude</label>
-<label><input type="color" id="cHausL">Gebäudelinie</label><label><input type="color" id="cHaupt">Hauptstraßen</label>
-<label><input type="color" id="cNeben">Nebenstraßen</label><label><input type="color" id="cWasser">Wasser</label>
-<label><input type="color" id="cGruen">Grünflächen</label></div></details>
-<div class="lab">Linienstärke gesamt</div>
-<div class="row"><input type="range" id="gScale" min="0.4" max="2.5" step="0.05"><span class="v" id="gScalev"></span></div>
-</div>
-<div id="stdBox" class="hidden">
-<div class="hint" style="margin:8px 0 10px">Fertig gezeichnete Straßenkarte oder Luftbild (Bayern) – wie bei Online-Karten.</div>
-<div class="bases" id="bases"></div>
-<div class="row" style="margin-top:12px"><label class="tog"><input type="checkbox" id="labelsOn"> Ortsnamen & Beschriftungen</label></div>
-<div class="hint">Diese Stile sind Bilder: Einzelne Häuser oder Straßen lassen sich hier nicht umfärben. Beim starken Hineinzoomen wird das Bild unschärfer.</div>
-</div>
-</div></div>
-
-<div class="sec" data-s="elemente"><button class="sh"><span class="num">03</span><span class="tt">Kartenelemente</span><span class="sum" id="sumE"></span><span class="chev">▾</span></button><div class="sb">
-<div id="elStd" class="hidden card hint" style="margin-top:4px">Im Stil <b>Standard</b> ist die Karte ein fertiges Bild. Um einzelne Häuser und Straßen zu färben, wechsle bei <b>02 Stil</b> auf <b>Künstlerisch</b>.</div>
-<div id="elArt">
-<div class="lab">Ganze Gruppe bearbeiten</div>
-<div class="chips" id="grpbtns"></div>
-<div class="lab">Auswahl</div>
-<div class="card"><div class="selinfo"><span id="selinfo">Nichts ausgewählt</span><button class="btn sm ghost" id="desel">Aufheben</button></div>
-<div class="hint" id="selhint" style="margin-top:6px">Klicke in der Vorschau auf Häuser oder Straßen – oder ziehe mit gedrückter Maus einen Rahmen um mehrere.</div>
-<div id="pMap" class="hidden" style="margin-top:6px">
-<div class="row"><span class="k">Linienfarbe</span><div class="col"><input type="color" id="mStroke"><div class="sw" data-for="mStroke"></div></div></div>
-<div class="row"><span class="k">Füllung</span><div class="col"><label class="tog"><input type="checkbox" id="mFillOn"></label><input type="color" id="mFill"></div></div>
-<div class="row"><span class="k">Linienstärke</span><input type="range" id="mW" min="0" max="16" step="0.1"><span class="v" id="mWv"></span></div>
-<div class="row"><span class="k"></span><button class="btn sm" id="mHide">Ausblenden</button><button class="btn sm" id="mShow">Einblenden</button></div>
-</div></div>
-<span id="mHead" class="hidden"></span>
-</div>
-</div></div>
-
-<div class="sec" data-s="rahmen"><button class="sh"><span class="num">04</span><span class="tt">Rahmen & Fläche</span><span class="sum" id="sumR"></span><span class="chev">▾</span></button><div class="sb">
-<div class="lab">Rahmen</div>
-<div class="row"><span class="k">Farbe</span><div class="col"><input type="color" id="fColor"><div class="sw" data-for="fColor"></div></div></div>
-<div class="row"><span class="k">Stärke</span><input type="range" id="fW" min="0" max="40" step="1"><span class="v" id="fWv"></span></div>
-<div class="row"><span class="k">Ecken</span><input type="range" id="fR" min="0" max="120" step="1"><span class="v" id="fRv"></span></div>
-<div class="row"><span class="k">Innenabstand</span><input type="range" id="fP" min="0" max="80" step="1"><span class="v" id="fPv"></span></div>
-<div class="lab">Textbalken</div>
-<div class="row"><span class="k">Anzeigen</span><label class="tog"><input type="checkbox" id="bOn"></label></div>
-<div class="row"><span class="k">Farbe</span><div class="col"><input type="color" id="bColor"><div class="sw" data-for="bColor"></div></div></div>
-<div class="row"><span class="k">Höhe</span><input type="range" id="bH" min="60" max="500" step="1"><span class="v" id="bHv"></span></div>
-<div class="row"><span class="k"></span><label class="tog"><input type="checkbox" id="bAuto"> automatisch an Text anpassen</label></div>
-<div class="row"><span class="k">Zeilenabstand</span><input type="range" id="bGap" min="0" max="80" step="1"><span class="v" id="bGapv"></span></div>
-<div class="lab">Kartenhintergrund</div>
-<div class="row"><span class="k">Füllen</span><div class="col"><label class="tog"><input type="checkbox" id="bgOn"></label><input type="color" id="bgColor"><div class="sw" data-for="bgColor"></div></div></div>
-</div></div>
-
-<div class="sec" data-s="text"><button class="sh"><span class="num">05</span><span class="tt">Text</span><span class="sum" id="sumT"></span><span class="chev">▾</span></button><div class="sb">
-<div class="tabs2"><button id="tabTitle" class="on">Titel</button><button id="tabSub">Untertitel</button></div>
-<div class="row"><input type="text" class="inp" id="tText" placeholder="Text eingeben"><label class="tog" title="anzeigen"><input type="checkbox" id="tOn"></label></div>
-<div class="row"><span class="k">Schrift</span><select class="inp" id="tFont"><option value="SgXB">Inter Extra Bold</option><option value="SgMD">Inter Medium</option><option value="SgFR">Fraktur</option><option value="SgSC">Schreibschrift</option><option value="SgBR">Pinsel</option><option value="SgBE">Plakat (schmal)</option></select></div>
-<div class="row"><span class="k">Größe</span><input type="range" id="tSize" min="10" max="160" step="1"><span class="v" id="tSizev"></span></div>
-<div class="row"><span class="k">Abstand</span><input type="range" id="tLs" min="-5" max="40" step="0.5"><span class="v" id="tLsv"></span></div>
-<div class="row"><span class="k">Farbe</span><div class="col"><input type="color" id="tColor"><div class="sw" data-for="tColor"></div></div></div>
-<div class="row"><span class="k"></span><button class="btn sm" id="tCoord">⌖ Koordinaten einsetzen</button></div>
-<div class="lab">Quellenangabe</div>
-<label class="tog"><input type="checkbox" id="attrOn"> „© OpenStreetMap-Mitwirkende“</label>
-<div class="hint" style="margin-top:6px">Für Kartendaten aus OpenStreetMap ist diese Angabe auf dem Druck Pflicht.</div>
-</div></div>
-
-<div class="sec" data-s="farben"><button class="sh"><span class="num">06</span><span class="tt">Farben tauschen</span><span class="sum"></span><span class="chev">▾</span></button><div class="sb">
-<div class="hint" style="margin-bottom:8px">Eine Farbe überall im Design durch eine andere ersetzen.</div>
-<div class="row"><span class="k">Alte Farbe</span><select class="inp" id="rOld"></select></div>
-<div class="row"><span class="k">Neue Farbe</span><div class="col"><input type="color" id="rNew" value="#000000"><button class="btn sm" id="rGo">Ersetzen</button></div></div>
-</div></div>
-</div>
 </aside>
 
 <section class="stage">
@@ -1465,13 +1361,6 @@
 <div class="lp-sb-fuss">
 <div class="lp-sb-mehr"><span>Weitere Sternbilder:</span>{#each [['UMa', 'Großer Wagen'], ['Ori', 'Orion'], ['Cas', 'Kassiopeia'], ['UMi', 'Kleiner Wagen'], ['Cyg', 'Schwan'], ['Cru', 'Kreuz des Südens']] as [id, name] (id)}<button type="button" onclick={() => sternbildStarten(id)}>{name}</button>{/each}</div>
 <button type="button" class="btn primary lp-sb-himmel" onclick={() => gestaltenMit('sterne')}>Sternenhimmel über deinem Ort<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
-</div>
-</section>
-
-<section class="lp-sec" data-nur-alt>
-<div class="lp-head"><h2>Mehr als eine Karte</h2><p>Sechs Motive, alle im gleichen Editor.</p></div>
-<div class="lp-motive">
-{#each MOTIVE as [id, titel, text] (id)}<button type="button" onclick={() => beispiel(id)}><img src={asset(`beispiele/${id}.webp` as any)} alt="" loading="lazy" decoding="async" /><b>{titel}</b><span>{text}</span></button>{/each}
 </div>
 </section>
 

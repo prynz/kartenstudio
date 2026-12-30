@@ -13,7 +13,6 @@ import { closePicker, frameBounds, meters } from '../karte/ortswahl.js';
 import { defView, newState, stufeFuer, updUndo } from './zustand.js';
 import { expand, fetchOSM } from '../karte/overpass.js';
 import { fetchTiles } from '../karte/kacheln.js';
-import { panel } from './seitenleiste.js';
 import { msg } from './ansicht.js';
 import { saveDraftSoon } from './entwurf.js';
 import { neuAnwenden } from './neu.js';
@@ -194,31 +193,12 @@ export function loadData(data) {
   neuAnwenden(app.S);
   app.sel.clear();
   app.selCls = null;
-  const btns = $('grpbtns');
-  btns.innerHTML = '';
-  Object.keys(CLS).forEach(k => {
-    const n = new Set(app.DATA.feats.filter(f => f.k === k).map(f => f.id)).size;
-    if (!n) return;
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.dataset.k = k;
-    b.innerHTML = `${CLS[k]} <span style="color:var(--soft)">${n}</span>`;
-    b.onclick = () => {
-      app.sel.clear();
-      app.selCls = k;
-      drawSel();
-      panel();
-    };
-    btns.appendChild(b);
-  });
   revealEditor();
   // Editor offen → Schriftdaten für Vorschaubilder/Export jetzt holen (falls noch nicht da)
   ladeSchriften();
   $('side').classList.remove('nodata');
   $('hdrEdit').classList.remove('hidden');
   $('hdrOrt').textContent = app.DATA.place || 'Mein Ort';
-  $('placeName').textContent = app.DATA.place || 'Mein Ort';
-  $('placeInfo').textContent = [app.DATA.region, app.DATA.src === 'live' ? '' : `${new Set(app.DATA.feats.map(f => f.id)).size} Kartenelemente`].filter(Boolean).join(' · ');
   updUndo();
   render();
   wizardAfterLoad();

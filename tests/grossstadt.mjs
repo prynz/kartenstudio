@@ -49,7 +49,7 @@ async function messe(name, fn) {
 }
 const box = await p.locator('#poster').boundingBox();
 const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-console.log('Start', JSON.stringify(await info()), await p.textContent('#placeInfo'));
+console.log('Start', JSON.stringify(await info()), await p.textContent('#hdrOrt'));
 await messe('Ziehen (Start)', async () => { await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 0; i < 20; i++) { await p.mouse.move(cx + i * 15, cy + i * 6); await p.waitForTimeout(16); } await p.mouse.up(); });
 await messe('Herauszoomen (Mausrad)', async () => { await p.mouse.move(cx, cy); for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, 300); await p.waitForTimeout(60); } });
 await p.waitForTimeout(4000);
