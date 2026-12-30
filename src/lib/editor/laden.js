@@ -5,7 +5,6 @@ import { ladeSchriften } from './basis.js';
 import { app } from './app.js';
 import { revealEditor } from './animation.js';
 import { wizardAfterLoad } from './assistent.js';
-import { popColor, popDefs, popSymbols } from '../themen/pop.js';
 import { $, CLS, MW, ORDER } from './basis.js';
 import { FMAP, alsBild, drawSel, render } from './zeichnen.js';
 import { PRESETS } from '../themen/vorlagen.js';

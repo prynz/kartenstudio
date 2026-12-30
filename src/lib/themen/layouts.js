@@ -11,7 +11,6 @@ import { app } from '../editor/app.js';
 import { MW, CAP, esc } from '../editor/basis.js';
 import { coordText, passendeGroesse } from '../editor/zeichnen.js';
 import { dms, viewCenterLL } from '../editor/seitenleiste.js';
-import { multiOn } from '../editor/mehrere.js';
 import { lum } from './designs.js';
 import { paper } from '../editor/druck.js';
 
@@ -38,7 +37,7 @@ export function akzent(S) {
 	return '#d23a2c';
 }
 
-const karteMotiv = () => (!app.S.motif || app.S.motif === 'karte') && !multiOn();
+const karteMotiv = () => (!app.S.motif || app.S.motif === 'karte');
 
 /** Breite der sichtbaren Kartenfläche in Metern */
 export function sichtMeter() {

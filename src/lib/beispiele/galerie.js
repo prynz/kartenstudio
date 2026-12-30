@@ -12,7 +12,6 @@ import { loadDemo } from '../editor/beispiel.js';
 import { placeBounds } from '../karte/ortswahl-start.js';
 import { viewCenterLL } from '../editor/seitenleiste.js';
 import { defaultSky, loadSky, skyLabel } from '../themen/himmel.js';
-import { wolkeBeispiel } from '../themen/wolke.js';
 import { PRESETS } from '../themen/vorlagen.js';
 import { goStep, pickDesign, smooth } from '../editor/assistent.js';
 import { msg } from '../editor/ansicht.js';
@@ -68,10 +67,6 @@ export function lookZustand(B, keep, mitOrt) {
 		S.note = { on: true, text: skyLabel(S.sky), auto: true };
 	}
 	if (B.motif === 'koord') S.koord = { lat: +lat.toFixed(5), lon: +lon.toFixed(5), text: (B.koord && B.koord.text) || '', align: (B.koord && B.koord.align) || 'links' };
-	if (B.motif === 'wolke') {
-		const ort = (app.DATA && app.DATA.place) || 'Heimat';
-		S.wolke = { form: 'herz', schrift: true, ...(B.wolke || {}), ...(mitOrt ? {} : { text: wolkeBeispiel(ort, (app.DATA && app.DATA.region) || '') }) };
-	}
 	if (B.titelSchrift === 'SgSC' && S.title.font !== 'SgSC') {
 		S.title.font = 'SgSC';
 		S.sub.font = 'SgMD';

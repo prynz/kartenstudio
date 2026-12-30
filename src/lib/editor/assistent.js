@@ -1,7 +1,7 @@
 // Geführter Ablauf („Assistent“): Ort → Ausschnitt → Stil → Design → Text → Fertig.
 // Es ist immer nur ein Schritt sichtbar. Alle Detailregler aus dem Prototyp
 // bleiben unter „Erweiterte Einstellungen“ erreichbar.
-import { geo, aktuelleForm } from './zeichnen.js';
+import { geo } from './zeichnen.js';
 import { sheetZeigen, sheetOffen } from './sheet.js';
 import { app as appUntyped } from './app.js';
 import { karteSchwer, render } from './zeichnen.js';
@@ -32,7 +32,6 @@ import { msg, zoom } from './ansicht.js';
 import { SIZES, fitPrint, paper, paperOrFree, quality, exportDpi } from './druck.js';
 import { shareLink } from './entwurf.js';
 import { ANLAESSE } from '../themen/anlaesse.js';
-import { multiOn } from './mehrere.js';
 import { beispielNachLaden } from '../beispiele/galerie.js';
 import { liveAn, hausWahlSetzen, stilSetzen } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
@@ -338,7 +337,7 @@ function syncOrt() {
 	const umf = Math.abs(z - 1.7) < 0.02 ? 'kern' : Math.abs(z - 1) < 0.02 ? 'ort' : Math.abs(z - (app.DATA.src === 'live' ? 0.55 : zw)) < 0.02 ? 'weit' : '';
 	all('#wzUmfang button').forEach((b) => b.classList.toggle('on', b.dataset.z === umf));
 	const karte = !S.motif || S.motif === 'karte';
-	$('oaDetails').classList.toggle('hidden', !karte || multiOn());
+	$('oaDetails').classList.toggle('hidden', !karte);
 	const H = S.cls.haus && S.cls.haus.h,
 		R = S.cls.haupt && S.cls.haupt.h && S.cls.neben && S.cls.neben.h;
 	const zg = !H && !R ? 'alle' : H && !R ? 'strassen' : !H && R ? 'haeuser' : '';
@@ -603,9 +602,7 @@ export function pickDesign(S, k) {
 	applyDesign(S, k, PRESETS[S.preset], true);
 	if (D.aspect) {
 		if (!wasFixed) S.aPrev = S.view.a;
-		// Eigene Form: Seitenverhältnis der Form
-		const F = D.lay && D.lay.shape === 'eigen' ? aktuelleForm(S) : null;
-		S.view.a = F ? Math.min(2.2, Math.max(0.45, F.a)) : D.aspect;
+		S.view.a = D.aspect;
 	} else if (wasFixed && S.aPrev) S.view.a = S.aPrev;
 	fitPrint(S);
 	clampView(S.view);

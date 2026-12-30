@@ -8,7 +8,6 @@ import { CLS, MW } from './basis.js';
 import { buildSVG, geo } from './zeichnen.js';
 import { karteFuerExport, liveAn, REF } from './neu.js';
 import { RASTER, rasterKey, detailRaster } from '../karte/raster.js';
-import { popK } from '../themen/pop.js';
 import { DESIGNS } from '../themen/designs.js';
 import { LEINWAND } from '../shop/katalog.js';
 import { linienFaktor } from '../karte/stadtplan-stil.js';
@@ -107,13 +106,12 @@ export function quality() {
 		}
 	} else if (S.motif !== 'sterne') {
 		// Dünnste sichtbare Linie in Millimetern
-		const pk = S.pop ? popK(app.DATA, S) : 1;
 		let thin = Infinity,
 			who = '';
 		Object.keys(CLS).forEach((k) => {
 			const c = S.cls[k];
 			if (!c || c.h || !(c.w > 0) || !app.DATA.feats.some((/** @type {any} */ f) => f.k === k)) return;
-			const mm = c.w * S.scale * pk * (S.pop && S.pop.pal ? 1 : strichFaktor()) * mmPerUnit;
+			const mm = c.w * S.scale * strichFaktor() * mmPerUnit;
 			if (mm < thin) {
 				thin = mm;
 				who = /** @type {Record<string,string>} */ (CLS)[k];

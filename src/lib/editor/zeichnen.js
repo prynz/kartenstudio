@@ -12,21 +12,13 @@ import { SICHTBAR_MAX, dichte, eff, vT, visRect } from './zustand.js';
 import { dms, panel, viewCenterLL } from './seitenleiste.js';
 import { LAY_DEFAULT, lum } from '../themen/designs.js';
 import { syncWizard } from './assistent.js';
-import { popDefs, popSymbols, popColor, popK } from '../themen/pop.js';
 import { loadSky, skyReady, skySVG } from '../themen/himmel.js';
 import { ladeSternbilder, sternbilderBereit, sternbildSVG } from '../themen/sternbild.js';
-import { koordSVG } from '../themen/koordinaten.js';
-import { wolkeSVG } from '../themen/wolke.js';
 import { inkColor } from '../themen/designs.js';
-import { formOk, formPfad, textForm } from './silhouette.js';
-import { coverSVG, plaketteSVG, himmelSVG } from '../themen/sunset.js';
 import { auslaufFarbe, auslaufLaenge, auslaufStaerke } from './auslauf.js';
 import { einsatzSVG, absatzSVG, fokusSVG, lupeSVG, gitterSVG, kompassSVG, masseSVG, schriftfeldSVG, tabelleSVG, steckbriefSVG, kastenSVG, leuchtenSVG } from '../themen/layouts.js';
-import { multiKey, multiOn, multiSVG } from './mehrere.js';
 import { routeSVG, routeStrich } from './route.js';
-import { contours, reliefBild } from '../karte/hoehen.js';
 import { syncTools } from './bedienung.js';
-import { nachladenPruefen } from './nachladen.js';
 import { msg, zoom } from './ansicht.js';
 import { karteBildAktuell, liveAn, liveSync } from './neu.js';
 import { liveStil } from '../karte/live-stile.js';
@@ -174,7 +166,7 @@ export function legendeZeilen(S, size, maxW) {
 /** Werden Markierungen in diesem Motiv gezeichnet? */
 function pinsSichtbar(S) {
   if (S.aus && S.aus.pins) return false;
-  return !(S.motif === 'sterne' || S.motif === 'sternbild' || S.motif === 'koord' || S.motif === 'wolke' || multiOn());
+  return !(S.motif === 'sterne' || S.motif === 'sternbild');
 }
 /** Markierungen, die beschriftet sind, durchnummeriert (für Legende und Bezeichnung im Poster) */
 function pinNummern(S) {
@@ -200,13 +192,6 @@ function pinBeschriftung(p, i, nr) {
   const halo = S.bg && S.bg !== 'none' ? S.bg : '#ffffff';
   return `<text x="${dx}" y="${dy}" dy="0.35em" text-anchor="${rechtsFrei ? 'start' : 'end'}" font-family="${leg ? 'SgXB' : 'SgMD'}" font-size="${fs}" fill="${leg ? S.pinColor || '#d64545' : farbe}" stroke="${halo}" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`;
 }
-/** Eigene Form: hochgeladen, sonst der Anfangsbuchstabe des Titels */
-export function aktuelleForm(S) {
-  if (S.form && formOk(S.form)) return S.form;
-  if (typeof document === 'undefined') return null;
-  const t = ((S.title && S.title.text) || (app.DATA && app.DATA.place) || 'A').trim();
-  return textForm([...t][0] ? [...t][0].toUpperCase() : 'A');
-}
 /** Koordinaten der Kartenmitte als Textzeile. */
 export function coordText(kurz) {
   const [lon, lat] = viewCenterLL();
@@ -228,13 +213,6 @@ export function coordText(kurz) {
 /** Umriss der Kartenfläche (Rechteck oder Kreis), optional um `grow` vergrößert. */
 function mapShape(g, grow, attrs) {
   const sh = g.L.shape;
-  // Eigene Form (hochgeladenes Bild oder Buchstabe), eingepasst in die Kartenfläche
-  if (sh === 'eigen') {
-    const F = aktuelleForm(app.S);
-    if (F) return `<path d="${formPfad(F, MW, g.MH, grow)}" fill-rule="evenodd" clip-rule="evenodd"${attrs}/>`;
-    const r = Math.min(MW, g.MH) / 2 + grow;
-    return `<circle cx="${MW / 2}" cy="${(g.MH / 2).toFixed(1)}" r="${r.toFixed(1)}"${attrs}/>`;
-  }
   if (sh === 'circle') {
     const r = Math.min(MW, g.MH) / 2 + grow;
     return `<circle cx="${MW / 2}" cy="${(g.MH / 2).toFixed(1)}" r="${r.toFixed(1)}"${attrs}/>`;
@@ -271,13 +249,13 @@ function mapShape(g, grow, attrs) {
 export function kippWinkel() {
   const S = app.S;
   const k = S && S.fx ? +S.fx.kipp || 0 : 0;
-  if (!k || S.mode === 'std' || (S.motif && S.motif !== 'karte') || multiOn()) return 0;
+  if (!k || S.mode === 'std' || (S.motif && S.motif !== 'karte')) return 0;
   return Math.min(60, Math.max(0, k));
 }
 /** Gezeichnete Karte gekippt oder gedreht? */
 export function perspektiveAn() {
   const S = app.S;
-  if (!S || !S.fx || S.mode === 'std' || (S.motif && S.motif !== 'karte') || multiOn()) return false;
+  if (!S || !S.fx || S.mode === 'std' || (S.motif && S.motif !== 'karte')) return false;
   return +S.fx.kipp > 0 || !!+S.fx.dreh;
 }
 /** Umrechnung Kartenpunkt → Kartenfeld (nur wenn gekippt/gedreht/3D-Ansicht), sonst null */
@@ -452,17 +430,6 @@ function feldGruppe(id, inhalt) {
   return `<g id="${id}" transform="translate(${(v.cx - MW / 2 / v.z).toFixed(3)},${(v.cy - MW * v.a / 2 / v.z).toFixed(3)}) scale(${(1 / v.z).toFixed(6)})">${inhalt}</g>`;
 }
 
-/** Höhendaten laden (für Höhenlinien und Relief) – liefert sie, sobald sie da sind */
-function hoehenDaten() {
-  const D = app.DATA;
-  if (D._contours) return D._contours;
-  if (!D._contoursErr && !D._contoursP) contours(D).then(() => render()).catch(e => {
-    D._contoursErr = true;
-    console.warn('Höhendaten', e);
-    msg('Höhendaten konnten nicht geladen werden', 'err');
-  });
-  return null;
-}
 
 /**
  * Vorschaubild: SVG einmalig in ein kleines Bild umrechnen. Ein fertiges kleines Bild kostet beim
@@ -503,25 +470,6 @@ export function vorschauSVG() {
 
 export function mapContent(forExport, vr) {
   let o = '';
-  // Mehrere Orte: Kreise nebeneinander (TCP.p ≠ 'tc' heißt: wir zeichnen gerade einen der Orte)
-  if (multiOn() && TCP.p === 'tc') return multiSVG(forExport);
-  // Koordinaten-Poster statt Karte (fest im Poster, unabhängig vom Kartenausschnitt)
-  if (app.S.motif === 'koord' && app.S.koord) {
-    const v = app.S.view,
-      MH = MW * v.a,
-      K = app.S.koord;
-    return `<g transform="translate(${(v.cx - MW / 2 / v.z).toFixed(3)},${(v.cy - MH / 2 / v.z).toFixed(3)}) scale(${(1 / v.z).toFixed(6)})">` + koordSVG({ lat: K.lat, lon: K.lon, name: app.S.title.text || '', text: K.text || '', ink: inkColor(app.S), bg: app.S.bg, align: K.align }, MW, MH) + '</g>';
-  }
-  // Wortwolke statt Karte
-  if (app.S.motif === 'wolke' && app.S.wolke) {
-    const v = app.S.view,
-      MH = MW * v.a,
-      S = app.S;
-    const bg = S.bg === 'none' ? '#ffffff' : S.bg;
-    const farben = [...new Set([inkColor(S), S.cls.haupt.s, S.bar.color, S.frame.color, S.cls.wasser.s, S.cls.wasser.f])].filter(c => c && c !== 'none' && c !== bg && kontrast(c, bg) >= 1.9).slice(0, 3);
-    if (!farben.length) farben.push(lum(bg) > 0.4 ? '#1b1f2a' : '#ffffff');
-    return `<g transform="translate(${(v.cx - MW / 2 / v.z).toFixed(3)},${(v.cy - MH / 2 / v.z).toFixed(3)}) scale(${(1 / v.z).toFixed(6)})">` + (S.bg !== 'none' ? `<rect width="${MW}" height="${MH.toFixed(1)}" fill="${S.bg}"/>` : '') + wolkeSVG({ text: S.wolke.text, form: S.wolke.form, schrift: !!S.wolke.schrift, farben }, MW, MH) + '</g>';
-  }
   // Sternzeichen/Sternbild statt Karte: füllt die Kartenfläche, unabhängig vom Kartenausschnitt
   if (app.S.motif === 'sternbild' && app.S.sternbild) {
     const v = app.S.view,
@@ -537,119 +485,14 @@ export function mapContent(forExport, vr) {
     if (!skyReady()) loadSky().then(() => render());
     return skySVG(app.S.sky, v.cx, v.cy, R, forExport ? 'hx' : 'hv');
   }
-  const sc = app.S.scale * (app.S.pop && app.S.pop.pal ? 1 : strichFaktor()) / app.S.view.z;
-  if (app.S.mode === 'std' && std3d()) {
-    const K = kameraBild();
-    // 2 Punkte Überstand, damit an den Rändern keine Lücke durchblitzt
-    if (K) return feldGruppe('kamera', `<image href="${K.url}" x="-2" y="-2" width="${MW + 4}" height="${(MW * app.S.view.a + 4).toFixed(2)}" preserveAspectRatio="none"/>`);
-    if (!forExport) scheduleKamera(60);
-  }
-  // Neuer Editor: am Bildschirm zeichnet die Live-Karte (MapLibre) darunter – hier nichts.
+  // Stadtkarte: am Bildschirm zeichnet die Live-Karte (MapLibre) darunter – hier nichts.
   // Für Download/Druck/Mockup das vorher in passender Größe gerechnete Kartenbild der Ansicht.
-  if (liveAn()) {
-    if (!forExport) return '';
-    // für das Vorschaubild eines gespeicherten Entwurfs ist hier dessen Kartenbild hinterlegt
-    const B = app.karteBildFuer || karteBildAktuell();
-    const r = visRect();
-    return B ? `<image href="${B.url}" x="${r[0].toFixed(3)}" y="${r[1].toFixed(3)}" width="${(r[2] - r[0]).toFixed(3)}" height="${(r[3] - r[1]).toFixed(3)}" preserveAspectRatio="none"/>` : '';
-  }
-  if (app.S.mode === 'std') {
-    const E = app.DATA.ext,
-      R0 = RASTER.get(rasterKey());
-    o += R0 ? `<image href="${R0.url}" x="${E.x0.toFixed(2)}" y="${E.y0.toFixed(2)}" width="${(E.x1 - E.x0).toFixed(2)}" height="${(E.y1 - E.y0).toFixed(2)}" preserveAspectRatio="none"/>` : `<rect x="${E.x0}" y="${E.y0}" width="${E.x1 - E.x0}" height="${E.y1 - E.y0}" fill="#e9e7e2"/>`;
-    // Schärferes Detailbild für den sichtbaren Bereich (nach dem Hineinzoomen)
-    const D = R0 && detailRaster();
-    if (D) {
-      const r = D.rect;
-      o += `<image href="${D.url}" x="${r[0].toFixed(2)}" y="${r[1].toFixed(2)}" width="${(r[2] - r[0]).toFixed(2)}" height="${(r[3] - r[1]).toFixed(2)}" preserveAspectRatio="none"/>`;
-    }
-  } else {
-  const fx = app.S.fx || {};
-  const P = perspektiveAn() ? kippProj(kippWinkel()) : null;
-  if (P) vr = P.rect;
-  // Relief (Berge schattiert): über Wiesen/Wasser, unter Wegen, Straßen und Häusern
-  let relief = '';
-  if (fx.relief && !P) {
-    const C = hoehenDaten();
-    const R = C && reliefBild(app.DATA);
-    if (R) relief = `<image id="relief" href="${R.url}" x="${R.x.toFixed(2)}" y="${R.y.toFixed(2)}" width="${R.w.toFixed(2)}" height="${R.h.toFixed(2)}" preserveAspectRatio="none"/>`;
-  }
-  const pop = app.S.pop && app.S.pop.pal;
-  if (pop) o += `<defs>${popDefs()}</defs>` + popSymbols(app.DATA, app.S, vr, pop);
-  // Pop-Art: Straßen/Wasser im selben Maßstab wie die Symbole
-  const pk = pop ? popK(app.DATA, app.S) : 1;
-  // Höhenlinien als unterste Ebene (Hauptlinien jede 5. Linie kräftiger)
-  const HO = app.S.hoehen;
-  if (HO && HO.on) {
-    const C = hoehenDaten();
-    if (C) {
-      const col = HO.c || app.S.cls.haupt.s;
-      const w = (HO.w || 1) * app.S.scale / app.S.view.z;
-      o += `<g id="hoehenlinien" fill="none" stroke="${col}" stroke-linejoin="round" stroke-linecap="round"><path d="${C.minor}" stroke-width="${(0.55 * w).toFixed(3)}" stroke-opacity=".42"/><path d="${C.major}" stroke-width="${(1.15 * w).toFixed(3)}" stroke-opacity=".62"/></g>`;
-    }
-  }
-  // Schatten der Häuser: Licht von links oben, Schatten fällt nach rechts unten
-  const h3d = !!fx.h3d && !pop;
-  const klein = app.vorschau ? 5 / app.S.view.z : 0;
-  const winzig = !forExport && !app.vorschau ? 1.1 / app.S.view.z : 0;
-  // Bildschirm, nur umfärbbar: ausgeblendete Klassen unsichtbar mitzeichnen (Stilwechsel ohne Neuaufbau)
-  const farbModus = !forExport && !klein && TCP.p === 'tc' && nurFarbe();
-  /** @type {{ft:any, e:any}[]} */
-  const haus3 = [];
-  const schatten = fx.schatten && !h3d ? new Map() : null;
-  const su = (P ? app.S.scale : app.S.scale / app.S.view.z) * 2.6;
-  ORDER.forEach(k => {
-    if (k === 'weg') o += relief;
-    const groups = new Map();
-    app.DATA.feats.forEach(ft => {
-      if (ft.k !== k) return;
-      const e = eff(ft);
-      const ovH = app.S.ov[ft.id] && app.S.ov[ft.id].h != null;
-      if (e.h && (forExport || ovH || !farbModus)) return;
-      const bx = ft.bx;
-      if (bx[2] < vr[0] || bx[0] > vr[2] || bx[3] < vr[1] || bx[1] > vr[3]) return;
-      // Vorschaubild: Teile unter ~5 Poster-Punkten sind dort kleiner als ein Bildpunkt
-      if (klein && Math.max(bx[2] - bx[0], bx[3] - bx[1]) < klein) return;
-      // Bildschirm, weit herausgezoomt: Häuser unter ~1 Poster-Punkt sind kleiner als ein Pixel → weglassen (Export zeichnet alle)
-      if (winzig && k === 'haus' && Math.max(bx[2] - bx[0], bx[3] - bx[1]) < winzig) return;
-      if (h3d && k === 'haus') {
-        // Vorschau am Bildschirm: Häuser unter ~2 Poster-Punkten sind kleiner als ein Bildpunkt → weglassen (Export zeichnet alle)
-        if (ft.a && (forExport || Math.max(bx[2] - bx[0], bx[3] - bx[1]) * app.S.view.z >= 2)) haus3.push({ ft, e });
-        return;
-      }
-      const lc = k === 'haus' ? 'stroke-linejoin="miter"' : 'stroke-linecap="round" stroke-linejoin="round"';
-      let fill = ft.a ? e.f : 'none';
-      // Pop-Art: jedes Haus bekommt eine feste Zufallsfarbe (außer es wurde einzeln umgefärbt)
-      if (pop && k === 'haus' && !(app.S.ov[ft.id] && app.S.ov[ft.id].f)) fill = popColor(ft.id, pop);
-      // Mit Schatten: leere Häuser mit Papierfarbe füllen, sonst scheint der Schatten durch
-      if (schatten && k === 'haus' && ft.a && fill === 'none') fill = app.S.bg !== 'none' ? app.S.bg : '#ffffff';
-      const p = `<path id="${ft.fid}" d="${ft.d}" fill="${fill}" fill-rule="evenodd" stroke="${e.s}" stroke-width="${+(e.w * sc * pk).toFixed(3)}" ${lc}${forExport ? '' : ' data-k="' + k + '" data-g="' + ft.id + '"' + (ft.a ? ' data-a="1"' : '') + (e.h ? ' display="none"' : '')}/>`;
-      const t = ft.t ?? -1;
-      if (!groups.has(t)) groups.set(t, []);
-      groups.get(t).push(p);
-      if (schatten && k === 'haus' && ft.a) {
-        if (!schatten.has(t)) schatten.set(t, []);
-        schatten.get(t).push(`<path d="${ft.d}"/>`);
-      }
-    });
-    if (schatten && k === 'haus' && schatten.size) {
-      const dunkel = app.S.bg !== 'none' && lum(app.S.bg) < 0.35;
-      o += `<g id="schatten" fill="#000" fill-opacity="${dunkel ? 0.55 : 0.22}" fill-rule="evenodd" transform="translate(${su.toFixed(3)},${(su * 1.25).toFixed(3)})">`;
-      schatten.forEach((arr, t) => {
-        o += t >= 0 ? `<g clip-path="url(#${TCP.p}${t})">${arr.join('')}</g>` : arr.join('');
-      });
-      o += '</g>';
-    }
-    groups.forEach((arr, t) => {
-      o += t >= 0 ? `<g clip-path="url(#${TCP.p}${t})">${arr.join('')}</g>` : arr.join('');
-    });
-  });
-  // 3D-Häuser zuletzt: sie verdecken Straßen dahinter
-  const h3 = haus3.length ? haeuser3d(haus3, P, forExport) : '';
-  if (P) o = kippen(o, P, h3 ? `<g id="haeuser3d">${h3}</g>` : '');
-  else if (h3) o += feldGruppe('haeuser3d', h3);
-  }
-  return o;
+  // (Die alte, selbst gezeichnete SVG-Karte ist mit Paket D entfallen.)
+  if (!forExport) return '';
+  // für das Vorschaubild eines gespeicherten Entwurfs ist hier dessen Kartenbild hinterlegt
+  const B = app.karteBildFuer || karteBildAktuell();
+  const r = visRect();
+  return B ? `<image href="${B.url}" x="${r[0].toFixed(3)}" y="${r[1].toFixed(3)}" width="${(r[2] - r[0]).toFixed(3)}" height="${(r[3] - r[1]).toFixed(3)}" preserveAspectRatio="none"/>` : '';
 }
 
 /** Kennung der Kachel-Ausschnitte (bei mehreren Orten je Ort eigene) */
@@ -665,7 +508,7 @@ export function karteSchwer() {
 const MC = { key: '', node: null, hits: null, rect: null, z: 0 };
 function mapKey() {
   const S = app.S;
-  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours), multiKey(), multiOn() ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'sternbild' ? [S.sternbild, S.bg, S.title.color, S.view.cx, S.view.cy, S.view.a, S.view.z, sternbilderBereit()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
+  return JSON.stringify([app.DATA && app.DATA.place, app.DATA && app.DATA.feats.length, app.DATA && app.DATA.ext, S.cls, S.ov, S.scale, S.mode, S.base, S.labels, S.pop, S.view.z, S.motif, S.hoehen, !!(app.DATA && app.DATA._contours) ? [S.view.cx, S.view.cy, S.view.a, S.bg, S.title.color, S.sub.font] : 0, S.motif === 'sterne' ? [S.sky, S.view.cx, S.view.cy, S.view.a, skyReady()] : 0, S.motif === 'sternbild' ? [S.sternbild, S.bg, S.title.color, S.view.cx, S.view.cy, S.view.a, S.view.z, sternbilderBereit()] : 0, S.motif === 'wolke' || S.motif === 'koord' ? schriftenBereit() : 0, S.motif === 'wolke' ? [S.wolke, S.bg, S.cls.haupt.s, S.bar.color, S.frame.color, S.view.cx, S.view.cy, S.view.a] : 0, S.motif === 'koord' ? [S.koord, S.title.text, S.bg, S.view.cx, S.view.cy, S.view.a, S.cls.haupt.s, S.bar.color, S.frame.color] : 0, S.mode === 'std' ? [!!RASTER.get(rasterKey()), detailRaster() ? detailRaster().url.length + detailRaster().rect.join() : 0] : 0, S.fx ? [S.fx.schatten, S.fx.relief, S.fx.kipp, S.fx.h3d, S.fx.dreh, S.fx.gelaende] : 0, perspektiveAn() || (S.fx && S.fx.h3d) ? [S.view.cx, S.view.cy, S.view.a] : 0, std3d() ? [kameraKey(), !!kameraBild()] : 0, !!(app.DATA && app.DATA._relief)]);
 }
 /** Sichtbarer Bereich plus großzügiger Rand, damit Verschieben ohne Neuzeichnen geht */
 function cullRect() {
@@ -698,7 +541,7 @@ function formKey() {
 /** Darf die vorhandene Karte nur umgefärbt werden? (keine Einzelfarben, Pop-Art, Schatten, 3D …) */
 function nurFarbe() {
   const S = app.S, fx = S.fx || {};
-  return S.mode === 'art' && (!S.motif || S.motif === 'karte') && !multiOn() && !(S.pop && S.pop.pal) && !Object.keys(S.ov || {}).length && !fx.schatten && !fx.h3d && !perspektiveAn() && !(S.hoehen && S.hoehen.on);
+  return S.mode === 'art' && (!S.motif || S.motif === 'karte') && !(S.pop && S.pop.pal) && !Object.keys(S.ov || {}).length && !fx.schatten && !fx.h3d && !perspektiveAn() && !(S.hoehen && S.hoehen.on);
 }
 /**
  * Stilwechsel: Statt die ganze Karte neu aufzubauen (tausende Häuser), nur Farben und
@@ -795,7 +638,6 @@ export function renderView() {
   if (app.sel.size || app.selCls) drawSel();
   syncTools();
   liveSync();
-  nachladenPruefen();
   clearTimeout(fullTimer);
   fullTimer = window.setTimeout(vollNachZiehen, 140);
 }
@@ -1143,7 +985,7 @@ export function strichFaktor() {
 /** Ortsnamen an? (nur gezeichnete Karte – Landkarten-Stile bringen eigene Beschriftung mit) */
 export function ortsnamenAn() {
   const S = app.S;
-  return !!(S.ortsnamen && S.mode !== 'std' && app.DATA && app.DATA.orte && app.DATA.orte.length && (!S.motif || S.motif === 'karte') && !multiOn() && !(S.fx && S.fx.h3d));
+  return !!(S.ortsnamen && S.mode !== 'std' && app.DATA && app.DATA.orte && app.DATA.orte.length && (!S.motif || S.motif === 'karte') && !(S.fx && S.fx.h3d));
 }
 const ORT_GR = [0, 30, 22, 15, 11.5];
 /** Ortsnamen in eigener Ebene über der Karte – Schriftgröße auf dem Poster fest, Überlappungen werden weggelassen */
@@ -1183,7 +1025,7 @@ function pinsSVG(g, forExport) {
   const aus = app.S.aus || {};
   const pins = aus.pins ? [] : app.S.pins || [];
   const route = app.S.route && !aus.route ? routeSVG() : '';
-  if ((!pins.length && !route) || app.S.motif === 'sterne' || app.S.motif === 'sternbild' || app.S.motif === 'koord' || app.S.motif === 'wolke' || multiOn()) return '';
+  if ((!pins.length && !route) || app.S.motif === 'sterne' || app.S.motif === 'sternbild') return '';
   const v = app.S.view,
     k = 1 / v.z,
     sz = (app.S.pinSize || 1) * 1.25;
@@ -1266,7 +1108,6 @@ export function buildSVG(forExport) {
   [app.S.title, app.S.sub].forEach(t => {
     if (t.on && t.text) fonts.add(t.font);
   });
-  if (multiOn()) ['SgXB', 'SgMD', app.S.sub.font].forEach(f => fonts.add(f));
   if (ortsnamenAn()) fonts.add('SgMD');
   const schnitt = g.L.kind === 'typo' && typoOpt().stil === 'schnitt' && app.S.title.on && app.S.title.text;
   if (g.L.kind === 'typo') fonts.add(typoOpt().schrift), fonts.add('SgMD');
@@ -1393,13 +1234,12 @@ export function buildSVG(forExport) {
       o += `<rect id="verlauf" x="${g.mx}" y="${y0.toFixed(1)}" width="${MW}" height="${(g.my + g.MH - y0).toFixed(1)}" fill="url(#gFade)" clip-path="url(#cIn)"/>`;
     }
   }
-  o += himmelSVG(g);
   if (g.L.kind === 'bartop' && g.barH > 0) o += `<rect id="balken" x="${f.w / 2}" y="${f.w / 2}" width="${(g.W - f.w).toFixed(1)}" height="${(g.barH).toFixed(1)}" fill="${app.S.bar.color}" clip-path="url(#cOut)"/>`;
   if (g.L.kind === 'bar' && app.S.bar.on && g.barH > 0) o += `<rect id="balken" x="${f.w / 2}" y="${g.barTop.toFixed(1)}" width="${(g.W - f.w).toFixed(1)}" height="${(g.H - g.barTop).toFixed(1)}" fill="${app.S.bar.color}" clip-path="url(#cOut)"/>`;
   if (f.w > 0) o += `<rect id="rahmen" x="${f.w / 2}" y="${f.w / 2}" width="${(g.W - f.w).toFixed(1)}" height="${(g.H - f.w).toFixed(1)}" rx="${R}" ry="${R}" fill="none" stroke="${f.color}" stroke-width="${f.w}"/>`;
   const typo = g.L.kind === 'typo' || g.L.kind === 'steckbrief' || g.L.kind === 'kasten' || g.L.kind === 'cover' || g.L.kind === 'plakette';
   if (g.L.kind === 'typo') o += typoSVG(g);
-  o += laufSVG(g) + steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + masseSVG(g) + schriftfeldSVG(g) + coverSVG(g) + plaketteSVG(g);
+  o += laufSVG(g) + steckbriefSVG(g) + kastenSVG(g) + tabelleSVG(g) + kompassSVG(g) + masseSVG(g) + schriftfeldSVG(g);
   // Ausrichtung (Text-Layouts „Ecke“): links/rechts mit festem Abstand zum Kartenrand, sonst mittig
   const ausr = g.L.ausr || 'mitte';
   const rand = g.L.buendig ? 0 : Math.max(56, g.p + 40);
@@ -1473,7 +1313,6 @@ export function buildSVG(forExport) {
 export function render() {
   if (!app.DATA) return;
   clearTimeout(fullTimer);
-  nachladenPruefen();
   if (app.S.print) {
     // Druckformat: Kartenhöhe so anpassen, dass das Poster genau aufs Papier passt
     const a0 = app.S.view.a;
